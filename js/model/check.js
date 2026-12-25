@@ -1,0 +1,189 @@
+// Automatische Prüfung: Ergibt das Eingegebene Sinn?
+//
+// Volle Takte garantiert schon das Datenmodell. Hier geht es um alles, was notierbar, aber
+// vermutlich nicht gemeint ist. Jede Meldung sagt, was los ist, wo es steht und, wenn möglich,
+// wie es sich mit einem Klick beheben lässt.
+
+import { asValue, meterOf, Q, valueTicks, WHOLE } from '../music/time.js';
+import { dia, fifthIndex, keyAlter, keyName, midi, mod, nameDE, pitchNameDE, respell } from '../music/pitch.js';
+import { chordName, parseChord } from '../music/chords.js';
+import { compareGrip, playable } from '../music/guitar.js';
+import { CLEFS, instrument } from '../music/instruments.js';
+import { notate } from '../engrave/notate.js';
+import { findEvent, measureAt, measuresOf, movePitch, nextEvent, setAlter, setKey, setMark } from './score.js';
+
+const MAX = 40;
+export const barName = m => (m.num === 0 ? 'Auftakt' : 'Takt ' + m.num);
+
+/**
+ * Liefert Meldungen: { level: 'fehler'|'hinweis'|'tipp', text, bar?, si?, ev?, k?, chord?, go?, fix? }
+ * fix: { label, run(score) } ändert das übergebene Stück.
+ */
+export function check(score, { crowded = [] } = {}) {
+  const out = [], ms = measuresOf(score);
+  const add = (level, text, at = {}, fix = null) => { if (out.length < MAX) out.push({ level, text, ...at, fix }); };
+  const sounding = score.staves.some(s => s.events.some(e => e.p.length));
+
+  bars(score, ms, add);
+  form(ms, add);
+  score.staves.forEach((st, si) => notes(score, ms, st, si, add));
+  chords(score, ms, add);
+  if (sounding) {
+    keyFits(score, ms, add);
+    ending(score, ms, add);
+    speed(score, ms, add);
+  }
+  const m0 = meterOf(score.time);
+  if (score.swing.amount > 50 && score.swing.unit === 8 && m0.compound) add('tipp', `Swing-Achtel wirken in ${score.time.num}/${score.time.den} nicht: Dort bilden je drei Achtel einen Schlag. Für Swing nimm 4/4 oder stelle auf Sechzehntel um.`, { go: 'swing' });
+  for (const i of crowded) add('hinweis', `${barName(ms[i])} ist zu voll für eine Zeile. Kleinere Notengröße wählen.`, { bar: i, go: 'staff' });
+  if ((sounding || score.chords.length) && !score.title.trim()) add('tipp', 'Das Stück hat noch keinen Titel.', { go: 'title' });
+  const rank = { fehler: 0, hinweis: 1, tipp: 2 };
+  return out.sort((a, b) => rank[a.level] - rank[b.level] || (a.bar ?? 1e9) - (b.bar ?? 1e9));
+}
+
+function bars(score, ms, add) {
+  notate(score, ms).forEach((staff, si) => staff.forEach((b, i) => {
+    const sum = b.items.reduce((s, it) => s + it.d, 0);
+    if (sum !== ms[i].len) add('fehler', `${barName(ms[i])} ist nicht vollständig gefüllt.`, { bar: i, si });
+    else if (b.items.some(it => it.odd)) add('fehler', `${barName(ms[i])} enthält einen Rhythmus, der sich nicht sauber notieren lässt.`, { bar: i, si });
+  }));
+}
+
+function notes(score, ms, st, si, add) {
+  const inst = instrument(st.inst), clef = CLEFS[st.clef], range = `${pitchOfMidi(inst.lo)} bis ${pitchOfMidi(inst.hi)}`;
+  let ledger = 0;
+  st.events.forEach((e, ei) => {
+    if (!e.p.length) return;
+    const m = measureAt(ms, e.t), at = { bar: m.i, si, ev: e.id };
+    e.p.forEach((p, k) => {
+      const n = midi(p);
+      if (n < inst.lo || n > inst.hi) {
+        const up = n < inst.lo, away = up ? inst.lo - n : n - inst.hi, by = Math.ceil(away / 12);
+        const fits = n + (up ? 12 : -12) * by >= inst.lo && n + (up ? 12 : -12) * by <= inst.hi;
+        add('hinweis', `${barName(m)}: ${pitchNameDE(p)} liegt ${up ? 'unter' : 'über'} dem Tonumfang von ${inst.name} (${range}).`, { ...at, k },
+          fits ? { label: by === 1 ? `Eine Oktave ${up ? 'höher' : 'tiefer'}` : `${by} Oktaven ${up ? 'höher' : 'tiefer'}`, run: s => movePitch(s, e.id, k, up ? by : -by, 'oktave') } : null);
+      }
+      const y = (clef.topDia - dia(p)) / 2, lines = y < 0 ? Math.floor(-y) : y > 4 ? Math.floor(y - 4) : 0;
+      if (lines > 4 && ledger++ < 2) add('tipp', `${barName(m)}: ${pitchNameDE(p)} braucht ${lines} Hilfslinien. Ein anderer Schlüssel liest sich leichter.`, { ...at, k });
+      if (p.tie) {
+        const nx = nextEvent(st, ei);
+        if (!nx?.p.some(q => dia(q) === dia(p) && q.a === p.a)) add('hinweis', `${barName(m)}: Der Haltebogen am ${pitchNameDE(p)} führt ins Leere, danach kommt kein ${pitchNameDE(p)}.`, { ...at, k }, { label: 'Bogen entfernen', run: s => { const f = findEvent(s, e.id); if (f?.ev.p[k]) delete f.ev.p[k].tie; } });
+      }
+      const better = clearer(p, m.key);
+      if (better) add('tipp', `${barName(m)}: ${nameDE(p)} ist in ${keyName(m.key)} ungewöhnlich, üblich wäre ${nameDE(better)}.`, { ...at, k }, { label: `Als ${nameDE(better)} schreiben`, run: s => { const f = findEvent(s, e.id); if (f?.ev.p[k]) Object.assign(f.ev.p[k], { s: better.s, a: better.a, o: better.o }); } });
+    });
+    const count = e.p.length, midis = e.p.map(midi);
+    if (count > inst.poly) add('hinweis', `${barName(m)}: ${inst.name} kann ${inst.poly === 1 ? 'nur einen Ton' : 'höchstens ' + inst.poly + ' Töne'} zugleich, hier stehen ${count} übereinander.`, at);
+    else if (st.inst === 'gitarre' && count > 1 && !playable(midis)) add('hinweis', `${barName(m)}: Dieser Mehrklang ist auf der Gitarre nicht greifbar.`, at);
+    else if (st.inst === 'klavier' && count > 1 && Math.max(...midis) - Math.min(...midis) > 16) add('tipp', `${barName(m)}: Der Griff ist mit einer Hand kaum zu erreichen (${Math.max(...midis) - Math.min(...midis)} Halbtöne).`, at);
+  });
+}
+const pitchOfMidi = n => { const s = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][mod(n, 12)], a = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0][mod(n, 12)]; return pitchNameDE({ s, a, o: Math.floor(n / 12) - 1 }); };
+
+/** Schreibt eine Taste näher an der Tonart, wenn die jetzige Schreibweise weit weg liegt. */
+function clearer(p, key) {
+  if (!p.a || keyAlter(key.f, p.s) === p.a) return null;
+  const f = fifthIndex(p);
+  const far = f < key.f - 5 ? 12 : f > key.f + 9 ? -12 : 0;
+  if (!far) return null;
+  const q = respell(p, far);
+  if (!q) return null;
+  const g = fifthIndex(q);
+  return g >= key.f - 5 && g <= key.f + 9 && Math.abs(q.a) <= 1 ? q : null;
+}
+
+function chords(score, ms, add) {
+  const naming = score.page.naming;
+  score.chords.forEach((c, i) => {
+    const m = measureAt(ms, c.t), at = { bar: m.i, chord: c.id }, ch = parseChord(c.c);
+    if (!ch.ok) { add('fehler', `${barName(m)}: ${ch.error}`, at); return; }
+    if (ch.nc) return;
+    if (c.grip) {
+      const { extra, missing } = compareGrip(c.grip, ch);
+      if (extra.length || missing.length) add('hinweis', `${barName(m)}: Der eigene Griff passt nicht zu ${chordName(ch, naming)}: ${[extra.length ? 'fremder Ton ' + extra.map(pcName).join(', ') : '', missing.length ? 'es fehlt ' + missing.map(t => nameDE(t)).join(', ') : ''].filter(Boolean).join('; ')}.`, at, { label: 'Üblichen Griff nehmen', run: s => { const x = s.chords.find(o => o.id === c.id); if (x) delete x.grip; } });
+    }
+    // lange Melodietöne, die einen Halbton über einem Akkordton liegen
+    const end = score.chords[i + 1]?.t ?? Infinity, st = score.staves[0], beat = meterOf(m.time).felt;
+    for (const e of st.events) {
+      if (e.t < c.t || e.t >= end || e.d < beat) continue;
+      const mm = measureAt(ms, e.t);
+      if (!meterOf(mm.time).beats.includes(e.t - mm.origin)) continue;
+      const p = e.p.at(-1);
+      if (!p) continue;
+      const pc = mod(midi(p), 12);
+      if (ch.pcs.has(pc) || pc === ch.bassPc) continue;
+      const low = ch.tones.find(t => mod(pc - t.pc, 12) === 1);
+      if (!low || (ch.shape.seventh === 10 && low.deg === 1)) continue;
+      add('tipp', `${barName(mm)}: Das ${pitchNameDE(p)} reibt sich mit ${chordName(ch, naming)}, es liegt einen Halbton über ${nameDE(low)}. Wenn das so klingen soll, ist alles gut.`, { bar: mm.i, si: 0, ev: e.id, k: e.p.length - 1 });
+      break;
+    }
+  });
+}
+const pcName = pc => ['C', 'Cis', 'D', 'Es', 'E', 'F', 'Fis', 'G', 'As', 'A', 'B', 'H'][pc];
+
+function form(ms, add) {
+  const has = f => ms.some(m => m.mark[f]);
+  let open = null;
+  ms.forEach((m, i) => {
+    const k = m.mark;
+    if (k.start) { if (open !== null) unclosed(open); open = i; }
+    if (k.end) open = null;
+    if (k.volta) {
+      const from = ms[i - 1]?.mark.volta?.join() !== k.volta.join() || ms[i - 1]?.mark.end;
+      const last = ms[i + 1]?.mark.volta?.join() !== k.volta.join() || k.end;
+      if (from && k.volta[0] > 1 && !ms.slice(0, i).some(x => x.mark.volta?.includes(k.volta[0] - 1))) add('hinweis', `${barName(m)}: Klammer ${k.volta[0]} ohne Klammer ${k.volta[0] - 1} davor.`, { bar: i });
+      if (last && k.volta.includes(1) && !k.end) add('hinweis', `${barName(m)}: Klammer 1 braucht am Ende ein Wiederholungszeichen, sonst wird nie zurückgesprungen.`, { bar: i }, { label: 'Wiederholung setzen', run: s => setMark(s, i, { end: 2 }) });
+      if (last && k.volta.includes(1) && k.end && !ms[i + 1]?.mark.volta) add('hinweis', `${barName(m)}: Nach Klammer 1 fehlt Klammer 2.`, { bar: i }, ms[i + 1] ? { label: 'Klammer 2 setzen', run: s => setMark(s, i + 1, { volta: [2] }) } : null);
+    }
+    if (k.jump) {
+      if (k.jump.startsWith('ds') && !has('segno')) add('fehler', `${barName(m)}: „D.S.“ springt zum Segno, aber es ist keines gesetzt.`, { bar: i });
+      if (k.jump.endsWith('fine') && !has('fine')) add('fehler', `${barName(m)}: „al Fine“ braucht ein „Fine“ im Stück.`, { bar: i });
+      if (k.jump.endsWith('coda') && !(has('coda') && has('tocoda'))) add('fehler', `${barName(m)}: „al Coda“ braucht „zur Coda“ als Absprung und das Coda-Zeichen als Ziel.`, { bar: i });
+    }
+  });
+  function unclosed(i) { add('hinweis', `${barName(ms[i])}: Die Wiederholung beginnt hier, wird aber nirgends geschlossen.`, { bar: i }, { label: 'Zeichen entfernen', run: s => setMark(s, i, { start: null }) }); }
+  if (open !== null) unclosed(open);
+  if (has('segno') && !ms.some(m => m.mark.jump?.startsWith('ds'))) add('tipp', 'Es gibt ein Segno, aber keinen Sprung dorthin (D.S.).', { bar: ms.findIndex(m => m.mark.segno) });
+  if (has('fine') && !ms.some(m => m.mark.jump?.endsWith('fine'))) add('tipp', 'Es gibt ein „Fine“, aber kein „D.C. al Fine“ oder „D.S. al Fine“.', { bar: ms.findIndex(m => m.mark.fine) });
+}
+
+/** Passt eine andere Tonart viel besser zu den Noten? */
+function keyFits(score, ms, add) {
+  if (Object.values(score.marks).some(m => m.key)) return;
+  const count = new Map();
+  let total = 0;
+  for (const st of score.staves) for (const e of st.events) for (const p of e.p) { const f = fifthIndex(p); count.set(f, (count.get(f) || 0) + 1); total++; }
+  if (total < 12) return;
+  const needs = f => { let n = 0; for (const [q, c] of count) if (q < f - 1 || q > f + 5) n += c; return n; };
+  const now = needs(score.key.f);
+  let best = { f: score.key.f, n: now };
+  for (let f = -7; f <= 7; f++) { const n = needs(f); if (n < best.n || (n === best.n && Math.abs(f - score.key.f) < Math.abs(best.f - score.key.f))) best = { f, n }; }
+  if (now / total < 0.2 || best.n * 3 > now) return;
+  const key = { f: best.f, mode: score.key.mode };
+  const word = best.f === 0 ? 'ohne Vorzeichen' : `${Math.abs(best.f)} ${best.f > 0 ? '♯' : '♭'}`;
+  add('hinweis', `${now} von ${total} Noten brauchen in ${keyName(score.key)} ein Vorzeichen. Die Noten passen besser zu ${keyName({ f: best.f, mode: 'dur' })} oder ${keyName({ f: best.f, mode: 'moll' })} (${word}).`, { go: 'key' }, { label: `${keyName(key)} vorzeichnen`, run: s => setKey(s, 0, key) });
+}
+
+function ending(score, ms, add) {
+  let last = ms.length - 1;
+  const used = i => score.staves.some(s => s.events.some(e => e.p.length && e.t < ms[i].t + ms[i].len && e.t + e.d > ms[i].t)) || score.chords.some(c => c.t >= ms[i].t && c.t < ms[i].t + ms[i].len) || Object.keys(ms[i].mark).some(k => k !== 'brk');
+  while (last > 0 && !used(last)) last--;
+  const empty = ms.length - 1 - last;
+  if (empty > 0) add('tipp', empty === 1 ? 'Am Ende steht ein leerer Takt, der mitgedruckt wird.' : `Am Ende stehen ${empty} leere Takte, die mitgedruckt werden.`, { bar: last + 1 }, { label: empty === 1 ? 'Leeren Takt entfernen' : 'Leere Takte entfernen', run: s => { s.bars = Math.max(1, last + 1 - (s.pickup ? 1 : 0)); for (const st of s.staves) st.events = st.events.filter(e => e.p.length || e.t < ms[last].t + ms[last].len); } });
+  else if (score.pickup) {
+    const m = ms[last], cut = m.full - score.pickup;
+    const repeats = ms.findLastIndex(x => x.mark.start) > 0 && m.mark.end;
+    if (m.len === m.full && last > 0 && !repeats && !score.staves.some(s => s.events.some(e => e.p.length && e.t + e.d > m.t + cut))) add('tipp', 'Üblich ist, dass Auftakt und letzter Takt zusammen einen ganzen Takt ergeben.', { bar: last }, { label: 'Letzten Takt kürzen', run: s => setMark(s, last, { len: cut }) });
+  }
+}
+
+function speed(score, ms, add) {
+  let worst = null;
+  for (const st of score.staves) for (const e of st.events) {
+    if (!e.p.length) continue;
+    const m = measureAt(ms, e.t), beat = valueTicks(m.tempo.base, m.tempo.dots), sec = (e.d / beat) * (60 / m.tempo.bpm);
+    if (!worst || sec < worst.sec) worst = { sec, e, m };
+  }
+  if (worst && worst.sec < 0.055) add('tipp', `${barName(worst.m)}: Bei diesem Tempo dauert die kürzeste Note nur ${Math.round(worst.sec * 1000)} Millisekunden, das ist kaum spielbar.`, { bar: worst.m.i, ev: worst.e.id, go: 'bpm' });
+}
+export { asValue, Q, setAlter, WHOLE };
