@@ -91,7 +91,7 @@ function guide() {
 
 /** Alle Tasten auf einen Blick, mit den Aufschriften der angeschlossenen Tastatur */
 function overview() {
-  const shift = isMac ? '⇧' : 'Umschalt', ctrl = isMac ? '⌘' : 'Strg', { white, black, octave } = klaviatur.layout();
+  const shift = isMac ? '⇧' : 'Umschalt', ctrl = isMac ? '⌘' : 'Strg', leap = isMac ? '⌥' : 'Strg', { white, black, octave } = klaviatur.layout();
   const caps = keys => keys.map(k => (k === '–' ? '– ' : h('kbd', {}, k)));
   // Tasten, ohne Markierung, mit Markierung
   const rows = [
@@ -99,14 +99,14 @@ function overview() {
     [[shift, '←', '→'], 'einen Takt zurück, weiter', 'um einen Schlag kürzer, länger'],
     [['↑', '↓'], 'Notenzeile darüber, darunter', 'Halbton höher, tiefer'],
     [[shift, '↑', '↓'], '', 'Oktave höher, tiefer'],
-    [[ctrl, '↑', '↓'], '', 'Ton der Tonart höher, tiefer'],
+    [[leap, '↑', '↓'], '', 'Ton der Tonart höher, tiefer'],
     [['Enter'], 'Ton setzen oder Note hier öffnen', 'weiter, ans Ende der Note'],
     [['Entf'], 'Note hier oder davor löschen', 'löschen'],
     [['0'], 'Pause setzen', 'Pause dahinter setzen'],
   ];
   // immer gleich
   const more = [
-    [['1', '–', '6'], 'Notenwert'], [[ctrl, '←', '→'], 'Note davor, danach markieren'],
+    [['1', '–', '6'], 'Notenwert'], [[leap, '←', '→'], 'Note davor, danach markieren'],
     [['.', ','], 'punktiert, Triole'], [[ctrl, 'A'], 'alle markieren'],
     [[1, -1, 0].map(signKey), 'Kreuz, Be, Auflösungszeichen'], [[ctrl, 'C', 'X', 'V'], 'kopieren, ausschneiden, einfügen'],
     [['C'], 'Bindebogen beginnen, beenden'], [[ctrl, 'Z'], 'rückgängig'],

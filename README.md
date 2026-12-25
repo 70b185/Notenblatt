@@ -51,7 +51,7 @@ The language follows your browser. The **DE/EN** switch is at the top right.
 | `Space` | play, stop |
 | `M` | piano keys on and off |
 
-In the tabs Chords, Lyrics, Marks and Bars, `Enter` places at the cursor what a click would place there, and `Del` deletes it. On a Mac, use `⌘` instead of `Ctrl`.
+In the tabs Chords, Lyrics, Marks and Bars, `Enter` places at the cursor what a click would place there, and `Del` deletes it. On a Mac, use `⌘` instead of `Ctrl`, except with the arrows, where it is `⌥`: `⌘` + arrow goes back and forward in the browser there.
 
 ### Piano keys
 

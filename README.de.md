@@ -51,7 +51,7 @@ Die Sprache richtet sich nach dem Browser, der Schalter **DE/EN** steht rechts o
 | `Leertaste` | abspielen, anhalten |
 | `M` | Klaviatur an und aus |
 
-In den Reitern Akkorde, Text, Zeichen und Takte setzt `Enter` an der Marke, was dort sonst ein Klick setzt, und `Entf` löscht es. Auf dem Mac gilt `⌘` statt `Strg`.
+In den Reitern Akkorde, Text, Zeichen und Takte setzt `Enter` an der Marke, was dort sonst ein Klick setzt, und `Entf` löscht es. Auf dem Mac gilt `⌘` statt `Strg`, nur zusammen mit den Pfeilen `⌥`: `⌘` + Pfeil blättert dort im Browser vor und zurück.
 
 ### Klaviatur
 

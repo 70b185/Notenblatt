@@ -11,7 +11,7 @@
 // Ändert sich hier etwas, gehört es auch in die Übersicht (hilfe.js) und in die Tabelle der beiden READMEs.
 
 import { app, emit, step } from './app.js';
-import { $, closePopover } from './dom.js';
+import { $, closePopover, isMac } from './dom.js';
 import { notice } from './belegung.js';
 import { bind, cancel, copy, cut, go, paste, remove, rest, selectAll, sideways, sign, slur, upDown, walk } from './eingabe.js';
 import * as klaviatur from './klaviatur.js';
@@ -22,6 +22,11 @@ import { start as startText } from './liedtext.js';
 
 const VALUES = [1, 2, 4, 8, 16, 32]; // Notenwerte auf den Ziffern 1 bis 6
 const ALTER = { '#': 1, '=': 1, '+': 1, b: -1, '-': -1, n: 0 }; // Kreuz und Be: deutsch # und B, englisch = und -
+/**
+ * Strg und Pfeil springt von Note zu Note oder einen Ton der Tonart weiter. Auf dem Mac ist es die Wahltaste ⌥, denn
+ * ⌘ und Pfeil blättert dort im Browser vor und zurück (unter Windows ist das Alt und Pfeil).
+ */
+const leaps = e => (isMac ? e.altKey && !e.metaKey && !e.ctrlKey : e.ctrlKey && !e.altKey);
 
 function down(e) {
   if (e.defaultPrevented || e.isComposing || !e.key || !app.score) return;
@@ -30,6 +35,10 @@ function down(e) {
   const field = el.closest?.('input:not([type=checkbox]):not([type=range]):not([type=radio]), textarea, select'), inBox = el.closest?.('.popover, dialog');
   const side = { arrowleft: -1, arrowright: 1 }[k], high = { arrowup: 1, arrowdown: -1 }[k];
 
+  if ((side || high) && (e.ctrlKey || e.metaKey || e.altKey)) {
+    if (!leaps(e) || field || inBox || el.matches?.('[type=range]')) return; // gehört dem Browser, dem Textfeld oder dem Regler
+    return done(() => { if (spieler.on) return; if (side) walk(side, big); else upDown(high, 'stufe'); });
+  }
   if ((e.ctrlKey || e.metaKey) && k !== '#') { // # liegt auf manchen Tastaturen auf AltGr, Windows meldet das als Strg und Alt
     if (k === 's') return done(saveProject);
     if (k === 'p') return done(print);
@@ -37,10 +46,7 @@ function down(e) {
     if (field) return;
     if (k === 'z') return done(() => step(!big));
     if (k === 'y') return done(() => step(false));
-    if (side || high) e.preventDefault(); // ⌘ und Pfeil links hieße sonst: eine Seite zurück
     if (inBox || spieler.on) return;
-    if (side) return walk(side, big);
-    if (high) return upDown(high, 'stufe');
     if (k === 'a') return done(selectAll);
     if (k === 'v') return app.mode === 'text' ? startText() : done(paste); // im Reiter Text landet der Inhalt im Silbenfeld, das jetzt offen ist
     if ((k === 'c' || k === 'x') && !getSelection()?.toString()) return done(k === 'c' ? copy : cut);
