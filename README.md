@@ -97,6 +97,8 @@ Below the notes, `←` / `→` at the edge of a syllable and `Tab` go to the nei
 
 There is no build step, GitHub Pages can serve the repository as it is: **Settings → Pages**, “Deploy from a branch”, branch `main`, folder `/ (root)`. On your own computer run `python3 -m http.server` in the folder and open `http://localhost:8000`. Double-clicking `index.html` is not enough, because browsers only load modules from a web address.
 
+For a copy that opens with a double-click and works offline, run `node tools/einzeldatei.mjs`. It packs the whole editor, with fonts, piano and license texts, into one file, `notenblatt.html` (about 3.5 MB).
+
 ## How it is built
 
 Plain JavaScript modules, no framework, no dependencies. Code and comments are in German.
@@ -111,7 +113,7 @@ Plain JavaScript modules, no framework, no dependencies. Code and comments are i
 | `js/io` | file format, MusicXML, MIDI, PDF |
 | `js/ui` | interface, input and keys, piano keys, MIDI keyboard |
 | `js/sprache` | English dictionary: the German texts in the code are the keys |
-| `tools` | builds fonts, music symbols and piano samples from their sources |
+| `tools` | builds fonts, music symbols and piano samples from their sources, and packs the editor into a single HTML file |
 
 Only the sounding notes are stored, with start and length. Bars, rests, beams, accidentals and ties across bar lines are worked out anew with every change, so every bar is always exactly full.
 

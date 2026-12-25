@@ -103,6 +103,8 @@ Die Seite braucht keinen Bauschritt, GitHub Pages kann sie direkt aus dem Reposi
 
 Auf dem eigenen Rechner: im Ordner `python3 -m http.server` starten und `http://localhost:8000` öffnen. Ein Doppelklick auf `index.html` genügt nicht, weil Browser Module nur von einer Webadresse laden.
 
+Für eine Fassung, die sich per Doppelklick öffnet und ohne Internet läuft: `node tools/einzeldatei.mjs`. Das packt den ganzen Editor samt Schriften, Klavier und Lizenztexten in eine einzige Datei, `notenblatt.html` (etwa 3,5 MB).
+
 ## Aufbau
 
 Reines JavaScript in Modulen, ohne Framework und ohne Abhängigkeiten.
@@ -117,7 +119,7 @@ Reines JavaScript in Modulen, ohne Framework und ohne Abhängigkeiten.
 | `js/io` | eigenes Dateiformat, MusicXML, MIDI, PDF |
 | `js/ui` | Oberfläche, Eingabe und Tasten, Klaviatur, MIDI-Keyboard |
 | `js/sprache` | englisches Wörterbuch: Die deutschen Texte im Code sind die Schlüssel |
-| `tools` | erzeugt Schriften, Notenzeichen und Klavieraufnahmen aus den Quellen |
+| `tools` | erzeugt Schriften, Notenzeichen und Klavieraufnahmen aus den Quellen und packt den Editor in eine einzige HTML-Datei |
 
 Gespeichert werden nur die klingenden Noten mit Anfang und Dauer. Takte, Pausen, Balken, Vorzeichen und Bögen über den Taktstrich entstehen bei jeder Änderung neu, deshalb ist jeder Takt immer genau voll.
 

@@ -81,7 +81,6 @@ export default {
   'Leeres Blatt beginnen': 'Start with a blank sheet',
   'Mit einer Akkordfolge beginnen': 'Start with a chord progression',
   'Ausblenden': 'Dismiss',
-  'Neues Blatt': 'New sheet',
   'Öffnen…': 'Open…',
   'Sichern': 'Save',
   'Drucken (A4)': 'Print (A4)',
