@@ -53,7 +53,7 @@ export function clean(raw) {
   const p = raw.page || {};
   s.page = {
     ...s.page, staff: num(p.staff, 4, 12, 7), perLine: int(p.perLine, 0, 12, 4), margin: num(p.margin, 6, 30, 14), numbers: one(p.numbers, ['zeile', 'jeder', 'aus'], 'zeile'),
-    symbols: p.symbols !== false, grips: one(p.grips, ['ueber', 'anfang', 'aus'], 'ueber'), fingers: p.fingers === true, naming: one(p.naming, ['int', 'de'], 'int'), cautions: p.cautions !== false,
+    symbols: p.symbols !== false, grips: one(p.grips, ['ueber', 'anfang', 'beides', 'aus'], 'ueber'), fingers: p.fingers === true, naming: one(p.naming, ['int', 'de'], 'int'), cautions: p.cautions !== false,
     style: one(p.style, Object.keys(STYLES), 'klassisch'), view: one(p.view, ['noten', 'rhythmus'], 'noten'), heads: one(p.heads, ['koepfe', 'striche'], 'koepfe'), count: p.count === true,
   };
   const ids = new Set();

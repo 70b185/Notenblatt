@@ -10,7 +10,7 @@ A sheet music editor that runs in the browser, in English and German. *Notenblat
 
 - **Place notes:** pick a note value, click the staff. Rests fill every bar by themselves, new bars appear as you go on writing.
 - **Piano keys:** your computer keyboard or a MIDI keyboard plays the notes, and they show up on the staff right away (see below).
-- **Chords:** chord symbols and guitar diagrams. You can plan the progression first, spread it over bars and beats and then write a melody on top.
+- **Chords:** chord symbols and guitar diagrams, above the notes, together at the top or both. You can plan the progression first, spread it over bars and beats and then write a melody on top.
 - **Lyrics:** up to six verses, typed syllable by syllable below the notes or written in one go (see below).
 - **Christmas carols:** 34 songs to open, sing from and change, with verses and chords. All of them are in the public domain ([sources](lizenzen/lieder.md)).
 - **Form and expression:** repeats, endings, segno, coda, D.C./D.S., fine, articulation, dynamics, slurs, ties, triplets, swing.

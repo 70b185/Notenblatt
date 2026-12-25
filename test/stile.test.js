@@ -5,6 +5,7 @@ import { STYLES } from '../js/engrave/stile.js';
 import { FONTS } from '../js/engrave/fontdata.js';
 import { layout } from '../js/engrave/layout.js';
 import { FAMILY, pageBody } from '../js/engrave/svg.js';
+import { fromFile, toFile } from '../js/io/datei.js';
 import { toPDF } from '../js/io/pdf.js';
 import * as S from '../js/model/score.js';
 import { CAROLS, EXAMPLES } from '../js/model/beispiele.js';
@@ -39,4 +40,15 @@ test('Skizze: jede Note sieht anders aus, behält ihr Aussehen aber, wenn sie ve
   assert.notEqual(was, shape(s, b));
   write(s, 0, '16 D5 E5 F5 G5 A5 B5 C6 D6', 4 * Q); S.setChord(s, 0, 'F#m7b5');
   assert.equal(shape(s, a), was);
+});
+test('Griffbilder stehen über den Noten, am Anfang, an beiden Stellen oder gar nicht', () => {
+  const s = CAROLS[0].make(), seen = {};
+  for (const grips of ['aus', 'ueber', 'anfang', 'beides']) {
+    s.page.grips = grips; const L = layout(s), over = pageBody(L.pages[0], s.page.style).split('class="griff"').length - 1;
+    seen[grips] = { over, y: L.systems[0].y }; assert.equal(fromFile(toFile(s)).page.grips, grips);
+  }
+  assert.equal(seen.ueber.over, s.chords.length); assert.equal(seen.beides.over, s.chords.length); assert.equal(seen.anfang.over + seen.aus.over, 0);
+  assert.ok(seen.anfang.y > seen.aus.y + 10 && seen.beides.y > seen.ueber.y + 10, 'am Anfang ist Platz für die Griffe');
+  const go = (...w) => { s.page.grips = 'aus'; for (const x of w) S.toggleGrips(s, x); return s.page.grips; };
+  assert.deepEqual([go('ueber'), go('anfang'), go('ueber', 'anfang'), go('anfang', 'ueber'), go('ueber', 'anfang', 'ueber'), go('ueber', 'anfang', 'anfang'), go('ueber', 'ueber')], ['ueber', 'anfang', 'beides', 'beides', 'anfang', 'ueber', 'aus']);
 });

@@ -76,7 +76,7 @@ function chords() {
   return [
     btn('Akkordsymbole zeigen', '', () => setPage({ symbols: !pg.symbols }), { on: pg.symbols, word: 'Akkordsymbole' }), gap(),
     h('span', { class: 'leise' }, 'Griffe'),
-    h('div', { class: 'wahl', role: 'radiogroup', 'aria-label': 'Gitarren-Griffbilder' }, [['ueber', 'über den Noten'], ['anfang', 'am Anfang'], ['aus', 'aus']].map(([v, l]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(pg.grips === v), onclick: () => setPage({ grips: v }) }, l))),
+    ...[['ueber', 'Griffbilder über den Noten', 'über den Noten'], ['anfang', 'Griffbilder gesammelt am Anfang', 'am Anfang']].map(([where, name, word]) => btn(name, '', () => edit(s => S.toggleGrips(s, where)), { on: S.gripsAt(pg, where), word })),
     btn('Fingersatz unter den Griffbildern', '', () => setPage({ fingers: !pg.fingers }), { on: pg.fingers, word: 'Fingersatz', off: pg.grips === 'aus' }), gap(),
     btn('Beim Notensetzen zeigen, welche Zeilen zum Akkord gehören', '', () => toggleTool('hints'), { on: app.tool.hints, word: 'Akkordtöne zeigen' }), gap(),
     btn('Akkord anhören', line(ARROW.ear), listen, { off: !app.chord }), btn('Akkord löschen', line(ARROW.bin), remove, { off: !app.chord, key: 'Entf' }),

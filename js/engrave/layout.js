@@ -7,7 +7,7 @@
 import { Pen, anchor, capHeight, glyphBox, glyphWidth, textWidth, useStyle } from './pen.js';
 import { chordWidth, drawChord, drawGrip, gripHeight, GRIP_W } from './symbols.js';
 import { notate } from './notate.js';
-import { measuresOf, voltaAt } from '../model/score.js';
+import { gripsAt, measuresOf, voltaAt } from '../model/score.js';
 import { styleOf } from './stile.js';
 import { singable, verseCount } from '../model/liedtext.js';
 import { countLabels, Q, WHOLE } from '../music/time.js';
@@ -208,7 +208,7 @@ export function layout(score, { extra = 0, editor = false } = {}) {
   const flat = pg.view === 'rhythmus', slash = pg.heads === 'striche';
   const parts = notate(score, ms), clefs = score.staves.map(s => (flat ? { ...CLEFS.rhythmus, topDia: CLEFS[s.clef].topDia } : CLEFS[s.clef])), pitched = clefs.some(c => !c.one);
   parts.forEach((bars, si) => bars.forEach(b => { if (clefs[si].one) flatten(b, clefs[si].topDia - 4); b.items.forEach(it => measureItem(it, clefs[si].topDia, clefs[si].one, slash)); }));
-  const opt = { symbols: pg.symbols, grips: pg.grips === 'ueber' && score.chords.length > 0, chords: pg.symbols || pg.grips === 'ueber', count: pg.count };
+  const opt = { symbols: pg.symbols, grips: gripsAt(pg, 'ueber') && score.chords.length > 0, chords: pg.symbols || gripsAt(pg, 'ueber'), count: pg.count };
   // je System und Strophe: Note → Silbe mit Ausdehnung nach links und rechts, gemessen ab der Spalte
   opt.sung = score.staves.map(st => Array.from({ length: verseCount(st) }, (_, v) => {
     const notes = singable(st), out = new Map();
@@ -371,7 +371,7 @@ function drawTitle(score, pg, sp, editor) {
   }
   if (title || score.subtitle || l || r) y += atLeft ? 5 : 2.5;
   // alle Griffe gesammelt am Anfang
-  if (pg.grips === 'anfang' && score.chords.length) {
+  if (gripsAt(pg, 'anfang') && score.chords.length) {
     const seen = new Map();
     for (const c of score.chords) { const ch = parseChord(c.c), g = c.grip || voicings(ch)[0]; if (ch.ok && !ch.nc && g && !seen.has(ch.code)) seen.set(ch.code, { ch, g }); }
     const k = sp * 0.98, cell = 7.4 * k, perRow = Math.max(1, Math.floor((PAGE.w - 2 * pg.margin) / cell));

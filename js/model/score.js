@@ -41,6 +41,13 @@ export function newScore(over = {}) {
   if (!s.staves.length) s.staves = [newStaff(s)];
   return s;
 }
+/** Stehen Griffbilder an dieser Stelle? 'ueber' = über den Noten, 'anfang' = gesammelt am Anfang. page.grips: eine davon, 'beides' oder 'aus' */
+export const gripsAt = (page, where) => page.grips === where || page.grips === 'beides';
+/** Schaltet die Griffbilder an einer Stelle ein oder aus, die andere bleibt, wie sie ist. */
+export function toggleGrips(score, where) {
+  const pg = score.page, other = where === 'ueber' ? 'anfang' : 'ueber', on = !gripsAt(pg, where), also = gripsAt(pg, other);
+  pg.grips = on && also ? 'beides' : on ? where : also ? other : 'aus';
+}
 
 // ---------------------------------------------------------------- Takte
 
