@@ -6,13 +6,14 @@ import { PAGE } from './layout.js';
 
 const n = v => String(Math.round(v * 1000) / 1000);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const FAMILY = { serif: ['Old Standard NB', 400, 'normal'], serifItalic: ['Old Standard NB', 400, 'italic'], serifBold: ['Old Standard NB', 700, 'normal'], sans: ['Fira Sans NB', 400, 'normal'], sansMedium: ['Fira Sans NB', 500, 'normal'], sansSemi: ['Fira Sans NB', 600, 'normal'], jazz: ['Jazz NB', 400, 'normal'], hand: ['Hand NB', 500, 'normal'], handBold: ['Hand NB', 700, 'normal'] };
+/** Schrift → [Familie im Browser, Stärke, Lage] */
+export const FAMILY = { serif: ['Old Standard NB', 400, 'normal'], serifItalic: ['Old Standard NB', 400, 'italic'], serifBold: ['Old Standard NB', 700, 'normal'], sans: ['Fira Sans NB', 400, 'normal'], sansMedium: ['Fira Sans NB', 500, 'normal'], sansSemi: ['Fira Sans NB', 600, 'normal'], jazz: ['Jazz NB', 400, 'normal'], hand: ['Hand NB', 400, 'normal'] };
 const ANCHOR = { s: 'start', m: 'middle', e: 'end' };
 
 /** Notenzeichen eines Stils als wiederverwendbare Umrisse. */
 export function glyphDefs(style = 'klassisch', names = null) {
   const { id, glyphs } = STYLES[style];
-  return (names || Object.keys(glyphs)).map(k => `<path id="${id}-${k}" d="${glyphs[k].d}" transform="scale(.004 -.004)"/>`).join('');
+  return (names || Object.keys(glyphs)).filter(k => glyphs[k].d).map(k => `<path id="${id}-${k}" d="${glyphs[k].d}" transform="scale(.004 -.004)"/>`).join('');
 }
 
 /** id: Kürzel des Stils, aus dem die Notenzeichen kommen */
@@ -20,13 +21,13 @@ export function itemsSVG(items, id = 'z') {
   const out = [];
   for (const it of items) {
     switch (it[0]) {
-      case 'g': out.push(it[4] === 1 && !it[5] ? `<use href="#${id}-${it[1]}" x="${n(it[2])}" y="${n(it[3])}"/>` : `<use href="#${id}-${it[1]}" transform="translate(${n(it[2])} ${n(it[3])})${it[5] ? ` rotate(${n(it[5])})` : ''} scale(${n(it[4])})"/>`); break;
+      case 'g': out.push(it[4] === 1 ? `<use href="#${id}-${it[1]}" x="${n(it[2])}" y="${n(it[3])}"/>` : `<use href="#${id}-${it[1]}" transform="translate(${n(it[2])} ${n(it[3])}) scale(${n(it[4])})"/>`); break;
       case 'l': out.push(`<path d="M${n(it[1])} ${n(it[2])}L${n(it[3])} ${n(it[4])}" stroke="currentColor" stroke-width="${n(it[5])}"/>`); break;
       case 'r': out.push(`<rect x="${n(it[1])}" y="${n(it[2])}" width="${n(it[3])}" height="${n(it[4])}"/>`); break;
       case 'h': out.push(`<rect class="hit" x="${n(it[1])}" y="${n(it[2])}" width="${n(it[3])}" height="${n(it[4])}" fill="none"/>`); break;
       case 'o': out.push(`<circle cx="${n(it[1])}" cy="${n(it[2])}" r="${n(it[3])}"/>`); break;
-      case 'p': { let d = ''; for (const v of it[1]) d += typeof v === 'string' ? v : n(v) + ' '; out.push(it[2] ? `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${n(it[2])}"${it[3] ? ' stroke-linecap="round"' : ''}/>` : `<path d="${d}"/>`); break; }
-      case 't': { const [f, w, st] = FAMILY[it[4]]; out.push(`<text x="${n(it[2])}" y="${n(it[3])}" font-family="${f}" font-weight="${w}"${st === 'italic' ? ' font-style="italic"' : ''} font-size="${n(it[5])}" text-anchor="${ANCHOR[it[6]]}">${esc(it[1])}</text>`); break; }
+      case 'p': { let d = ''; for (const v of it[1]) d += typeof v === 'string' ? v : Math.round(v * 100) / 100 + ' '; out.push(it[2] ? `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${n(it[2])}"${it[3] ? ' stroke-linecap="round"' : ''}/>` : `<path d="${d}"/>`); break; }
+      case 't': { const [f, w, st] = FAMILY[it[4]]; out.push(`<text x="${n(it[2])}" y="${n(it[3])}" font-family="${f}" font-weight="${w}"${st === 'italic' ? ' font-style="italic"' : ''} font-size="${n(it[5])}" text-anchor="${ANCHOR[it[6]]}"${it[7] ? ` transform="rotate(${n(it[7])} ${n(it[2])} ${n(it[3])})"` : ''}>${esc(it[1])}</text>`); break; }
       case '(': { let a = ''; for (const [k, v] of Object.entries(it[2])) a += ` data-${k}="${esc(v)}"`; out.push(`<g class="${it[1]}"${a}>`); break; }
       case ')': out.push('</g>'); break;
       case '@': out.push(`<g transform="translate(${n(it[1])} ${n(it[2])}) scale(${n(it[3])})">${itemsSVG(it[4], id)}</g>`); break;

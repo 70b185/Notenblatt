@@ -8,6 +8,7 @@ import { midi } from '../music/pitch.js';
 import { hearChord, hearEvent, hearMidi } from './klangwerk.js';
 import { nudge, remove, typeRest } from './blatt.js';
 import { alterTone, rest, setLength } from './klaviatur.js';
+import { active, insert, removeVerse, verseButtons } from './liedtext.js';
 import { applyToSelection, DYNS, resetSign, SIGNS, tie } from './zeichen.js';
 import { JUMPS } from './taktzeichen.js';
 
@@ -99,6 +100,16 @@ function signs() {
   ];
 }
 
+function lyrics() {
+  return [
+    h('span', { class: 'leise' }, 'Strophe'), verseButtons(), gap(),
+    btn('Silbe trennen und zur nächsten Note (Bindestrich)', '', () => insert('-'), { word: 'Trennen -' }),
+    btn('Silbe eine Note länger halten (Unterstrich)', '', () => insert('_'), { word: 'Halten _' }),
+    btn('Wort fertig, zur nächsten Note (Leertaste)', '', () => insert(' '), { word: 'Weiter' }), gap(),
+    btn('Diese Strophe löschen', line(ARROW.bin), removeVerse),
+  ];
+}
+
 const bar = d => { // Taktstrich-Symbole
   const v = (p, x, w) => p.rect(x, -2, w, 4), dots = (p, x) => { p.glyph('repeatDot', x, -0.5); p.glyph('repeatDot', x, 0.5); };
   return penIcon(p => { if (d === 'start') { v(p, 0, 0.5); v(p, 0.9, 0.16); dots(p, 1.45); } if (d === 'end') { dots(p, 0); v(p, 0.75, 0.16); v(p, 1.3, 0.5); } if (d === 'double') { v(p, 0.5, 0.16); v(p, 1.1, 0.16); } }, [-0.1, -2.1, 2.1, 4.2], 6);
@@ -121,7 +132,7 @@ function bars() {
 
 function draw() {
   const box = $('werkzeug'), id = document.activeElement?.id, x = box.scrollLeft, act = box.contains(document.activeElement) ? [...box.querySelectorAll('button,select')].indexOf(document.activeElement) : -1;
-  box.replaceChildren(...{ noten: notes, akkorde: chords, zeichen: signs, takte: bars }[app.mode]().filter(Boolean));
+  box.replaceChildren(...{ noten: notes, akkorde: chords, text: lyrics, zeichen: signs, takte: bars }[app.mode]().filter(Boolean));
   box.scrollLeft = x;
   if (act >= 0) (id ? $(id) : box.querySelectorAll('button,select')[act])?.focus({ preventScroll: true });
   document.querySelectorAll('[data-modus]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.modus === app.mode)));
@@ -130,4 +141,4 @@ export function init() {
   document.querySelectorAll('[data-modus]').forEach(b => b.addEventListener('click', () => { resetSign(); setMode(b.dataset.modus); }));
   for (const e of ['mode', 'tool', 'select', 'score']) on(e, draw);
 }
-export { typeRest };
+export { active, typeRest };

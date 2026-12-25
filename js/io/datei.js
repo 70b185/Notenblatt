@@ -8,6 +8,7 @@ import { CLEFS, INSTRUMENTS } from '../music/instruments.js';
 import { meterOf } from '../music/time.js';
 import { parseChord } from '../music/chords.js';
 import { STYLES } from '../engrave/stile.js';
+import { MAX_VERSES } from '../model/liedtext.js';
 
 export const EXT = '.notenblatt.json';
 export const toFile = score => JSON.stringify({ ...score, format: FORMAT, version: VERSION }, null, 1);
@@ -72,6 +73,9 @@ export function clean(raw) {
       const art = arr(e.art).filter(a => ['staccato', 'tenuto', 'akzent', 'marcato', 'fermate'].includes(a));
       if (art.length) ev.art = [...new Set(art)];
       if (['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'sfz'].includes(e.dyn)) ev.dyn = e.dyn;
+      const ly = arr(e.ly).slice(0, MAX_VERSES).map(y => { const t = str(y?.s, 80), c = one(y?.c, ['-', '_'], ''); return t || c ? { s: t, c: t && c === '_' ? '' : c } : null; });
+      while (ly.length && !ly.at(-1)) ly.pop();
+      if (ly.length && p2.length) ev.ly = ly;
       out.events.push(ev);
       end = e.t + e.d;
     }
@@ -81,6 +85,8 @@ export function clean(raw) {
       if (r.t < last || r.d % m || !Number.isInteger((r.d * 1) / nn)) continue;
       out.tuplets.push({ id: id(r.id), t: r.t, d: r.d, n: nn, m }); last = r.t + r.d;
     }
+    const wait = Object.fromEntries(Object.entries(st?.wait && typeof st.wait === 'object' ? st.wait : {}).filter(([v, t]) => /^\d$/.test(v) && +v < MAX_VERSES && str(t, 20000).trim()).map(([v, t]) => [v, str(t, 20000)]));
+    if (Object.keys(wait).length) out.wait = wait;
     const known = new Set(out.events.map(e => e.id));
     for (const x of arr(st?.slurs)) if (x && known.has(x.a) && known.has(x.b) && x.a !== x.b) out.slurs.push({ id: id(x.id), a: x.a, b: x.b });
     return out;

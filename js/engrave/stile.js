@@ -1,13 +1,13 @@
 // Vier Erscheinungsbilder. Jeder Stil bringt seine Notenzeichen, Textschriften und Strichstärken mit.
 //
-// Strichstärken in Zwischenräumen. text: Rolle → [Schrift, Größenfaktor].
+// Strichstärken in Zwischenräumen. text: Rolle → [Schrift, Größenfaktor]. hand: Die Striche zeichnet hand.js.
 
 import klassisch from './zeichen/klassisch.js';
 import modern from './zeichen/modern.js';
 import jazz from './zeichen/jazz.js';
-import skizze from './zeichen/skizze.js';
+import { GLYPHS as skizze } from './hand.js';
 
-const all = (font, k, extra = {}) => ({ title: [font, k], sub: [font, k], credit: [font, k], foot: [font, k], tempo: [font, k], tempoNum: [font, k], words: [font, k], volta: [font, k], barnum: [font, k], chord: [font, k], grip: [font, k], count: [font, k], ...extra });
+const all = (font, k, extra = {}) => ({ title: [font, k], sub: [font, k], credit: [font, k], foot: [font, k], tempo: [font, k], tempoNum: [font, k], words: [font, k], volta: [font, k], barnum: [font, k], chord: [font, k], grip: [font, k], count: [font, k], lyric: [font, k], ...extra });
 
 export const STYLES = {
   klassisch: {
@@ -26,9 +26,9 @@ export const STYLES = {
     text: { ...all('jazz', 1.04), title: ['jazz', 1.12], chord: ['jazz', 1.2], grip: ['jazz', 1.05] },
   },
   skizze: {
-    id: 's', name: 'Skizze', note: 'locker mit der Hand hingeschrieben', glyphs: skizze,
-    stem: 0.14, line: 0.1, ledger: 0.15, thin: 0.15, thick: 0.46, beam: 0.46, step: 0.76, wobble: 1, underline: true,
-    text: { ...all('hand', 1.22), title: ['handBold', 1.3], sub: ['hand', 1.25], tempo: ['handBold', 1.24], words: ['handBold', 1.2], chord: ['handBold', 1.32], grip: ['hand', 1.3], barnum: ['hand', 1.15] },
+    id: 's', name: 'Skizze', note: 'schnell mit dünner Feder hingeworfen', glyphs: skizze, hand: true,
+    stem: 0.1, line: 0.075, ledger: 0.1, thin: 0.1, thick: 0.3, beam: 0.26, step: 0.6, underline: true, lyricStep: 2.55,
+    text: { ...all('hand', 1.62), title: ['hand', 1.85], sub: ['hand', 1.6], credit: ['hand', 1.6], chord: ['hand', 1.72], lyric: ['hand', 1.5], grip: ['hand', 1.7], barnum: ['hand', 1.5] },
   },
 };
 export const styleOf = name => STYLES[name] || STYLES.klassisch;

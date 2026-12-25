@@ -5,6 +5,7 @@ import { check } from '../model/check.js';
 import { findEvent, measuresOf, needsMore, newScore } from '../model/score.js';
 import { meterOf } from '../music/time.js';
 import { toFile, fromFile } from '../io/datei.js';
+import { flow } from '../model/liedtext.js';
 
 const store = {
   get(k) { try { return localStorage.getItem('notenblatt.' + k); } catch { return null; } },
@@ -17,8 +18,8 @@ export const app = {
   trial: null, // vorläufige Fassung mit einer Note, die noch nicht gesetzt ist: { score, id }
   kb: { on: false, oct: 4, ps: null }, // Klaviatur: an, Oktave des tiefsten C, gespielte Töne
   undo: [], redo: [], merge: null,
-  mode: 'noten', // noten | akkorde | zeichen | takte
-  tool: { base: 4, dots: 0, trip: false, alter: null, rest: false, insert: false, hints: true, sign: 'staccato', bar: 'start', times: 2, jump: 'dc' },
+  mode: 'noten', // noten | akkorde | text | zeichen | takte
+  tool: { base: 4, dots: 0, trip: false, alter: null, rest: false, insert: false, hints: true, sign: 'staccato', bar: 'start', times: 2, jump: 'dc', verse: 0, sung: undefined },
   sel: null, // { ids: [Ereignis…], k: Ton im Akkord oder null }
   chord: null, // markiertes Akkordsymbol
   cursor: { si: 0, t: 0 }, // hier setzt die Tastatur die nächste Note
@@ -36,6 +37,7 @@ export const emit = (name, data) => { for (const fn of hooks[name] || []) fn(dat
 export function edit(fn, { merge = null } = {}) {
   const next = structuredClone(app.score), r = fn(next);
   if (r === false) return false;
+  next.staves.forEach(flow);
   if (!(merge && merge === app.merge)) { app.undo.push(app.score); if (app.undo.length > 200) app.undo.shift(); }
   app.merge = merge;
   app.redo = [];

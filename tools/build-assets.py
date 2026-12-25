@@ -9,7 +9,7 @@ Der Ordner enthält die ausgepackten Quellen (siehe QUELLEN unten):
   @audio-samples/piano-mp3-velocity8.
 
 Ergebnis:
-  js/engrave/zeichen/*.js  Umrisse und Maße der Notenzeichen, eine Datei je Stil
+  js/engrave/zeichen/*.js  Umrisse und Maße der Notenzeichen, eine Datei je Stil (die Skizze zeichnet hand.js)
   js/engrave/fontdata.js   Zeichenbreiten der Textschriften, damit der Satz ohne Browser rechnen kann
   assets/fonts/*           lateinische Teilmengen der Textschriften
   assets/piano/*.mp3       gekürzte Klavieraufnahmen
@@ -29,7 +29,6 @@ QUELLEN = {
     'klassisch': ('bravura/repo/redist/otf/Bravura.otf', 'bravura/repo/redist/Bravura.json', 'Bravura, © Steinberg Media Technologies GmbH'),
     'modern': ('vf/sebastian/package/sebastian.otf', 'vf/sebastian/package/metadata.json', 'Sebastian, © Florian Kretlow und Ben Byram-Wigfield'),
     'jazz': ('vf/musejazz/package/musejazz.otf', 'vf/musejazz/package/metadata.json', 'MuseJazz, © Torsten Hämmerle und Abraham Lee'),
-    'skizze': ('vf/petaluma/package/petaluma.otf', 'vf/petaluma/package/metadata.json', 'Petaluma, © Steinberg Media Technologies GmbH'),
 }
 
 GLYPHS = {
@@ -147,9 +146,67 @@ def to_truetype(font):
     font.sfntVersion = '\x00\x01\x00\x00'
 
 
-def sub(src, dst, flavor, family):
-    font = TTFont(src)
+def thinner(font, d):
+    """Nimmt den Strichen einer Schrift ringsum d Tausendstel weg, damit sie zur dünnen Feder der Skizze passt."""
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    from shapely.geometry import MultiPolygon, Polygon
+    from shapely.ops import unary_union
+    gs, k = font.getGlyphSet(), font['head'].unitsPerEm / 1000
+
+    def rings(name):
+        rec, out, cur = DecomposingRecordingPen(gs), [], []
+        gs[name].draw(rec)
+        for op, a in rec.value:
+            if op == 'moveTo':
+                cur = [a[0]]
+            elif op == 'lineTo':
+                cur.append(a[0])
+            elif op == 'qCurveTo':
+                pts = list(a)
+                if pts[-1] is None:  # Umriss ohne Punkt auf der Kurve
+                    pts = pts[:-1]
+                    cur = [((pts[-1][0] + pts[0][0]) / 2, (pts[-1][1] + pts[0][1]) / 2)]
+                    pts.append(cur[0])
+                for i in range(len(pts) - 1):
+                    p0, c = cur[-1], pts[i]
+                    p1 = pts[i + 1] if i == len(pts) - 2 else ((c[0] + pts[i + 1][0]) / 2, (c[1] + pts[i + 1][1]) / 2)
+                    cur += [((1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * c[0] + t * t * p1[0], (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * c[1] + t * t * p1[1]) for t in (.25, .5, .75, 1)]
+            elif op in ('closePath', 'endPath') and len(cur) > 2:
+                out.append(cur)
+        return out
+    area = lambda r: sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(r, r[1:] + r[:1])) / 2
+    done = {}
+    for name in font.getGlyphOrder():
+        rs = rings(name)
+        if not rs:
+            continue
+        shape = unary_union([Polygon(r).buffer(0) for r in rs if area(r) < 0])
+        for r in rs:
+            if area(r) > 0:
+                shape = shape.difference(Polygon(r).buffer(0))
+        slim = shape.buffer(-d * k).simplify(0.9 * k)
+        done[name] = [slim] if isinstance(slim, Polygon) else list(getattr(slim, 'geoms', [])) if isinstance(slim, MultiPolygon) else []
+    for name, polys in done.items():
+        pen = TTGlyphPen(None)
+        for poly in polys:
+            if poly.is_empty or poly.area < 30 * k * k:
+                continue
+            for ring, sign in [(poly.exterior, -1), *((h, 1) for h in poly.interiors)]:
+                pts = [(round(x), round(y)) for x, y in list(ring.coords)[:-1]]
+                if area(pts) * sign < 0:
+                    pts.reverse()
+                pen.moveTo(pts[0])
+                for q in pts[1:]:
+                    pen.lineTo(q)
+                pen.closePath()
+        font['glyf'][name] = pen.glyph()
+
+
+def sub(src, dst, flavor, family, slim=0):
+    font = TTFont(src, recalcTimestamp=False)
     to_truetype(font)
+    if slim:
+        thinner(font, slim)
     opt = subset.Options()
     opt.hinting = False
     opt.layout_features = ['kern', 'liga', 'lnum', 'tnum', 'mark', 'mkmk', 'ccmp', 'locl']
@@ -165,7 +222,7 @@ def sub(src, dst, flavor, family):
     font.save(dst)
 
 
-def build_fonts(src):
+def build_fonts(src, only=None):
     faces = {
         'serif': ('oldstd/package/400Regular/OldStandardTT_400Regular.ttf', 'OldStandard-Regular'),
         'serifItalic': ('oldstd/package/400Regular_Italic/OldStandardTT_400Regular_Italic.ttf', 'OldStandard-Italic'),
@@ -174,14 +231,16 @@ def build_fonts(src):
         'sansMedium': ('fira/package/500Medium/FiraSans_500Medium.ttf', 'FiraSans-Medium'),
         'sansSemi': ('fira/package/600SemiBold/FiraSans_600SemiBold.ttf', 'FiraSans-SemiBold'),
         'jazz': ('vf/musejazztext/package/musejazztext.otf', 'NB-Jazz'),
-        'hand': ('hand/caveat/package/500Medium/Caveat_500Medium.ttf', 'NB-Hand'),
-        'handBold': ('hand/caveat/package/700Bold/Caveat_700Bold.ttf', 'NB-HandBold'),
+        'hand': ('hand/reenie-beanie/package/400Regular/ReenieBeanie_400Regular.ttf', 'NB-Hand'),
     }
     data = {}
     for key, (path, name) in faces.items():
+        if only and key not in only:
+            continue
         ttf = f'{ROOT}/assets/fonts/{name}.ttf'
-        sub(f'{src}/{path}', ttf, None, name)
-        sub(f'{src}/{path}', ttf.replace('.ttf', '.woff2'), 'woff2', name)
+        slim = 8 if key == 'hand' else 0
+        sub(f'{src}/{path}', ttf, None, name, slim)
+        sub(f'{src}/{path}', ttf.replace('.ttf', '.woff2'), 'woff2', name, slim)
         f = TTFont(ttf)
         upm, cmap, hmtx = f['head'].unitsPerEm, f.getBestCmap(), f['hmtx']
         gs, box = f.getGlyphSet(), BoundsPen(f.getGlyphSet())
@@ -192,6 +251,8 @@ def build_fonts(src):
         }
         missing = [c for c in 'ÄÖÜäöüßéèàçñ„“–’' if ord(c) not in cmap]
         print(name, os.path.getsize(ttf) // 1024, 'KB ttf,', os.path.getsize(ttf.replace('.ttf', '.woff2')) // 1024, 'KB woff2', 'fehlt: ' + ''.join(missing) if missing else '')
+    if only:
+        return
     with open(f'{ROOT}/js/engrave/fontdata.js', 'w') as f:
         f.write('// Erzeugt von tools/build-assets.py. Nicht von Hand ändern.\n'
                 '// Breiten in Tausendstel der Schriftgröße; cap = Versalhöhe.\n'

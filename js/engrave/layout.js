@@ -8,6 +8,8 @@ import { Pen, anchor, capHeight, glyphBox, glyphWidth, textWidth, useStyle } fro
 import { chordWidth, drawChord, drawGrip, gripHeight, GRIP_W } from './symbols.js';
 import { notate } from './notate.js';
 import { measuresOf, voltaAt } from '../model/score.js';
+import { styleOf } from './stile.js';
+import { singable, verseCount } from '../model/liedtext.js';
 import { countLabels, Q, WHOLE } from '../music/time.js';
 import { keySteps, fromDia } from '../music/pitch.js';
 import { CLEFS } from '../music/instruments.js';
@@ -16,6 +18,8 @@ import { voicings } from '../music/guitar.js';
 
 export const PAGE = { w: 210, h: 297 };
 const CHORD_SIZE = 2.55, COUNT_SIZE = 1.9;
+export const LYRIC_SIZE = 2.2;
+export const lyricStep = style => styleOf(style).lyricStep || 2.2; // Zeilenabstand der Strophen
 const SLASH = { 1: 'noteheadSlashWhiteWhole', 2: 'noteheadSlashWhiteHalf' }, HEAD = { 1: 'noteheadWhole', 2: 'noteheadHalf' };
 const REST = { 1: 'restWhole', 2: 'restHalf', 4: 'restQuarter', 8: 'rest8th', 16: 'rest16th', 32: 'rest32nd', 64: 'rest64th', 128: 'rest128th' };
 const FLAG = { 8: 'flag8th', 16: 'flag16th', 32: 'flag32nd', 64: 'flag64th' };
@@ -142,6 +146,15 @@ function prepare(score, m, bars, opt) {
     if (k === 0 && i === 0) lead = Math.max(lead, c.w / 2 - 0.59);
     rigid.push([i, n ? at.get(n.t) : end, c.w / 2 + (n ? n.w / 2 + 0.35 : 0.9)]);
   });
+  // Liedtext: Silben einer Strophe dürfen einander nicht berühren, zwischen Silben passt ein Trennstrich
+  bars.forEach((b, si) => opt.sung[si].forEach(verse => {
+    const list = b.items.filter(it => it.first && verse.has(it.ev?.id)).map(it => ({ ...verse.get(it.ev.id), i: at.get(it.t) })).filter(y => y.s);
+    list.forEach((y, k) => {
+      const n = list[k + 1], gap = y.c === '-' ? 1.15 : STYLE.hand ? 0.95 : 0.62;
+      if (k === 0) { if (y.i === 0) lead = Math.max(lead, y.l - 0.65); else rigid.push([-1, y.i, y.l - 0.65]); }
+      rigid.push([y.i, n ? n.i : end, y.r + (n ? n.l + gap : y.c === '-' ? 0.8 : 0.3)]);
+    });
+  }));
   const ideal = ts.map((t, i) => spring((ts[i + 1] ?? m.t + m.len) - t));
   if (bars.every(b => b.items.every(it => it.kind === 'rest'))) { const s = ideal.reduce((a, b) => a + b, 0); if (s < 11) ideal.forEach((v, i) => (ideal[i] = (v * 11) / s)); }
   rigid.sort((a, b) => a[1] - b[1]);
@@ -195,6 +208,18 @@ export function layout(score, { extra = 0, editor = false } = {}) {
   const parts = notate(score, ms), clefs = score.staves.map(s => (flat ? { ...CLEFS.rhythmus, topDia: CLEFS[s.clef].topDia } : CLEFS[s.clef])), pitched = clefs.some(c => !c.one);
   parts.forEach((bars, si) => bars.forEach(b => { if (clefs[si].one) flatten(b, clefs[si].topDia - 4); b.items.forEach(it => measureItem(it, clefs[si].topDia, clefs[si].one, slash)); }));
   const opt = { symbols: pg.symbols, grips: pg.grips === 'ueber' && score.chords.length > 0, chords: pg.symbols || pg.grips === 'ueber', count: pg.count };
+  // je System und Strophe: Note → Silbe mit Ausdehnung nach links und rechts, gemessen ab der Spalte
+  opt.sung = score.staves.map(st => Array.from({ length: verseCount(st) }, (_, v) => {
+    const notes = singable(st), out = new Map();
+    notes.forEach((e, i) => {
+      const y = e.ly?.[v];
+      if (!y) return;
+      const w = y.s ? textWidth(y.s, 'lyric', LYRIC_SIZE) : 0, held = notes[i + 1]?.ly?.[v], bare = y.s ? textWidth(y.s.replace(/[^\p{L}\p{N}]+$/u, ''), 'lyric', LYRIC_SIZE) : 0;
+      const l = held && !held.s ? 0.12 : bare / 2 - 0.59; // gehaltene Silben beginnen am Notenkopf, andere stehen mittig
+      out.set(e.id, { s: y.s, c: y.c, l, r: w - l });
+    });
+    return out;
+  }));
   const pre = ms.map((m, i) => prepare(score, m, parts.map(b => b[i]), opt));
   const many = score.staves.length > 1, keys = ['klavier', 'orgel'].includes(score.staves[0].inst) ? score.staves.findIndex(s => s.inst !== score.staves[0].inst) : 0;
   const brace = (keys < 0 ? score.staves.length : keys) > 1 ? (keys < 0 ? score.staves.length : keys) : 0; // so viele Systeme fasst die Klammer zusammen
@@ -268,7 +293,7 @@ export function layout(score, { extra = 0, editor = false } = {}) {
   } else if (f[0] > 5) f[0] = 2.2;
 
   // ---- Zeilen zeichnen
-  const systems = lines.map(([a, b], li) => drawSystem({ score, ms, pre, parts, clefs, slash, a, b, f: f[li], first: a === 0, head: head(ms[a], a === 0), changes, PAD, lastReal, opt, indent, brace, many, avail, li }));
+  const systems = lines.map(([a, b], li) => drawSystem({ score, ms, pre, parts, clefs, slash, sung: opt.sung, a, b, f: f[li], first: a === 0, head: head(ms[a], a === 0), changes, PAD, lastReal, opt, indent, brace, many, avail, li }));
 
   // ---- auf Seiten verteilen
   const pages = [], topM = pg.margin, bottomY = PAGE.h - pg.margin - 5;
@@ -310,7 +335,7 @@ export function layout(score, { extra = 0, editor = false } = {}) {
 
   return {
     pages, sp, style: pg.style || 'klassisch', measures: ms, lastReal, parts, crowded, oneLine: clefs.map(c => !!c.one), slash,
-    systems: systems.map(s => ({ page: s.page, x: s.x, y: s.y, sp, top: s.top, bottom: s.bottom, staves: s.staffDy.map(d => s.y + d * sp), chordY: s.y + s.chordY * sp, bars: s.boxes, width: s.width })),
+    systems: systems.map(s => ({ page: s.page, x: s.x, y: s.y, sp, top: s.top, bottom: s.bottom, staves: s.staffDy.map(d => s.y + d * sp), chordY: s.y + s.chordY * sp, lyricY: s.lyricY, texts: s.texts, bars: s.boxes, width: s.width })),
   };
 }
 
@@ -326,7 +351,7 @@ function drawTitle(score, pg, sp, editor) {
     while (size > 4 && textWidth(title, 'title', size) > room) size -= 0.3;
     y += capHeight('title', size) + 0.6;
     pen.open('titel'); pen.text(title, x, y, { role: 'title', size, anchor: a }); pen.close();
-    if (STYLE.underline) { const t = textWidth(title, 'title', size); pen.line(cx - t / 2 - 3, y + 2.6, cx + t / 2 + 2, y + 2.1, 0.42); y += 1.6; }
+    if (STYLE.underline) { const t = textWidth(title, 'title', size); pen.tag('unterstrich'); pen.line(cx - t / 2 - 3, y + 2.8, cx + t / 2 + 2, y + 2.2, 0.24); pen.tag(); y += 3; }
   } else if (editor) { // Platzhalter im Rand, wird nicht gedruckt
     pen.open('titel neu platzhalter'); pen.text('Titel des Stücks', x, Math.max(9, pg.margin - 4), { role: 'title', size: 6.4, anchor: a }); pen.close();
   }
@@ -369,7 +394,7 @@ function drawTitle(score, pg, sp, editor) {
 // ---------------------------------------------------------------- eine Zeile zeichnen
 
 function drawSystem(c) {
-  const { score, ms, pre, parts, clefs, slash, a, b, head, changes, PAD, lastReal, opt, indent, brace, many } = c;
+  const { score, ms, pre, parts, clefs, slash, sung, a, b, head, changes, PAD, lastReal, opt, indent, brace, many } = c;
   const pg = score.page, n = score.staves.length;
   const pens = clefs.map(() => new Pen()), over = new Pen(), sys = new Pen();
   const boxes = [], colX = new Map();
@@ -396,8 +421,9 @@ function drawSystem(c) {
   const extraFrom = boxes.find(k => ms[k.i].extra);
   pens.forEach((pen, si) => {
     const end = extraFrom ? (extraFrom.i === a ? 0 : extraFrom.left) : width + tail, clef = clefs[si], rows = clef.one ? [2] : [0, 1, 2, 3, 4], lw = clef.one ? LINE * 1.3 : LINE;
-    for (const l of rows) if (end > 0) pen.line(0, l, end, l, lw, true);
-    if (extraFrom) { pen.open('neu'); for (const l of rows) pen.line(end, l, width, l, lw, true); pen.close(); }
+    for (const l of rows) { pen.tag(`linie${a}.${si}.${l}`); if (end > 0) pen.rule(0, l, end, lw); }
+    if (extraFrom) { pen.open('neu'); for (const l of rows) pen.rule(end, l, width, lw); pen.close(); }
+    pen.tag(`kopf${a}.${si}`);
     if (clef.one) pen.see(0.9, 3.1); else pen.see(-0.1, 4.1);
     if (extraFrom?.i === a) pen.open('neu');
     pen.glyph(clef.glyph, 0.7, clef.y);
@@ -449,21 +475,28 @@ function drawSystem(c) {
     for (const k of boxes) for (const c of pre[k.i].counts) pen.text(c.str, colX.get(k.i).get(c.t) + 0.59, y, { role: 'count', size: COUNT_SIZE, anchor: 'm' });
   }
 
+  // Liedtext unter allem, was zum System gehört
+  const texts = [], lyricY = pens.map((pen, i) => Math.max(clefs[i].one ? 5.2 : 6.9, pen.bottom + capHeight('lyric', LYRIC_SIZE) + 0.4));
+  sung.forEach((verses, si) => verses.forEach((verse, v) => drawVerse(pens[si], { verse, v, many: verses.length > 1, y: lyricY[si] + v * lyricStep(pg.style), items: parts[si], boxes, left: head.w - 0.9, right: width, si, texts })));
+
   // senkrechte Lage der Systeme untereinander
   const dy = [0];
   for (let i = 1; i < n; i++) dy.push(dy[i - 1] + Math.max(clefs[i].one || clefs[i - 1].one ? 7.5 : brace ? 9.5 : 10.5, pens[i - 1].bottom - pens[i].top + 1.6));
   const y0 = clefs[0].one ? 1 : 0, y1 = dy[n - 1] + (clefs[n - 1].one ? 3 : 4);
 
-  // Taktstriche
+  // Taktstriche: über alle Zeilen, nur nicht durch Liedtext
+  const spans = [[0]];
+  for (let i = 1; i < n; i++) if (sung[i - 1].length) spans.push([i]); else spans.at(-1).push(i);
+  const strokes = (type, x) => { for (const g of spans) { const a = g[0], z = g.at(-1); drawBar(sys, type, x, dy[a] + (clefs[a].one ? 1 : 0) - LINE / 2, dy[z] + (clefs[z].one ? 3 : 4) + LINE / 2, g.map(i => dy[i])); } };
   for (const k of boxes) {
     if (ms[k.i].extra) sys.open('neu');
     const single = !many && k.type !== 'none';
-    sys.open('strich', { m: k.i });
-    if (single || many) drawBar(sys, k.type, k.x1, y0 - LINE / 2, y1 + LINE / 2, dy);
+    sys.tag('strich' + k.i); sys.open('strich', { m: k.i });
+    if (single || many) strokes(k.type, k.x1);
     sys.close();
     if (ms[k.i].extra) sys.close();
   }
-  if (head.startX !== undefined) drawBar(sys, 'start', head.startX, y0 - LINE / 2, y1 + LINE / 2, dy);
+  if (head.startX !== undefined) strokes('start', head.startX);
   if (many) {
     sys.rect(-THIN, y0 - LINE / 2, THIN, y1 - y0 + LINE, true);
     if (brace) { const last = clefs[brace - 1].one ? 3 : 4, h = dy[brace - 1] + last - y0 + LINE, bx = glyphBox('brace'), k = h / (bx[3] - bx[1]); sys.glyph('brace', -0.35 - bx[2] * k, y0 - LINE / 2 + h - bx[3] * k, k, true); }
@@ -478,11 +511,11 @@ function drawSystem(c) {
     const grips = chordList.filter(o => o.grip);
     if (grips.length) {
       const h = Math.max(...grips.map(o => gripHeight(o.grip, pg.fingers)));
-      for (const o of grips) { over.open('griff', { c: o.c.id }); over.hit(o.x + 0.59 - GRIP_W / 2 - 0.4, base - h, GRIP_W + 0.8, h + 0.3); drawGrip(over, o.grip, o.x + 0.59, base, { fingers: pg.fingers }); over.close(); }
+      for (const o of grips) { over.tag('griff' + o.c.id); over.open('griff', { c: o.c.id }); over.hit(o.x + 0.59 - GRIP_W / 2 - 0.4, base - h, GRIP_W + 0.8, h + 0.3); drawGrip(over, o.grip, o.x + 0.59, base, { fingers: pg.fingers }); over.close(); }
       base -= h + 0.55;
     }
     if (opt.symbols || !grips.length) for (const o of chordList) {
-      over.open('akkord' + (o.ch.ok ? '' : ' falsch'), { c: o.c.id });
+      over.tag('akkord' + o.c.id); over.open('akkord' + (o.ch.ok ? '' : ' falsch'), { c: o.c.id });
       over.hit((o.grip ? o.x + 0.59 - o.w / 2 : o.x) - 0.35, base - 2.4, o.w + 0.7, 2.9);
       drawChord(over, o.ch, o.grip ? o.x + 0.59 - o.w / 2 : o.x, base, { naming: pg.naming, size: CHORD_SIZE });
       over.close();
@@ -520,7 +553,7 @@ function drawSystem(c) {
     let leftEdge = -Infinity, rightLimit = new Map();
     for (const [kind, k, arg] of row) {
       const lx = Math.max(k.i === a ? (kind === 'tempo' ? 0 : k.x0) : k.left + 0.2, leftEdge), rx = (rightLimit.get(k.i) ?? k.x2);
-      over.open('form', { m: k.i, k: kind });
+      over.tag(kind + k.i); over.open('form', { m: k.i, k: kind });
       if (kind === 'tempo') leftEdge = lx + drawTempo(over, arg, k.i === 0 ? score.swing : null, lx, y, pg) + 1.2;
       const sign = (g, gx, hgt) => { const bx = glyphBox(g), q = hgt / (bx[3] - bx[1]); over.glyph(g, gx - bx[0] * q, y + 0.35 - bx[3] * q, q); return (bx[2] - bx[0]) * q; };
       const word = str => { over.text(str, rx, y, { role: 'words', size: 2.1, anchor: 'e' }); rightLimit.set(k.i, rx - textWidth(str, 'words', 2.1) - 0.9); leftEdge = Math.max(leftEdge, rx + 1.2); };
@@ -542,9 +575,43 @@ function drawSystem(c) {
   top = Math.min(top, over.top);
   const bottom = Math.max(...pens.map((p, i) => p.bottom + dy[i]));
   return {
-    top, bottom, staffDy: dy, chordY, width, boxes: boxes.map(k => ({ ...k, extra: ms[k.i].extra })), y: 0, x: 0,
+    top, bottom, staffDy: dy, chordY, lyricY, texts, width, boxes: boxes.map(k => ({ ...k, extra: ms[k.i].extra })), y: 0, x: 0,
     parts: [...pens.map((pen, i) => ({ pen, dy: dy[i] })), { pen: sys, dy: 0 }, { pen: over, dy: 0 }],
   };
+}
+
+/** Eine Strophe in einer Zeile: Silben, Trennstriche und Haltelinien, auch über den Zeilenwechsel hinweg. */
+function drawVerse(pen, { verse, v, many, y, items, boxes, left, right, si, texts }) {
+  const all = items.flatMap((bar, i) => bar.items.filter(it => it.kind === 'note' && it.first && verse.has(it.ev.id)).map(it => ({ it, i, ...verse.get(it.ev.id) })));
+  const from = boxes[0].i, to = boxes.at(-1).i, here = o => o && o.i >= from && o.i <= to;
+  const dash = (x0, x1) => { // Trennstriche gleichmäßig verteilt
+    const gap = x1 - x0, n = Math.max(1, Math.round(gap / 7.5)), len = Math.min(0.72, gap * 0.62);
+    if (gap > 0.28) for (let k = 0; k < n; k++) { const x = x0 + (gap * (k + 0.5)) / n; pen.line(x - len / 2, y - 0.56, x + len / 2, y - 0.56, 0.13, true); }
+  };
+  const hold = (x0, x1) => { if (x1 - x0 > 0.6) pen.line(x0, y - 0.06, x1, y - 0.06, 0.12, true); };
+  const x0 = o => o.it.x - o.l, x1 = o => o.it.x + o.r, firstEver = all.find(o => o.s);
+  all.forEach((o, k) => {
+    if (o.s && here(o)) {
+      pen.tag(`silbe${o.it.ev.id}.${v}`);
+      pen.open('silbe', { e: o.it.ev.id, v });
+      pen.hit(x0(o) - 0.3, y - 1.75, o.l + o.r + 0.6, 2.3);
+      pen.text(o.s, x0(o), y, { role: 'lyric', size: LYRIC_SIZE });
+      pen.close();
+      texts.push({ e: o.it.ev.id, v, si, x0: x0(o), x1: x1(o), y });
+      if (many && o === firstEver) pen.text(v + 1 + '.', x0(o) - 0.5, y, { role: 'lyric', size: LYRIC_SIZE, anchor: 'e' });
+    }
+    if (!o.s) return;
+    const n = all.findIndex((q, j) => j > k && q.s), next = n < 0 ? null : all[n], tail = all.slice(k + 1, n < 0 ? undefined : n).filter(q => !q.s).at(-1);
+    pen.tag(`strich${o.it.ev.id}.${v}`);
+    if (o.c === '-') {
+      const goal = next || tail;
+      if (here(o)) dash(x1(o), here(next) ? x0(next) : next || !tail ? Math.min(right - 0.2, x1(o) + (goal ? Infinity : 1.4)) : here(tail) ? tail.it.x + tail.it.hw : right - 0.2);
+      else if (o.i < from && here(next) && next !== all.find(q => q.i >= from)) dash(left, x0(next)); // Wort läuft aus der Zeile davor weiter
+    } else if (tail) {
+      if (o.i > to || tail.i < from) return;
+      hold(here(o) ? x1(o) + 0.25 : left, here(tail) ? tail.it.x + tail.it.hw : right - 0.3);
+    }
+  });
 }
 
 const MET = { 1: 'metNoteWhole', 2: 'metNoteHalfUp', 4: 'metNoteQuarterUp', 8: 'metNote8thUp', 16: 'metNote16thUp' };
@@ -617,6 +684,7 @@ function timeSig(pen, t, x) {
 // ---------------------------------------------------------------- Noten
 
 function drawItem(pen, it) {
+  pen.tag((it.ev?.id || 'pause') + ':' + (it.ev ? it.t - it.ev.t : it.t));
   if (it.kind === 'rest') {
     pen.open('pause' + (it.ev ? ' fest' : ''), it.ev ? { e: it.ev.id } : {});
     pen.glyph(it.g, it.x, it.y);
@@ -707,10 +775,11 @@ function beamShape(g) {
   for (const it of its) it.tip = y + slope * (X(it) - x0);
 }
 function drawBeam(pen, g) {
+  pen.tag('balken' + g.items[0].ev.id);
   const X = it => it.x + it.sx, half = STEM / 2, inward = -g.dir;
   const bar = (xa, xb, k) => {
     const at = x => g.y + g.slope * (x - g.x0) + inward * k * BEAM_STEP;
-    pen.path(['M', xa, at(xa), 'L', xb, at(xb), 'L', xb, at(xb) + inward * BEAM, 'L', xa, at(xa) + inward * BEAM, 'Z']);
+    pen.beam(xa, at(xa), xb, at(xb), inward * BEAM);
   };
   pen.open('balken');
   for (let k = 0; k < g.max; k++) {
@@ -732,6 +801,7 @@ function drawBeam(pen, g) {
 }
 
 function drawTuplet(pen, g) {
+  pen.tag('tole' + g.r.id);
   const notes = g.items.filter(it => it.kind === 'note');
   if (!notes.length) return;
   const beam = notes[0].beam, one = g.whole && beam && beam.items.length === g.items.length && g.items.every(it => it.beam === beam);
@@ -751,19 +821,15 @@ function drawTuplet(pen, g) {
   put(cx, y + 0.72);
 }
 
-/** Bogen mit in der Mitte dickerem Strich. */
-function arc(pen, x1, y1, x2, y2, h, thick) {
-  const dx = x2 - x1, k = Math.min(0.32 * dx, 2.6), t = Math.sign(h) * thick;
-  pen.path(['M', x1, y1, 'C', x1 + k, y1 + h * 1.33, x2 - k, y2 + h * 1.33, x2, y2, 'C', x2 - k, y2 + h * 1.33 - t, x1 + k, y1 + h * 1.33 - t, x1, y1, 'Z']);
-}
 function drawTies(pen, boxes, bars, here, startX, endX) {
   for (const k of boxes) for (const it of bars[k.i].items) {
     if (it.kind !== 'note') continue;
     const n = it.heads.length;
+    pen.tag('halte' + it.ev.id + (it.t - it.ev.t));
     it.heads.forEach((h, i) => {
       const down = n === 1 ? (it.base > 1 ? it.up : true) : i < n / 2 && !(n % 2 && i === (n - 1) / 2 && !it.up);
       const dir = down ? 1 : -1, y = h.y + dir * 0.6;
-      const draw = (x1, x2) => arc(pen, x1, y, x2, y, dir * Math.min(0.95, 0.35 + (x2 - x1) * 0.055), 0.2);
+      const draw = (x1, x2) => pen.arc(x1, y, x2, y, dir * Math.min(0.95, 0.35 + (x2 - x1) * 0.055), 0.2);
       if (h.tieOut) {
         const to = h.tieOut;
         pen.open('bogen', { e: it.ev.id });
@@ -792,8 +858,8 @@ function drawSlurs(pen, staff, bars, here, startX, endX) {
     const y1 = edge(a) + dir * (0.75 + art(a)), y2 = edge(b) + dir * (0.75 + art(b));
     let h = Math.min(2.6, 0.7 + (x2 - x1) * 0.06);
     for (const it of mine.slice(1, -1)) { const p = (it.x + it.hw / 2 - x1) / (x2 - x1), line = y1 + (y2 - y1) * p, q = 4 * p * (1 - p); if (q > 0.15) h = Math.max(h, ((edge(it) - line) * dir + 0.9) / Math.max(q, 0.35)); }
-    pen.open('legato', { s: s.id });
-    arc(pen, x1, y1, x2, y2, dir * Math.min(h, 7), 0.24);
+    pen.tag('bogen' + s.id); pen.open('legato', { s: s.id });
+    pen.arc(x1, y1, x2, y2, dir * Math.min(h, 7), 0.24);
     pen.close();
   }
 }

@@ -4,7 +4,7 @@
 // jemand ausdrücklich gesetzt hat). Takte, Pausen, Bindebögen über den Taktstrich, Balken und
 // Vorzeichen entstehen daraus bei jeder Änderung neu. Deshalb ist jeder Takt immer genau voll.
 //
-// score.staves[i].events: [{ id, t, d, p: [Tonhöhen], art?, dyn? }]   p leer = gesetzte Pause
+// score.staves[i].events: [{ id, t, d, p: [Tonhöhen], art?, dyn?, ly? }]   p leer = gesetzte Pause, ly siehe liedtext.js
 // score.staves[i].tuplets: [{ id, t, d, n, m }]                       n Noten in der Zeit von m
 // score.chords: [{ id, t, c, grip? }]                                 c = Akkordtext, grip = eigener Griff
 // score.marks: { Taktindex: { time, key, tempo, start, end, volta, … } }
@@ -13,6 +13,7 @@ import { Q, WHOLE, valueTicks, meterOf } from '../music/time.js';
 import { dia, fromDia, fromFifth, keyAlter, midi, mod, nearestSemis, respell, SEMI, transpose } from '../music/pitch.js';
 import { parseChord, transposeCode } from '../music/chords.js';
 import { instrument } from '../music/instruments.js';
+import { putSyllable, rescue } from './liedtext.js';
 
 export const FORMAT = 'notenblatt';
 export const VERSION = 1;
@@ -165,8 +166,10 @@ export function place(score, si, at, value, pitches, { insert = false } = {}) {
   }
   if (group) d = Math.min(value.ticks ?? (d * group.m) / group.n, group.t + group.d - at.t);
   else if (insert) push(staff, at.t, d);
+  const old = pitches.length && staff.events.find(e => e.t === at.t && e.p.length); // die Silbe bleibt an ihrer Stelle
   cut(staff, at.t, at.t + d, group);
   const ev = { id: newId(score), t: at.t, d, p: pitches.map(bare).sort(byHeight) };
+  if (old?.ly) ev.ly = old.ly;
   staff.events.push(ev);
   tidy(staff);
   return ev;
@@ -188,6 +191,7 @@ export function relength(score, id, before, at, ticks, { insert = false } = {}) 
   next.id = id;
   if (ev.art) next.art = ev.art;
   if (ev.dyn) next.dyn = ev.dyn;
+  if (ev.ly) next.ly = ev.ly;
   staff.slurs = [...staff.slurs.filter(s => !mine.some(x => x.id === s.id)), ...mine];
   tidy(staff);
 }
@@ -215,6 +219,7 @@ export function removeEvent(score, id, { close = false } = {}) {
   const f = findEvent(score, id);
   if (!f) return;
   const { staff, ev } = f;
+  rescue(staff, ev);
   staff.events.splice(f.ei, 1);
   if (close && !tupletAt(staff, ev.t)) {
     for (const e of staff.events) if (e.t >= ev.t) e.t -= ev.d;
@@ -367,7 +372,7 @@ export function copyRange(score, si, a, b) {
 export function pasteRange(score, si, t, clip) {
   const st = score.staves[si], map = new Map();
   cut(st, t, t + clip.d);
-  for (const e of clip.events) { const c = structuredClone(e); map.set(e.id, (c.id = newId(score))); c.t += t; st.events.push(c); }
+  for (const e of clip.events) { const c = structuredClone(e); map.set(e.id, (c.id = newId(score))); c.t += t; for (const v of Object.keys(st.wait || {})) putSyllable(c, +v, null); st.events.push(c); } // wartender Text geht vor
   for (const r of clip.tuplets) st.tuplets.push({ ...r, id: newId(score), t: r.t + t });
   for (const s of clip.slurs) st.slurs.push({ id: newId(score), a: map.get(s.a), b: map.get(s.b) });
   tidy(st);

@@ -1,10 +1,11 @@
 // Zeichenfläche: sammelt Linien, Zeichen, Formen und Text als Liste. Dieselbe Liste wird für den
 // Bildschirm (SVG) und für die PDF-Datei benutzt. Einheit: ein Zwischenraum des Notensystems.
 //
-// Der Stil ist während eines Zeichenvorgangs fest eingestellt (useStyle). Im Stil „Skizze“
-// bekommen Striche und Zeichen kleine, immer gleiche Unregelmäßigkeiten.
+// Der Stil ist während eines Zeichenvorgangs fest eingestellt (useStyle). Im Stil „Skizze“ zieht
+// hand.js alle Striche, jedes Mal ein wenig anders.
 
 import { STYLES, styleOf } from './stile.js';
+import { handArc, handDot, handGlyph, handLine, handRule } from './hand.js';
 import { FONTS } from './fontdata.js';
 
 let S = STYLES.klassisch;
@@ -37,62 +38,65 @@ export function textWidth(str, role, size) {
 /** Höhe der Großbuchstaben */
 export const capHeight = (role, size) => FONTS[face(role)[0]].cap * size * face(role)[1];
 
-// feste „Zufalls“-Zahl zwischen −1 und 1, abhängig vom Ort
-function jit(a, b, c) {
-  let h = Math.imul(Math.round(a * 16) + 7919, 73856093) ^ Math.imul(Math.round(b * 16) + 104729, 19349663) ^ Math.imul(c + 1, 83492791);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return (((h ^ (h >>> 16)) >>> 0) / 4294967296) * 2 - 1;
-}
+// feste „Zufalls“-Zahlen: gleicher Anfang, gleiche Folge
+function mix(h, v) { h = Math.imul(h ^ v, 0x9e3779b1); h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); return h ^ (h >>> 13); }
+const hash = key => { let h = 7; for (const c of String(key)) h = mix(h, c.charCodeAt(0)); return h; };
 
 export class Pen {
   /** unit: Größe eines Zwischenraums in Zeicheneinheiten, wenn in Millimetern gezeichnet wird */
-  constructor(unit = 1) { this.out = []; this.top = Infinity; this.bottom = -Infinity; this.unit = unit; }
+  constructor(unit = 1) { this.out = []; this.top = Infinity; this.bottom = -Infinity; this.unit = unit; this.key = null; this.step = 0; }
   see(a, b = a) { if (a < this.top) this.top = a; if (b > this.bottom) this.bottom = b; }
+  /**
+   * Bindet die Unregelmäßigkeiten der Handschrift an eine Sache (Note, Takt …), damit sie gleich
+   * aussieht, wenn sie verrutscht. Ohne Bindung hängen sie vom Ort ab.
+   */
+  tag(key = null) { this.key = key === null ? null : hash(key); this.step = 0; }
+  dice(x, y) {
+    let h = this.key === null ? mix(mix(11, Math.round(x * 16)), Math.round(y * 16)) : mix(this.key, ++this.step);
+    return () => { h = mix(h, 0x2545f491); return ((h >>> 0) / 4294967296) * 2 - 1; };
+  }
+  hand(d, w = 0, round) { this.out.push(round ? ['p', d, w, 1] : ['p', d, w]); }
   glyph(n, x, y, s = 1, quiet = false) {
-    const w = S.wobble;
-    this.out.push(w ? ['g', n, x, y, s * (1 + 0.025 * w * jit(x, y, 1)), 2.6 * w * jit(x, y, 2)] : ['g', n, x, y, s]);
+    if (S.hand) this.hand(handGlyph(n, x, y, s, this.dice(x, y))); else this.out.push(['g', n, x, y, s]);
     if (!quiet) { const b = glyphBox(n); this.see(y + b[1] * s, y + b[3] * s); }
   }
   /** setzt ein Zeichen mit seiner Mitte auf (x, y) */
   center(n, x, y, s = 1, quiet = false) { const b = glyphBox(n); this.glyph(n, x - ((b[0] + b[2]) / 2) * s, y - ((b[1] + b[3]) / 2) * s, s, quiet); }
-  line(x1, y1, x2, y2, w, quiet = false) {
-    if (S.wobble) this.out.push(['p', this.stroke(x1, y1, x2, y2), w * (1 + 0.1 * jit(x1, y1, 5)), 1]);
-    else this.out.push(['l', x1, y1, x2, y2, w]);
+  /** loose: Wie frei die Hand den Strich zieht (nur Skizze), 0 = genau */
+  line(x1, y1, x2, y2, w, quiet = false, loose = 1) {
+    if (S.hand) this.hand(handLine(x1, y1, x2, y2, w, this.unit, this.dice(x1, y1), loose)); else this.out.push(['l', x1, y1, x2, y2, w]);
     if (!quiet) this.see(Math.min(y1, y2), Math.max(y1, y2));
   }
-  /** Strich von Hand: leicht gebogen, an den Enden nicht ganz genau */
-  stroke(x1, y1, x2, y2) {
-    const u = this.unit, len = Math.hypot(x2 - x1, y2 - y1), dx = (x2 - x1) / (len || 1), dy = (y2 - y1) / (len || 1), n = Math.max(1, Math.round(len / (12 * u)));
-    const amp = Math.min(0.06 * u, len * 0.014), over = Math.min(0.16 * u, len * 0.02), pts = [];
-    for (let i = 0; i <= n; i++) {
-      const t = (i / n) * len + (i === 0 ? over * jit(x1, y1, 7) : i === n ? over * jit(x2, y2, 8) : 0), o = amp * jit(x1 + i * 3.7, y1, 9 + i);
-      pts.push([x1 + dx * t - dy * o, y1 + dy * t + dx * o]);
-    }
-    const d = ['M', pts[0][0], pts[0][1]];
-    for (let i = 1; i <= n; i++) {
-      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], o = amp * 1.1 * jit(ax, ay, 31 + i), q = amp * 1.1 * jit(bx, by, 57 + i);
-      d.push('C', ax + (bx - ax) / 3 - dy * o, ay + (by - ay) / 3 + dx * o, ax + ((bx - ax) * 2) / 3 - dy * q, ay + ((by - ay) * 2) / 3 + dx * q, bx, by);
-    }
-    return d;
-  }
+  /** Notenlinie */
+  rule(x1, y, x2, w) { if (S.hand) this.hand(handRule(x1, y, x2, y, this.unit, this.dice(x1, y)), w, true); else this.out.push(['l', x1, y, x2, y, w]); }
   rect(x, y, w, h, quiet = false) {
-    if (S.wobble && Math.max(w, h) > 1.2 * this.unit) {
-      if (h > w) this.out.push(['p', this.stroke(x + w / 2, y, x + w / 2, y + h), w, 1]); else this.out.push(['p', this.stroke(x, y + h / 2, x + w, y + h / 2), h, 1]);
-    } else this.out.push(['r', x, y, w, h]);
+    if (S.hand) { if (h > w) this.line(x + w / 2, y, x + w / 2, y + h, w, true, 1.4); else this.line(x, y + h / 2, x + w, y + h / 2, h, true, 0.6); } else this.out.push(['r', x, y, w, h]);
     if (!quiet) this.see(y, y + h);
   }
-  dot(x, y, r) { this.out.push(['o', x, y, r]); this.see(y - r, y + r); }
+  dot(x, y, r) { if (S.hand) this.hand(handDot(x, y, r, this.dice(x, y))); else this.out.push(['o', x, y, r]); this.see(y - r, y + r); }
   /** d: ['M', x, y, 'C', …, 'Z']; w > 0: Strich, sonst gefüllt */
   path(d, w = 0) {
-    let k = 0, i = 0;
+    let k = 0;
     for (const v of d) { if (typeof v === 'string') { k = 0; continue; } if (k++ % 2) this.see(v); }
-    if (S.wobble) d = d.map(v => (typeof v === 'string' ? v : v + 0.035 * jit(v, d.length, ++i)));
+    if (S.hand) { const r = this.dice(d[1], d[2]); d = d.map(v => (typeof v === 'string' ? v : v + 0.03 * r())); }
     this.out.push(['p', d, w]);
+  }
+  /** Balken: von (x1, y1) bis (x2, y2) an der Außenkante, h Dicke mit Vorzeichen zur Notenseite */
+  beam(x1, y1, x2, y2, h) {
+    if (S.hand) { this.hand(handLine(x1 - 0.08, y1 + h / 2, x2 + 0.14, y2 + h / 2, Math.abs(h), 1, this.dice(x1, y1), 0.55)); this.see(Math.min(y1, y2, y1 + h, y2 + h), Math.max(y1, y2, y1 + h, y2 + h)); return; }
+    this.path(['M', x1, y1, 'L', x2, y2, 'L', x2, y2 + h, 'L', x1, y1 + h, 'Z']);
+  }
+  /** Bogen, in der Mitte dicker; h = Höhe mit Richtung */
+  arc(x1, y1, x2, y2, h, thick) {
+    if (S.hand) { this.hand(handArc(x1, y1, x2, y2, h, 0.13, this.dice(x1, y1))); this.see(Math.min(y1, y2, (y1 + y2) / 2 + h), Math.max(y1, y2, (y1 + y2) / 2 + h)); return; }
+    const dx = x2 - x1, k = Math.min(0.32 * dx, 2.6), t = Math.sign(h) * thick;
+    this.path(['M', x1, y1, 'C', x1 + k, y1 + h * 1.33, x2 - k, y2 + h * 1.33, x2, y2, 'C', x2 - k, y2 + h * 1.33 - t, x1 + k, y1 + h * 1.33 - t, x1, y1, 'Z']);
   }
   /** Text in einer Rolle des Stils (title, chord, tempo …); size ist die Größe im klassischen Stil. */
   text(str, x, y, { role = 'credit', size = 2, anchor: a = 's' } = {}) {
-    const [font, k] = face(role), s = size * k;
-    this.out.push(['t', fit(shape(str, role), font), x, y, font, s, a]);
+    const [font, k] = face(role), s = size * k, item = ['t', fit(shape(str, role), font), x, y, font, s, a];
+    if (S.hand) item.push((role === 'chord' ? 2.6 : 1.1) * this.dice(x, y)()); // Neigung in Grad
+    this.out.push(item);
     this.see(y - s * FONTS[font].cap, y + s * 0.22);
   }
   /** unsichtbare Trefferfläche für den Editor */

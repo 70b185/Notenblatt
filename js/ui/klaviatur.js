@@ -11,12 +11,14 @@ import { $, clamp, closePopover, h, narrow, svgIcon } from './dom.js';
 import * as S from '../model/score.js';
 import { groupFor, measuresTo, nextStop, resize } from '../model/raster.js';
 import { barName } from '../model/check.js';
+import { flow } from '../model/liedtext.js';
 import { asValue, beatLabel, meterOf, valueName } from '../music/time.js';
 import { dia, midi, pitchNameDE } from '../music/pitch.js';
 import { chordName, parseChord, roleOf } from '../music/chords.js';
 import { CLEFS, instrument, RHYTHM_PITCH } from '../music/instruments.js';
 import { hearEvent, hearMidi, klang, pressKey, spieler } from './klangwerk.js';
 import { idle, reveal, status, typeRest } from './blatt.js';
+import * as geraet from './midigeraet.js';
 
 // Aufschrift auf deutscher Tastatur, Lage der Taste (e.code), Halbtöne über dem tiefsten C
 const KEYS = [['A', 'KeyA', 0], ['W', 'KeyW', 1], ['S', 'KeyS', 2], ['E', 'KeyE', 3], ['D', 'KeyD', 4], ['F', 'KeyF', 5], ['T', 'KeyT', 6], ['G', 'KeyG', 7], ['Z', 'KeyY', 8], ['H', 'KeyH', 9], ['U', 'KeyU', 10], ['J', 'KeyJ', 11], ['K', 'KeyK', 12], ['O', 'KeyO', 13], ['L', 'KeyL', 14], ['P', 'KeyP', 15], ['Ö', 'Semicolon', 16], ['Ä', 'Quote', 17]];
@@ -73,10 +75,10 @@ function homeOctave() {
 
 // ---------------------------------------------------------------- Spielen
 
-function press(id, semi, stack = false) {
-  const m = 12 * (kb.oct + 1) + semi;
+/** Taste Nummer m (wie in MIDI) geht nach unten. vel: Anschlag 0–1, wenn das Gerät ihn kennt. */
+function press(id, m, stack = false, vel) {
   if (held.has(id) || m < 12 || m > 115) return;
-  held.set(id, { m, voice: pressKey(knocks() ? 76 : m, knocks() ? 'wood' : instrument(staff().inst).sound) });
+  held.set(id, { m, voice: pressKey(knocks() ? 76 : m, knocks() ? 'wood' : instrument(staff().inst).sound, vel) });
   if (spieler.on) return draw(); // zum laufenden Stück mitspielen, ohne etwas zu setzen
   clearTimeout(lifting);
   if (stack && app.sel?.ids.length === 1 && !rhythm()) {
@@ -122,7 +124,9 @@ function refresh() {
   if (!kb.on) return;
   if (kb.ps && !app.sel && !spieler.on) {
     const { tool } = app, score = structuredClone(app.score);
-    relayout({ score, id: S.place(score, app.cursor.si, spot(), { base: tool.base, dots: tool.dots }, kb.ps, { insert: tool.insert }).id });
+    const { id } = S.place(score, app.cursor.si, spot(), { base: tool.base, dots: tool.dots }, kb.ps, { insert: tool.insert });
+    score.staves.forEach(flow);
+    relayout({ score, id });
   } else if (app.trial || app.L.measures.at(-1).t + app.L.measures.at(-1).len <= app.cursor.t) relayout();
   emit('marke'); draw();
 }
@@ -246,7 +250,7 @@ export function alterTone(a) {
 /** Bekommt jeden Tastendruck, solange die Klaviatur an ist. true = verbraucht */
 export function keydown(e) {
   const k = e.key.toLowerCase(), key = keyOf(e), oct = octaveOf(e), done = fn => { e.preventDefault(); if (fn) fn(); return true; };
-  if (key) return done(() => { if (!e.repeat) press(key[1], key[2], e.shiftKey); });
+  if (key) return done(() => { if (!e.repeat) press(key[1], 12 * (kb.oct + 1) + key[2], e.shiftKey); });
   if (oct) return done(() => { if (!e.repeat) octave(oct); });
   if (k === 'm') return done(() => toggle(false));
   if (/^[a-zäöüß]$/.test(k)) return done(); // die übrigen Buchstaben setzen hier keine Noten
@@ -268,14 +272,32 @@ export function keyup(e) {
   if (key) release(key[1]);
 }
 
+/** Pfeil von einem Knopf oder Gerät: links und rechts bzw. auf und ab, wie auf der Tastatur. */
+function arrow(dir, side = true) { if (!spieler.on) { if (!side) semitone(dir); else if (app.sel) stretch(dir); else move(dir); } }
+
+/** Das angeschlossene MIDI-Keyboard tut dasselbe wie die Computertastatur. */
+const device = {
+  down(id, m, vel) {
+    if (!kb.on) toggle(true);
+    // Tasten außerhalb des Ausschnitts: Klaviatur dorthin verschieben
+    let o = kb.oct;
+    while (m > 12 * (o + 1) + 17) o++;
+    while (m < 12 * (o + 1)) o--;
+    kb.oct = clamp(o, 0, 7);
+    press(id, m, false, 0.25 + 0.6 * vel);
+  },
+  up: release,
+  enter() { if (kb.on) go(); },
+  arrow(dir) { if (kb.on) arrow(dir); },
+};
+
 // ---------------------------------------------------------------- Streifen unter dem Blatt
 
 function build() {
   const cap = (label, title, fn, icon) => h('button', { type: 'button', class: 'kappe', title, 'aria-label': title, onclick: fn, html: icon ? svgIcon(ICON[icon]) : null }, label);
-  const arrow = (dir, side) => () => { const e = { key: side ? (dir > 0 ? 'ArrowRight' : 'ArrowLeft') : dir > 0 ? 'ArrowUp' : 'ArrowDown', code: 'Pfeil', preventDefault() {}, target: document.body }; keydown(e); };
   const keyEls = KEYS.map(([label, code, semi]) => {
     const black = BLACK[semi], b = h('button', { type: 'button', tabindex: -1, class: black ? 'schwarz' : 'weiss', style: black ? `left:${(black / 11) * 100}%` : null }, h('i', {}), h('b', {}, label));
-    b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* künstliches Ereignis */ } press('Finger' + e.pointerId, semi, e.shiftKey); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* künstliches Ereignis */ } press('Finger' + e.pointerId, 12 * (kb.oct + 1) + semi, e.shiftKey); });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, e => release('Finger' + e.pointerId));
     return { el: b, semi };
   });
@@ -285,9 +307,10 @@ function build() {
     okt: h('output', { class: 'okt' }),
     raster: h('div', { class: 'wahl', role: 'radiogroup', 'aria-label': 'Raster' }, [4, 8, 16, 32].map(v => h('button', { type: 'button', role: 'radio', 'data-raster': v, onclick: () => { app.prefs.raster = v; savePrefs(); refresh(); } }, '1/' + v))),
     side: h('span', { class: 'name' }), high: h('span', { class: 'name' }),
-    left: cap('', 'zurück', arrow(-1, true), 'left'), right: cap('', 'vor', arrow(1, true), 'right'),
-    down: cap('', 'tiefer', arrow(-1, false), 'down'), up: cap('', 'höher', arrow(1, false), 'up'),
-    enter: h('button', { type: 'button', class: 'knopf voll enter', onclick: go }, h('b', {}), h('small', {}, 'Enter')),
+    left: cap('', 'zurück', () => arrow(-1), 'left'), right: cap('', 'vor', () => arrow(1), 'right'),
+    down: cap('', 'tiefer', () => arrow(-1, false), 'down'), up: cap('', 'höher', () => arrow(1, false), 'up'),
+    enter: h('button', { type: 'button', class: 'knopf voll enter', onclick: go }, h('b', {}), h('small', {})),
+    midi: h('button', { type: 'button', class: 'geraet', onclick: () => { geraet.connect(); } }),
   };
   const pair = (l, name, r) => h('div', { class: 'paar' }, l, name, r);
   $('klavier').replaceChildren(parts.tasten, h('div', { class: 'hebel' },
@@ -295,7 +318,7 @@ function build() {
     pair(parts.left, parts.side, parts.right),
     h('div', { class: 'rasterwahl', title: 'So weit gehen die Pfeile links und rechts bei Position und Länge' }, h('span', { class: 'name' }, 'Raster'), parts.raster),
     pair(parts.down, parts.high, parts.up),
-    parts.enter));
+    parts.enter, parts.midi));
 }
 
 function draw() {
@@ -313,6 +336,10 @@ function draw() {
     el.setAttribute('aria-label', `${beat ? 'Schlag' : pitchNameDE(p)}, Taste ${el.lastChild.textContent}`);
   }
   parts.okt.textContent = pitchNameDE({ s: 0, a: 0, o: kb.oct });
+  const { state, name } = geraet.midi, on = state === 'geraet';
+  parts.midi.textContent = on ? `${name}: Pedal ist Enter, Pitch-Rad ist Pfeil links/rechts` : state === 'an' ? 'MIDI-Keyboard anstecken, es wird erkannt' : 'MIDI-Keyboard verbinden';
+  parts.midi.classList.toggle('da', on); parts.midi.disabled = state !== 'aus';
+  parts.enter.lastChild.textContent = on ? 'Enter, Pedal' : 'Enter';
   for (const b of parts.raster.children) b.setAttribute('aria-checked', String(+b.dataset.raster === app.prefs.raster));
   parts.raster.classList.toggle('matt', app.tool.trip && !f);
   const staves = !f && !kb.ps && app.score.staves.length > 1;
@@ -372,6 +399,8 @@ export function init() {
   on('load', () => { if (!kb.on) return; kb.ps = null; before = null; kb.oct = homeOctave(); refresh(); hint(); });
   on('play', () => { if (!kb.on) return; kb.ps = null; if (app.trial) relayout(); draw(); hint(); });
   on('stop', () => { draw(); hint(); });
+  geraet.onChange(draw);
+  geraet.init(device);
   addEventListener('blur', releaseAll);
   new ResizeObserver(() => document.body.style.setProperty('--klavier', $('klavier').offsetHeight + 'px')).observe($('klavier')); // Meldungen erscheinen darüber
   // Nach einem Klick in die Seitenleiste gehört die Tastatur wieder der Klaviatur

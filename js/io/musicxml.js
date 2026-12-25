@@ -8,6 +8,7 @@ import { meterOf, Q, valueTicks, WHOLE } from '../music/time.js';
 import { parseChord } from '../music/chords.js';
 import { fingering, voicings } from '../music/guitar.js';
 import { CLEFS, instrument, RHYTHM_PITCH } from '../music/instruments.js';
+import { MAX_VERSES, putSyllable, singable, verseCount } from '../model/liedtext.js';
 
 const STEP = 'CDEFGAB';
 const TYPE = { 1: 'whole', 2: 'half', 4: 'quarter', 8: 'eighth', 16: '16th', 32: '32nd', 64: '64th', 128: '128th' };
@@ -45,7 +46,7 @@ export function toMusicXML(score) {
   o.push('</part-list>');
   score.staves.forEach((st, si) => {
     const clef = CLEFS[st.clef];
-    const slurIds = new Map();
+    const slurIds = new Map(), sung = lyricsXML(st);
     o.push(`<part id="P${si + 1}">`);
     ms.forEach((m, i) => {
       const k = m.mark, volta = voltaAt(ms, i), top = si === 0;
@@ -75,7 +76,7 @@ export function toMusicXML(score) {
       for (const it of parts[si][i].items) {
         while (chords.length && chords[0].t < it.t + it.d) { const c = chords.shift(); harmony(o, c, D(c.t - it.t)); }
         if (it.first && it.ev?.dyn) o.push(`<direction placement="below"><direction-type><dynamics><${it.ev.dyn}/></dynamics></direction-type></direction>`);
-        writeItem(o, it, D, st, slurIds, clef.one && (score.page.heads === 'striche' ? 'slash' : 'normal'));
+        writeItem(o, it, D, st, slurIds, clef.one && (score.page.heads === 'striche' ? 'slash' : 'normal'), sung);
       }
       if (top) {
         if (k.tocoda) words('zur Coda', 'tocoda="1"');
@@ -117,7 +118,7 @@ function frame(f) {
   return `<frame><frame-strings>6</frame-strings><frame-frets>${Math.max(4, hi - first + 1)}</frame-frets>${first > 1 ? `<first-fret>${first}</first-fret>` : ''}${f.map((v, i) => (v < 0 ? '' : `<frame-note><string>${6 - i}</string><fret>${v}</fret>${v && hand?.fingers[i] ? `<fingering>${hand.fingers[i]}</fingering>` : ''}</frame-note>`)).join('')}</frame>`;
 }
 
-function writeItem(o, it, D, st, slurIds, rhythm) {
+function writeItem(o, it, D, st, slurIds, rhythm, sung) {
   const g = it.group, tail = [];
   tail.push('<voice>1</voice>');
   if (!it.full) tail.push(`<type>${TYPE[it.base]}</type>` + '<dot/>'.repeat(it.dots));
@@ -141,8 +142,24 @@ function writeItem(o, it, D, st, slurIds, rhythm) {
       if (art.some(a => ART[a])) nota.push(`<articulations>${art.filter(a => ART[a]).map(a => `<${ART[a]}/>`).join('')}</articulations>`);
       if (art.includes('fermate')) nota.push('<fermata/>');
     }
-    o.push(`<note>${k ? '<chord/>' : ''}${rhythm ? '<unpitched><display-step>B</display-step><display-octave>4</display-octave></unpitched>' : `<pitch><step>${STEP[h.s]}</step>${h.a ? `<alter>${h.a}</alter>` : ''}<octave>${h.o}</octave></pitch>`}<duration>${D(it.d)}</duration>${h.tieIn ? '<tie type="stop"/>' : ''}${h.tieOut && h.tieOut !== 'offen' ? '<tie type="start"/>' : ''}${tail.join('')}${h.acc !== undefined && !rhythm ? `<accidental${h.caution ? ' cautionary="yes" parentheses="yes"' : ''}>${ACC[h.acc]}</accidental>` : ''}${mod}${it.base > 1 ? `<stem>${it.up || rhythm ? 'up' : 'down'}</stem>` : ''}${rhythm === 'slash' ? '<notehead>slash</notehead>' : ''}${k ? '' : beams}${nota.length ? `<notations>${nota.join('')}</notations>` : ''}</note>`);
+    o.push(`<note>${k ? '<chord/>' : ''}${rhythm ? '<unpitched><display-step>B</display-step><display-octave>4</display-octave></unpitched>' : `<pitch><step>${STEP[h.s]}</step>${h.a ? `<alter>${h.a}</alter>` : ''}<octave>${h.o}</octave></pitch>`}<duration>${D(it.d)}</duration>${h.tieIn ? '<tie type="stop"/>' : ''}${h.tieOut && h.tieOut !== 'offen' ? '<tie type="start"/>' : ''}${tail.join('')}${h.acc !== undefined && !rhythm ? `<accidental${h.caution ? ' cautionary="yes" parentheses="yes"' : ''}>${ACC[h.acc]}</accidental>` : ''}${mod}${it.base > 1 ? `<stem>${it.up || rhythm ? 'up' : 'down'}</stem>` : ''}${rhythm === 'slash' ? '<notehead>slash</notehead>' : ''}${k ? '' : beams}${nota.length ? `<notations>${nota.join('')}</notations>` : ''}${k === 0 && it.first ? sung.get(it.ev.id) || '' : ''}</note>`);
   });
+}
+
+/** Liedtext als <lyric>-Elemente: Note → XML */
+function lyricsXML(st) {
+  const out = new Map(), notes = singable(st), n = verseCount(st);
+  for (let v = 0; v < n; v++) {
+    let joined = false; // hängt die nächste Silbe am Wort davor?
+    notes.forEach((e, i) => {
+      const y = e.ly?.[v], next = notes[i + 1]?.ly?.[v], held = q => q && !q.s && q.c === '_';
+      if (!y || (!y.s && y.c !== '_')) return;
+      const x = y.s ? `<syllabic>${joined ? (y.c === '-' ? 'middle' : 'end') : y.c === '-' ? 'begin' : 'single'}</syllabic><text>${esc(y.s)}</text>${held(next) ? '<extend type="start"/>' : ''}` : `<extend type="${held(next) ? 'continue' : 'stop'}"/>`;
+      if (y.s) joined = y.c === '-';
+      out.set(e.id, (out.get(e.id) || '') + `<lyric number="${v + 1}">${x}</lyric>`);
+    });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- Lesen
@@ -224,6 +241,7 @@ export function fromMusicXML(src) {
     for (const m of part.all('measure')) for (const nx of m.all('note')) { const s = tally[(nx.num('staff', 1) || 1) - 1]; if (s && !nx.has('rest')) { const v = nx.str('voice') || '1'; s.set(v, (s.get(v) || 0) + 1); } }
     const main = tally.map(m => [...m].sort((a, b) => b[1] - a[1])[0]?.[0]);
     let div = 1;
+    const known = [], verse = id => { if (/^[1-9]$/.test(id)) return id - 1; if (!known.includes(id)) known.push(id); return known.indexOf(id); };
     const T = v => Math.round((v * Q) / div), slurs = new Map(), run = stavesHere.map(() => null);
     part.all('measure').forEach((mx, i) => {
       if (!bars[i]) return;
@@ -262,13 +280,17 @@ export function fromMusicXML(src) {
             for (const s of nt.all('slur')) { const id = si + ':' + (s.attr.number || 1); if (s.attr.type === 'start') slurs.set(id, ev.id); else if (s.attr.type === 'stop' && slurs.has(id)) { st.slurs.push({ id: 's' + ++score.n, a: slurs.get(id), b: ev.id }); slurs.delete(id); } }
           }
           if (art.length) ev.art = art;
+          for (const l of el.all('lyric')) {
+            const id = l.attr.number || l.attr.name || '1', v = verse(id), text = l.all('text').map(x => x.text).join(' ').trim();
+            if (v < MAX_VERSES) putSyllable(ev, v, text ? { s: text.slice(0, 80), c: /begin|middle/.test(l.str('syllabic')) ? '-' : '' } : l.has('extend') ? { s: '', c: '_' } : null);
+          }
           st.events.push(ev);
           closeRun(st, run, si, el, t, dt);
         }
       }
     });
     // über den Taktstrich gebundene Noten zu einer Note zusammenfassen
-    for (const st of stavesHere) mergeTies(st, bars);
+    for (const st of stavesHere) { mergeTies(st, bars); fillHeld(st); }
   });
   const notes = [];
   if (lost.stimmen) notes.push(`${lost.stimmen} Noten aus weiteren Stimmen im selben System wurden weggelassen.`);
@@ -303,6 +325,14 @@ function mergeTies(st, bars) {
     out.push(e);
   }
   st.events = out;
+}
+/** Noten zwischen zwei Silben eines Wortes halten die erste. */
+function fillHeld(st) {
+  const notes = singable(st);
+  for (let v = 0; v < verseCount(st); v++) {
+    let open = [], word = false;
+    for (const e of notes) { const y = e.ly?.[v]; if (!y) { if (word) open.push(e); continue; } if (y.s) { if (word) for (const x of open) putSyllable(x, v, { s: '', c: '-' }); word = y.c === '-'; open = []; } }
+  }
 }
 function readHarmony(el) {
   const kind = el.str('kind');

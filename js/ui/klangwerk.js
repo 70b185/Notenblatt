@@ -26,7 +26,7 @@ export function hearEvent(id, k = null) {
 export function hearPitch(p, si = 0) { if (!spieler.on) guard(klang.preview([midi(p)], { sound: instrument(app.score.staves[si].inst).sound, dur: 0.6 })); }
 /** Töne einer Klaviatur: hearMidi kurz anspielen, pressKey hält bis klang.release(). */
 export function hearMidi(ms, si = 0) { guard(klang.preview(ms, { sound: instrument(app.score.staves[si].inst).sound, dur: 0.6 })); }
-export function pressKey(m, sound) { const k = klang.press(m, { sound }); if (k.ready) guard(k.ready); return k; }
+export function pressKey(m, sound, vel) { const k = klang.press(m, { sound, ...(vel && { vel }) }); if (k.ready) guard(k.ready); return k; }
 /** Spielt einen Akkord so, wie er begleitet wird: mit dem gezeigten Griff oder am Klavier. */
 export function hearChord(code, grip = null) {
   if (spieler.on) return;

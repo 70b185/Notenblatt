@@ -17,6 +17,8 @@ import { hearChord, hearEvent, hearPitch, spieler } from './klangwerk.js';
 import { openChord } from './akkordfenster.js';
 import { applyBar, barHint } from './taktzeichen.js';
 import { applySign, signHint } from './zeichen.js';
+import { close as closeLyric, lyricHint, openAt } from './liedtext.js';
+import { lyricStep } from '../engrave/layout.js';
 
 const HALF = 0.59; // halbe Kopfbreite
 let index = new Map(), host, pult;
@@ -28,7 +30,7 @@ export function init() {
   host = $('seiten'); pult = $('pult');
   on('score', render); on('blatt', render); on('marke', fixed);
   on('select', paint);
-  on('mode', () => { document.body.className = document.body.className.replace(/\bmodus-\w+/g, '').trim() + ' modus-' + app.mode; hover = null; layer('maus'); fixed(); });
+  on('mode', () => { document.body.className = document.body.className.replace(/\bmodus-\w+/g, '').trim() + ' modus-' + app.mode; hover = null; layer('maus'); fixed(); if (app.L) idle(); });
   on('check', fixed);
   on('play', () => { layer('maus'); fixed(); });
   on('panel', () => { requestAnimationFrame(size); fixed(); });
@@ -94,7 +96,7 @@ function ruler(add) {
   const { trial, sel, L } = app, f = sel?.ids.length === 1 ? S.findEvent(app.score, sel.ids[0]) : trial && S.findEvent(trial.score, trial.id);
   const si = f ? f.si : app.cursor.si, t = f ? f.ev.t : app.cursor.t, w = where(t);
   if (!w || w.sys.staves[si] === undefined) return;
-  const y = (L.oneLine[si] ? 4.5 : 6) - (app.score.page.count && si === L.oneLine.length - 1 ? 0.75 : 0), beats = meterOf(w.m.time).beats.map(b => b + w.m.origin);
+  const free = (L.oneLine[si] ? 4.5 : 6) - (app.score.page.count && si === L.oneLine.length - 1 ? 0.75 : 0), y = w.sys.texts.some(t => t.si === si) ? Math.min(free, w.sys.lyricY[si] - 2) : free, beats = meterOf(w.m.time).beats.map(b => b + w.m.origin);
   let ticks = '';
   for (const p of stops(app.score.staves[si], w.m, { raster: app.prefs.raster, trip: app.tool.trip && !sel, base: app.tool.base })) { const k = beats.includes(p) ? 0.5 : 0.28; ticks += `M${(colX(w.b, w.m, p) + HALF).toFixed(3)} ${y - k}v${2 * k}`; }
   add(w.sys.page, inStaff(w.sys, si, `<path class="lineal teile" d="${ticks}"/>`));
@@ -163,6 +165,9 @@ function where(t) {
   const b = sys.bars.find(x => x.i === m.i);
   return { sys, b, m, x: colX(b, m, t) };
 }
+
+/** Wo eine Note auf dem Blatt steht: { sys, si, it, svg } */
+export function spotOf(id) { const x = index.get(id)?.[0]; return x && { sys: x.sys, si: x.si, it: x.it, svg: host.children[x.sys.page] }; }
 
 /** Übersetzt einen Bildschirmpunkt in System, Takt und Notenzeile. */
 function locate(e) {
@@ -319,7 +324,7 @@ function idle() {
     return status([(sel.k === null ? f.ev.p : [f.ev.p[sel.k]]).map(pitchNameDE).join(' ') || 'Pause', `markiert. ${barName(m)}, Zählzeit ${beatLabel(meterOf(m.time), f.ev.t - m.origin)}. Notenwert oder Vorzeichen anklicken, um sie zu ändern.`]);
   }
   if (chord) return status('Akkord markiert. Entf löscht ihn.');
-  status({ noten: app.L.oneLine[app.cursor.si] ? (touch ? 'Notenwert wählen und auf die Linie tippen.' : 'Notenwert wählen und auf die Linie klicken. Mit der Tastatur: Eingabetaste setzt einen Schlag, 0 eine Pause, 1 bis 6 wählt den Wert.') : touch ? 'Notenwert wählen und auf die Zeile tippen. Gedrückt halten zeigt eine Vorschau, dann verschieben.' : 'Notenwert wählen und auf die Zeile klicken. Mit der Tastatur: C D E F G A H setzt Noten, 1 bis 6 wählt den Wert.', akkorde: 'Auf eine Zählzeit klicken, um dort einen Akkord zu setzen.', zeichen: signHint(), takte: barHint() }[mode]);
+  status({ noten: app.L.oneLine[app.cursor.si] ? (touch ? 'Notenwert wählen und auf die Linie tippen.' : 'Notenwert wählen und auf die Linie klicken. Mit der Tastatur: Eingabetaste setzt einen Schlag, 0 eine Pause, 1 bis 6 wählt den Wert.') : touch ? 'Notenwert wählen und auf die Zeile tippen. Gedrückt halten zeigt eine Vorschau, dann verschieben.' : 'Notenwert wählen und auf die Zeile klicken. Mit der Tastatur: C D E F G A H setzt Noten, 1 bis 6 wählt den Wert.', akkorde: 'Auf eine Zählzeit klicken, um dort einen Akkord zu setzen.', text: lyricHint(), zeichen: signHint(), takte: barHint() }[mode]);
 }
 
 function zone(l) { // Akkord- und Taktmodus: Fläche unter dem Zeiger
@@ -361,6 +366,11 @@ function show(e) {
     blatt?.classList.add('frei');
     return ghost(hover);
   }
+  if (app.mode === 'text') {
+    const n = noteNear(l, 14), y = n && l.sys.lyricY[l.si] + app.tool.verse * lyricStep(app.L.style);
+    layer('maus', n ? { [l.sys.page]: inStaff(l.sys, l.si, `<rect class="zone" x="${n.it.x - 0.7}" y="${y - 1.75}" width="${n.it.hw + 1.4}" height="2.3"/>`) } : {});
+    return status(lyricHint());
+  }
   if (app.mode === 'zeichen') { const n = noteNear(l); layer('maus', n ? { [l.sys.page]: inStaff(l.sys, l.si, `<rect class="zone" x="${n.it.x - 0.5}" y="${Math.min(-0.5, n.it.yHi - 1)}" width="${n.it.hw + 1}" height="${Math.max(4.5, n.it.yLo + 1) - Math.min(-0.5, n.it.yHi - 1)}"/>`) } : {}); return status(signHint()); }
   const z = zone(l);
   drawZone(z);
@@ -368,8 +378,8 @@ function show(e) {
   hover = z;
   status(app.mode === 'takte' ? barHint(l.m) : [`${barName(l.m)}, Zählzeit ${beatLabel(meterOf(l.m.time), z.t - l.m.origin)}`, 'anklicken, um hier einen Akkord zu setzen.']);
 }
-function noteNear(l) {
-  if (!l || l.d > 7) return null;
+function noteNear(l, far = 7) {
+  if (!l || l.d > far) return null;
   let best = null;
   for (const it of app.L.parts[l.si][l.b.i].items) if (it.kind === 'note') { const d = Math.abs(it.x + it.hw / 2 - l.lx); if (d < 1.6 && (!best || d < best.d)) best = { d, it }; }
   return best;
@@ -462,6 +472,7 @@ function click(e) {
     put(c);
     return;
   }
+  if (app.mode === 'text') { const y = e.target.closest?.('.silbe'), n = noteNear(l, 14); if (y) openAt(y.dataset.e, +y.dataset.v); else if (n) openAt(n.it.ev.id); else closeLyric(); return; }
   if (app.mode === 'zeichen') { const n = noteNear(l); if (n) { const id = n.it.ev.id; applySign(id); hearEvent(id); status(signHint()); } return; }
   const z = zone(l);
   if (!z) return;

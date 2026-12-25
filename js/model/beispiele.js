@@ -3,6 +3,7 @@
 // Kurzschrift: Zahl = Notenwert (8. = punktiert), dann Tonhöhen mit Oktave (c′ = C4),
 // r = Pause, + = Akkordton, ~ = Haltebogen. "|" dient nur der Übersicht.
 
+import { setVerse } from './liedtext.js';
 import { newScore, newStaff, place, setChord, setMark, setPickup, measuresOf } from './score.js';
 import { valueTicks, meterOf } from '../music/time.js';
 
@@ -53,7 +54,7 @@ function greensleeves() {
 
 function stilleNacht() {
   const s = newScore({
-    title: 'Stille Nacht', composer: 'Franz Xaver Gruber (1818)', key: { f: 0, mode: 'dur' }, time: { num: 6, den: 8 }, bars: 12,
+    title: 'Stille Nacht', composer: 'Franz Xaver Gruber (1818)', lyricist: 'Joseph Mohr (1816)', key: { f: 0, mode: 'dur' }, time: { num: 6, den: 8 }, bars: 12,
     tempo: { bpm: 44, base: 4, dots: 1, text: 'Ruhig' },
   });
   s.staves = [newStaff(s, 'klavier')];
@@ -61,6 +62,8 @@ function stilleNacht() {
     | 4 A4 8 A4 8. C5 16 B4 8 A4 | 8. G4 16 A4 8 G4 4. E4 | 4 A4 8 A4 8. C5 16 B4 8 A4 | 8. G4 16 A4 8 G4 4. E4
     | 4 D5 8 D5 8. F5 16 D5 8 B4 | 4. C5 4. E5 | 8. C5 16 G4 8 E4 8. G4 16 F4 8 D4 | 2. C4`);
   writeChords(s, 'C | % | G7 | C | F | C | F | C | G7 | C | % G7 | C');
+  setVerse(s.staves[0], 0, 'Stil--le Nacht, hei-li-ge Nacht! Al-les schläft, ein-sam wacht nur das trau-te, hoch-hei-li-ge Paar. Hol-der Kna-be im lo-cki-gen Haar, schlaf in himm-li-scher Ruh,_ schlaf_ in himm-li-scher Ruh!');
+  setVerse(s.staves[0], 1, 'Stil--le Nacht, hei-li-ge Nacht! Hir-ten erst kund-ge-macht, durch der En-gel Hal-le-lu--ja tönt es laut von fern und__ nah: Christ, der Ret-ter ist da,_ Christ,_ der Ret-ter ist da!');
   return s;
 }
 

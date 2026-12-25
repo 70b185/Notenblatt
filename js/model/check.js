@@ -4,6 +4,7 @@
 // vermutlich nicht gemeint ist. Jede Meldung sagt, was los ist, wo es steht und, wenn möglich,
 // wie es sich mit einem Klick beheben lässt.
 
+import { parseText } from './liedtext.js';
 import { asValue, meterOf, Q, valueTicks, WHOLE } from '../music/time.js';
 import { dia, fifthIndex, keyAlter, keyName, midi, mod, nameDE, pitchNameDE, respell } from '../music/pitch.js';
 import { chordName, parseChord } from '../music/chords.js';
@@ -36,6 +37,7 @@ export function check(score, { crowded = [] } = {}) {
   }
   const m0 = meterOf(score.time);
   if (score.swing.amount > 50 && score.swing.unit === 8 && m0.compound) add('tipp', `Swing-Achtel wirken in ${score.time.num}/${score.time.den} nicht: Dort bilden je drei Achtel einen Schlag. Für Swing nimm 4/4 oder stelle auf Sechzehntel um.`, { go: 'swing' });
+  score.staves.forEach(st => Object.entries(st.wait || {}).forEach(([v, t]) => { const n = parseText(t).filter(y => y.s).length; if (n) add('tipp', `Strophe ${+v + 1}: ${n === 1 ? `Für die Silbe „${t.trim()}“ fehlt` : `Für ${n} Silben ab „${t.trim().split(/\s+/)[0]}“ fehlen`} noch ${n === 1 ? 'eine Note' : 'Noten'}.`, { panel: 'text' }); }));
   for (const i of crowded) add('hinweis', `${barName(ms[i])} ist zu voll für eine Zeile. Kleinere Notengröße wählen.`, { bar: i, go: 'staff' });
   if (contentEnd(score) > 3 * m0.len && !score.title.trim()) add('tipp', 'Das Stück hat noch keinen Titel.', { go: 'title' });
   const rank = { fehler: 0, hinweis: 1, tipp: 2 };

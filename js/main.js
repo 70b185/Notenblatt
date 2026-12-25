@@ -11,13 +11,14 @@ import * as kopf from './ui/kopf.js';
 import * as ablage from './ui/ablage.js';
 import * as klangwerk from './ui/klangwerk.js';
 import * as klaviatur from './ui/klaviatur.js';
+import * as liedtext from './ui/liedtext.js';
 import { applyToSelection, tie } from './ui/zeichen.js';
 import { EXAMPLES } from './model/beispiele.js';
 import { fromFile, toFile } from './io/datei.js';
 
 document.querySelector('#zeichen-vorrat defs').innerHTML = Object.keys(STYLES).map(s => glyphDefs(s)).join('');
 loadPrefs();
-blatt.init(); werkzeug.init(); tafel.init(); kopf.init(); ablage.init(); klangwerk.init(); klaviatur.init();
+blatt.init(); werkzeug.init(); tafel.init(); kopf.init(); ablage.init(); klangwerk.init(); klaviatur.init(); liedtext.init();
 
 on('score', () => $('ansicht').setAttribute('aria-pressed', String(app.score.page.view === 'rhythmus')));
 
@@ -85,6 +86,7 @@ document.addEventListener('keydown', e => {
   if (k === ' ') { if (el.closest('button, input, [role=button]')) return; return done(() => klangwerk.toggle()); }
   if (k === 'escape') { closePopover(); if (klangwerk.spieler.on) return klangwerk.halt(); app.tool.rest = false; app.tool.alter = null; app.tool.trip = false; select(null); emit('tool'); return blatt.idle(); }
   if (k === 'delete' || k === 'backspace') return done(blatt.remove);
+  if (app.mode === 'text' && k === 'enter' && !el.closest('button, a, summary')) return done(liedtext.start);
   if (app.mode !== 'noten' || klangwerk.spieler.on) return;
   if (k === 'arrowup' || k === 'arrowdown') return done(() => blatt.nudge(k === 'arrowup' ? 1 : -1, e.shiftKey ? 'halbton' : 'stufe'));
   if (k === 'arrowleft' || k === 'arrowright') return done(() => blatt.walk(k === 'arrowright' ? 1 : -1, e.shiftKey));

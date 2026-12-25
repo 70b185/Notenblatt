@@ -7,8 +7,7 @@
 @font-face { font-family: "Fira Sans NB"; src: url(../assets/fonts/FiraSans-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 
 @font-face { font-family: "Jazz NB"; src: url(../assets/fonts/NB-Jazz.woff2) format("woff2"); font-weight: 400; font-display: block; }
-@font-face { font-family: "Hand NB"; src: url(../assets/fonts/NB-Hand.woff2) format("woff2"); font-weight: 500; font-display: block; }
-@font-face { font-family: "Hand NB"; src: url(../assets/fonts/NB-HandBold.woff2) format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Hand NB"; src: url(../assets/fonts/NB-Hand.woff2) format("woff2"); font-weight: 400; font-display: block; }
 
 :root {
   color-scheme: light;
@@ -61,13 +60,13 @@ button { cursor: pointer; touch-action: manipulation; }
 /* ---- Register und Werkzeugleiste */
 .register { grid-area: register; display: flex; flex: none; border-bottom: 1px solid var(--linie); }
 body.zu .register { flex-direction: column; border-bottom: 0; } body.zu .register button { writing-mode: vertical-rl; padding: 14px 0; flex: none; width: 46px; box-shadow: none; }
-.register button { flex: 1 1 auto; border: 0; background: none; padding: 0 8px; min-height: 48px; font-weight: 500; color: var(--leise); box-shadow: inset 0 -1px var(--linie); }
+.register button { flex: 1 1 auto; border: 0; background: none; padding: 0 5px; min-height: 48px; font-weight: 500; color: var(--leise); box-shadow: inset 0 -1px var(--linie); }
 .register button[aria-selected=true] { color: var(--text); box-shadow: inset 0 -3px var(--text); }
 #zahl:not(:empty) { display: inline-block; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--rot); color: #fff; font-size: 13px; line-height: 20px; text-align: center; }
 #zahl.nur-tipp { background: var(--linie); color: var(--text); }
 .leiste { grid-area: leiste; display: flex; flex-wrap: wrap; align-items: stretch; border-bottom: 1px solid var(--linie); min-height: 49px; }
-.modi { display: flex; flex: none; padding: 0 6px; min-height: 48px; }
-.modi button { border: 0; background: none; padding: 0 9px; font-weight: 500; color: var(--leise); }
+.modi { display: flex; flex: none; padding: 0 4px; min-height: 48px; }
+.modi button { border: 0; background: none; padding: 0 7px; font-weight: 500; color: var(--leise); }
 .modi button[aria-selected=true] { color: var(--text); box-shadow: inset 0 -3px var(--text); }
 .werkzeug { display: flex; align-items: center; gap: 2px; padding: 4px 8px; overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; max-width: 100%; border-left: 1px solid var(--linie); margin-left: -1px; }
 .werkzeug::-webkit-scrollbar { display: none; }
@@ -80,7 +79,7 @@ body.zu .register { flex-direction: column; border-bottom: 0; } body.zu .registe
 .wz.wort { padding: 0 7px; white-space: nowrap; }
 .leise { color: var(--leise); padding: 0 6px 0 2px; }
 .strich { width: 1px; height: 28px; background: var(--linie); margin: 0 3px; }
-.werkzeug .wahl button { min-height: 34px; padding: 5px 9px; }
+.werkzeug .wahl button { min-height: 34px; padding: 5px 9px; } .strophen button { min-width: 36px; } .reihe .strophen button { flex: 0 1 46px; } .reihe .wahl.strophen { width: auto; justify-self: start; }
 .werkzeug .wahl { border-width: 1px; } .werkzeug .wahl button + button { border-left-width: 1px; }
 .werkzeug select { height: 36px; padding: 0 2px 0 6px; } .werkzeug .kurz { width: 54px !important; } .werkzeug select.an { background: var(--gelb); color: #000; }
 @media (min-width: 1081px) { .werkzeug { flex-wrap: wrap; } }
@@ -167,6 +166,9 @@ details { border-top: 1px solid var(--linie); border-bottom: 1px solid var(--lin
 .blatt .geist { color: var(--blau); }
 .blatt .geist.fremd { opacity: .55; }
 .blatt .vor { color: var(--blau); opacity: .75; }
+.blatt .silbe.weg text { visibility: hidden; } .modus-text .blatt .silbe { cursor: text; } .modus-text .blatt .silbe:hover { color: var(--blau); }
+input[type=text].silbenfeld { position: absolute; z-index: 3; box-sizing: border-box; border: 0; border-bottom: 2px solid var(--blau); border-radius: 2px 2px 0 0; background: var(--papier); color: var(--blau); padding: 0; text-align: center; box-shadow: 0 0 0 1px var(--papier); overflow: visible; }
+input[type=text].silbenfeld:focus-visible { outline: none; }
 .blatt .marke-t { fill: var(--blau); } .blatt .marke-t.ziel { opacity: .4; }
 .blatt .lineal { fill: none; stroke: var(--blau); } .blatt .teile { stroke-width: .13; opacity: .6; } .blatt .dauer { stroke-width: .42; } .blatt .dauer.vor { opacity: .4; } .blatt .ende { stroke-width: .24; }
 .mit-geist .eingabe { display: none; }
@@ -179,7 +181,7 @@ details { border-top: 1px solid var(--linie); border-bottom: 1px solid var(--lin
 /* ---- Klaviatur */
 .klavier { grid-area: klavier; flex: none; container-type: inline-size; border-top: 1px solid var(--linie); }
 .klavier { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; padding: 10px 16px 12px; }
-.tasten { position: relative; flex: 1 1 340px; max-width: 600px; height: 112px; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); touch-action: none; -webkit-user-select: none; user-select: none; }
+.tasten { position: relative; flex: 1 1 340px; max-width: 600px; height: 118px; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); touch-action: none; -webkit-user-select: none; user-select: none; }
 .tasten button { border: 1px solid #000; padding: 0 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; touch-action: none; cursor: pointer; }
 .tasten b { font-weight: 500; font-size: 17px; line-height: 1.2; }
 .tasten i { font: italic 15px/1.2 "Old Standard NB", serif; min-height: 18px; }
@@ -191,7 +193,7 @@ details { border-top: 1px solid var(--linie); border-bottom: 1px solid var(--lin
 .tasten .gedrueckt { background: var(--gelb); color: #000; } .tasten .gedrueckt i { color: #000; }
 .tasten :disabled { opacity: .3; }
 .tasten.hinweisen { animation: hinweisen .5s; } @keyframes hinweisen { 30% { outline: 4px solid var(--gelb); outline-offset: 1px; } }
-.hebel { display: grid; grid-template-columns: auto auto auto; gap: 8px 18px; align-items: center; }
+.hebel { display: grid; grid-template-columns: auto auto auto; gap: 7px 18px; align-items: center; }
 .paar { display: grid; grid-template-columns: 42px minmax(62px, 1fr) 42px; align-items: center; text-align: center; }
 .kappe { border: 1px solid var(--rand); border-radius: 4px; background: var(--feld); height: 40px; padding: 0; font-weight: 500; display: grid; place-items: center; }
 .kappe:hover { border-color: var(--text); } .kappe:disabled { opacity: .35; border-color: var(--rand); cursor: default; }
@@ -200,6 +202,10 @@ details { border-top: 1px solid var(--linie); border-bottom: 1px solid var(--lin
 .rasterwahl { display: flex; align-items: center; gap: 10px; } .rasterwahl .wahl { border-width: 1px; flex: 1; } .rasterwahl .wahl button { min-height: 36px; padding: 4px 9px; flex: 1; } .rasterwahl .wahl button + button { border-left-width: 1px; } .matt { opacity: .45; }
 .enter { grid-area: 1 / 3 / 3 / 4; align-self: stretch; min-width: 96px; padding: 0 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .enter b { font-weight: 600; font-size: 17px; } .enter small { font-size: 13px; opacity: .8; }
+/* Verbindung zum MIDI-Keyboard, dritte Zeile unter den Hebeln */
+.geraet { grid-column: 1 / 4; justify-self: start; display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; min-height: 24px; font-size: 14px; color: var(--leise); text-align: left; }
+.geraet:enabled { color: var(--text); text-decoration: underline; text-underline-offset: 3px; } .geraet:disabled { cursor: default; }
+.geraet::before { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--rand); flex: none; } .geraet.da { color: var(--text); } .geraet.da::before { background: var(--blau); border-color: var(--blau); }
 @container (max-width: 960px) { .rasterwahl .name { display: none; } }
 @container (max-width: 520px) { .hebel { gap: 8px 10px; width: 100%; } .paar { grid-template-columns: 38px minmax(54px, 1fr) 38px; } .rasterwahl .wahl button { padding: 4px 5px; } .enter { min-width: 76px; } }
 
@@ -241,7 +247,7 @@ dialog h2 { font: 700 23px/1.2 "Old Standard NB", serif; margin: 0 0 8px; } dial
   body, body.zu { grid-template: "kopf kopf" auto "register modi" auto "werkzeug werkzeug" auto "pult pult" minmax(0, 1fr) "klavier klavier" auto "fuss fuss" auto / auto minmax(0, 1fr); }
   .links, .rechts, .leiste { display: contents; }
   body.zu .register { flex-direction: row; border-bottom: 1px solid var(--linie); }
-  .register button, body.zu .register button { writing-mode: horizontal-tb; width: auto; flex: 0 1 auto; padding: 0 11px; min-height: 44px; }
+  .register button, body.zu .register button { writing-mode: horizontal-tb; width: auto; flex: 0 1 auto; padding: 0 9px; min-height: 44px; }
   .modi { grid-area: modi; border-bottom: 1px solid var(--linie); border-left: 1px solid var(--linie); min-height: 44px; }
   .werkzeug { grid-area: werkzeug; border-left: 0; margin: 0; border-bottom: 1px solid var(--linie); }
   .tafel { grid-area: pult; z-index: 5; width: min(360px, 100%); box-shadow: var(--schatten); border-right: 1px solid var(--linie); }

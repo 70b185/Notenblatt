@@ -1,4 +1,4 @@
-// Seitenleiste: Stück-Einstellungen, Akkordfolge, Prüfung.
+// Seitenleiste: Stück-Einstellungen, Akkordfolge, Liedtext, Prüfung.
 
 import { app, edit, emit, on, openPanel, savePrefs, select, setMode } from './app.js';
 import { $, h, narrow, say } from './dom.js';
@@ -10,10 +10,12 @@ import { drawFolge } from './folge.js';
 import { reveal } from './blatt.js';
 import { klang } from './klangwerk.js';
 import { styleChoice } from './stilwahl.js';
+import { panel as liedtext } from './liedtext.js';
 
 let quiet = false, along = false;
 /** Änderung aus einem Textfeld: Blatt neu setzen, Seitenleiste in Ruhe lassen. */
-const typed = (fn, merge) => { quiet = true; edit(fn, { merge }); quiet = false; };
+const calm = fn => { quiet = true; try { fn(); } finally { quiet = false; } };
+const typed = (fn, merge) => calm(() => edit(fn, { merge }));
 const opts = (list, now) => list.map(([v, t]) => h('option', { value: v, selected: String(v) === String(now) }, t));
 const sel = (id, name, list, now, fn) => h('div', { class: 'reihe' }, h('label', { for: id }, name), h('select', { id, onchange: e => fn(e.target.value) }, opts(list, now)));
 const check = (id, text, now, fn) => h('label', { class: 'haken', for: id }, h('input', { id, type: 'checkbox', checked: now, onchange: e => fn(e.target.checked) }), h('span', {}, text));
@@ -77,6 +79,7 @@ function pruefung() {
   const jump = f => {
     if (f.ev && S.findEvent(app.score, f.ev)) { const e = S.findEvent(app.score, f.ev); if (app.mode !== 'noten') setMode('noten'); select([f.ev], f.k !== undefined && e.ev.p.length > 1 ? f.k : null); reveal(e.ev.t, true); }
     else if (f.bar !== undefined && app.L.measures[f.bar]) reveal(app.L.measures[f.bar].t, true);
+    if (f.panel) return openPanel(f.panel);
     if (f.go) { openPanel('stueck'); requestAnimationFrame(() => { const e = $('f-' + f.go); e?.scrollIntoView({ block: 'center' }); e?.focus(); }); } else if (narrow()) openPanel(null, false);
   };
   return [h('h2', {}, list.length === 1 ? 'Eine Anmerkung' : `${list.length} Anmerkungen`),
@@ -89,8 +92,8 @@ function draw() {
   document.querySelectorAll('[data-tafel]').forEach(b => b.setAttribute('aria-selected', String(app.open && b.dataset.tafel === app.panel)));
   box.hidden = !app.open;
   if (!app.open) return;
-  const a = document.activeElement, inside = box.contains(a), id = a?.id, y = box.dataset.panel === app.panel ? box.scrollTop : 0, at = inside && a.selectionStart !== undefined && a.type === 'text' ? [a.selectionStart, a.selectionEnd] : null;
-  box.replaceChildren(...{ stueck, folge: drawFolge, pruefung }[app.panel]().filter(Boolean));
+  const a = document.activeElement, inside = box.contains(a), id = a?.id, y = box.dataset.panel === app.panel ? box.scrollTop : 0, at = inside && a.selectionStart !== undefined && /^text/.test(a.type) ? [a.selectionStart, a.selectionEnd] : null;
+  box.replaceChildren(...{ stueck, folge: drawFolge, text: () => liedtext(calm), pruefung }[app.panel]().filter(Boolean));
   box.dataset.panel = app.panel;
   box.scrollTop = y;
   if (inside && id) { const e = $(id); e?.focus({ preventScroll: true }); if (at && e?.setSelectionRange) try { e.setSelectionRange(...at); } catch { /* Zahlfeld */ } }
