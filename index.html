@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Notenblatt</title>
+<meta name="claude:search" content="Notenblatt ist ein Noteneditor im Browser. Man setzt Noten per Klick auf die Linien, legt eine Akkordfolge fest, hört Melodie und Begleitung an und druckt das Blatt auf A4. Gelber Kopf, weißes Notenblatt, Werkzeugleiste mit Notenwerten. Auch: Notensatzprogramm, Lead-Sheet-Editor, Songblatt mit Gitarrengriffen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Noten per Klick setzen, Akkordfolgen festlegen, anhören, prüfen lassen und auf A4 drucken.">
+<meta name="theme-color" content="#ffd21f">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/druck.css" media="print">
+</head>
+<body>
+<header class="kopf">
+  <strong class="marke">Notenblatt</strong>
+  <div class="spiel" role="group" aria-label="Wiedergabe">
+    <button id="play" class="play" type="button" aria-label="Abspielen" title="Abspielen (Leertaste)"></button>
+    <div class="wahl was" role="radiogroup" aria-label="Was erklingt">
+      <button type="button" role="radio" data-was="alles">Ganzes Stück</button><button type="button" role="radio" data-was="melodie">Melodie</button><button type="button" role="radio" data-was="akkorde">Akkorde</button>
+    </div>
+    <label class="tempo" title="Tempo"><span id="tempo-note"></span><input id="tempo-kopf" type="number" min="20" max="320" inputmode="numeric" aria-label="Schläge pro Minute"></label>
+    <button id="klang" type="button" class="nackt" aria-haspopup="dialog">Klang</button>
+  </div>
+  <div class="ablage" role="group" aria-label="Datei">
+    <button id="undo" type="button" class="nackt icon" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"></button>
+    <button id="redo" type="button" class="nackt icon" aria-label="Wiederholen" title="Wiederholen (Strg+Umschalt+Z)"></button>
+    <button id="drucken" type="button" class="nackt breit">Drucken</button>
+    <button id="datei" type="button" class="nackt" aria-haspopup="menu">Datei</button>
+  </div>
+</header>
+
+<div class="links">
+<nav class="register" role="tablist" aria-label="Seitenleiste">
+  <button type="button" role="tab" data-tafel="stueck" aria-controls="tafel">Stück</button>
+  <button type="button" role="tab" data-tafel="folge" aria-controls="tafel">Akkordfolge</button>
+  <button type="button" role="tab" data-tafel="pruefung" aria-controls="tafel">Prüfung <span id="zahl"></span></button>
+</nav>
+<aside id="tafel" class="tafel" role="tabpanel" aria-label="Seitenleiste"></aside>
+</div>
+<div class="rechts">
+<div class="leiste">
+  <div class="modi" role="tablist" aria-label="Was ein Klick aufs Blatt setzt">
+    <button type="button" role="tab" data-modus="noten">Noten</button><button type="button" role="tab" data-modus="akkorde">Akkorde</button><button type="button" role="tab" data-modus="zeichen">Zeichen</button><button type="button" role="tab" data-modus="takte">Takte</button>
+  </div>
+  <div id="werkzeug" class="werkzeug" role="toolbar" aria-label="Werkzeuge"></div>
+</div>
+
+<main id="pult" class="pult" tabindex="0" aria-label="Notenblatt zum Bearbeiten">
+  <p id="hinweis" class="hinweis" hidden></p>
+  <div id="seiten" class="seiten"></div>
+</main>
+</div>
+
+<footer class="fuss">
+  <output id="status" class="status"></output>
+  <button id="pruef" type="button" class="pruef"></button>
+  <div class="zoom" role="group" aria-label="Ansicht"><button id="kleiner" type="button" aria-label="Kleiner">−</button><button id="zoom" type="button" title="An die Breite anpassen">100 %</button><button id="groesser" type="button" aria-label="Größer">+</button></div>
+</footer>
+
+<div id="popover" class="popover" hidden></div>
+<dialog id="dialog"></dialog>
+<div id="meldung" class="meldung" role="status" aria-live="polite" hidden></div>
+<input id="datei-wahl" type="file" accept=".json,.notenblatt,.musicxml,.xml,.mxl,application/json" hidden>
+<svg id="zeichen-vorrat" width="0" height="0" aria-hidden="true"><defs></defs></svg>
+<div id="druckbogen" aria-hidden="true"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

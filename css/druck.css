@@ -1,0 +1,8 @@
+/* Nur beim Drucken: die Blätter in Originalgröße, sonst nichts */
+@page { size: A4 portrait; margin: 0; }
+html, body { display: block !important; height: auto !important; overflow: visible !important; background: #fff !important; }
+body > *:not(#druckbogen):not(#zeichen-vorrat) { display: none !important; }
+#druckbogen { display: block !important; }
+#druckbogen svg { display: block; width: 210mm; height: 297mm; break-after: page; break-inside: avoid; fill: currentColor; color: #000; }
+#druckbogen svg:last-child { break-after: auto; }
+#druckbogen text { white-space: pre; }

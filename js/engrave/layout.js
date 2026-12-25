@@ -102,14 +102,12 @@ function prepare(score, m, bars, opt) {
       rigid.push([at.get(it.t), n ? at.get(n.t) : end, d]);
     });
   }
+  // Akkordsymbole stehen linksbündig zur Note, mit Griffbild mittig darüber
+  for (const c of chords) { const half = c.grip ? Math.max(GRIP_W / 2 + 0.3, c.w / 2) : 0; c.l = c.grip ? half - 0.59 : 0; c.r = c.grip ? half + 0.59 + (c.grip.some(f => f > 4) ? 0.5 : 0) : c.w; }
   chords.forEach((c, k) => {
     const n = chords[k + 1], i = at.get(c.c.t);
-    const half = c.grip ? Math.max(GRIP_W / 2 + 0.45, c.w / 2) : 0;
-    c.l = c.grip ? half - 0.59 : 0;
-    c.r = c.grip ? half + 0.59 + (c.grip.some(f => f > 4) ? 0.5 : 0) : c.w;
     if (k === 0) { if (i === 0) lead = Math.max(lead, c.l - 0.9); else rigid.push([-1, i, c.l - 0.9]); }
-    if (n) { n.lNext = 1; }
-    rigid.push([i, n ? at.get(n.c.t) : end, c.r + (n ? (n.ch && opt.grips ? GRIP_W / 2 - 0.1 : 0) + 0.7 : 0.2)]);
+    rigid.push([i, n ? at.get(n.c.t) : end, c.r + (n ? n.l + 0.75 : 0.2)]);
   });
   const ideal = ts.map((t, i) => spring((ts[i + 1] ?? m.t + m.len) - t));
   if (bars.every(b => b.items.every(it => it.kind === 'rest'))) { const s = ideal.reduce((a, b) => a + b, 0); if (s < 11) ideal.forEach((v, i) => (ideal[i] = (v * 11) / s)); }
@@ -157,7 +155,7 @@ function drawBar(pen, type, x, y0, y1, dots) {
  * Ergebnis: { pages, systems, measures, bars, crowded }
  * pages: [{ groups: [{ x, y, s, items }] }] – Listen aus pen.js, x/y/s in Millimetern
  */
-export function layout(score, { extra = 0 } = {}) {
+export function layout(score, { extra = 0, editor = false } = {}) {
   const pg = score.page, sp = pg.staff / 4;
   const ms = measuresOf(score, extra), lastReal = ms.filter(m => !m.extra).length - 1;
   const parts = notate(score, ms), clefs = score.staves.map(s => CLEFS[s.clef]);
@@ -239,7 +237,7 @@ export function layout(score, { extra = 0 } = {}) {
 
   // ---- auf Seiten verteilen
   const pages = [], topM = pg.margin, bottomY = PAGE.h - pg.margin - 5;
-  const title = drawTitle(score, pg, sp);
+  const title = drawTitle(score, pg, sp, editor);
   let page = null, y = 0;
   const newPage = () => { page = { groups: [], sys: [] }; pages.push(page); y = topM; };
   newPage();
@@ -283,7 +281,7 @@ export function layout(score, { extra = 0 } = {}) {
 
 // ---------------------------------------------------------------- Titelblock
 
-function drawTitle(score, pg, sp) {
+function drawTitle(score, pg, sp, editor) {
   const pen = new Pen(), cx = PAGE.w / 2, boxes = {};
   let y = pg.margin;
   const title = score.title || '';
@@ -293,6 +291,8 @@ function drawTitle(score, pg, sp) {
     y += size * 0.74;
     pen.open('titel'); pen.text(title, cx, y, { font: 'serifBold', size, anchor: 'm' }); pen.close();
     boxes.title = [y - size, y + 2];
+  } else if (editor) { // Platzhalter im Rand, wird nicht gedruckt
+    pen.open('titel neu platzhalter'); pen.text('Titel des Stücks', cx, Math.max(9, pg.margin - 4), { font: 'serifBold', size: 6.4, anchor: 'm' }); pen.close();
   }
   if (score.subtitle) { y += 6.2; pen.text(score.subtitle, cx, y, { font: 'serifItalic', size: 4.4, anchor: 'm' }); }
   const l = score.lyricist, r = score.composer;
@@ -432,11 +432,12 @@ function drawSystem(c) {
     const grips = chordList.filter(o => o.grip);
     if (grips.length) {
       const h = Math.max(...grips.map(o => gripHeight(o.grip, pg.fingers)));
-      for (const o of grips) { over.open('griff', { c: o.c.id }); drawGrip(over, o.grip, o.x + 0.59, base, { fingers: pg.fingers }); over.close(); }
+      for (const o of grips) { over.open('griff', { c: o.c.id }); over.hit(o.x + 0.59 - GRIP_W / 2 - 0.4, base - h, GRIP_W + 0.8, h + 0.3); drawGrip(over, o.grip, o.x + 0.59, base, { fingers: pg.fingers }); over.close(); }
       base -= h + 0.55;
     }
     if (opt.symbols || !grips.length) for (const o of chordList) {
       over.open('akkord' + (o.ch.ok ? '' : ' falsch'), { c: o.c.id });
+      over.hit((o.grip ? o.x + 0.59 - o.w / 2 : o.x) - 0.35, base - 2.4, o.w + 0.7, 2.9);
       drawChord(over, o.ch, o.grip ? o.x + 0.59 - o.w / 2 : o.x, base, { naming: pg.naming, size: CHORD_SIZE });
       over.close();
     }

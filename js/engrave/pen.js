@@ -36,6 +36,8 @@ export class Pen {
     this.out.push(['t', str, x, y, font, size, a]);
     this.see(y - size * FONTS[font].cap, y + size * 0.22);
   }
+  /** unsichtbare Trefferfläche für den Editor */
+  hit(x, y, w, h) { this.out.push(['h', x, y, w, h]); }
   open(cls, data = {}) { this.out.push(['(', cls, data]); }
   close() { this.out.push([')']); }
 }

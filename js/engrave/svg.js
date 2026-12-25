@@ -20,6 +20,7 @@ export function itemsSVG(items) {
       case 'b': out.push(`<use href="#z-brace" transform="translate(${n(it[1])} ${n(it[2])}) scale(${n(it[3])})"/>`); break;
       case 'l': out.push(`<path d="M${n(it[1])} ${n(it[2])}L${n(it[3])} ${n(it[4])}" stroke="currentColor" stroke-width="${n(it[5])}"/>`); break;
       case 'r': out.push(`<rect x="${n(it[1])}" y="${n(it[2])}" width="${n(it[3])}" height="${n(it[4])}"/>`); break;
+      case 'h': out.push(`<rect class="hit" x="${n(it[1])}" y="${n(it[2])}" width="${n(it[3])}" height="${n(it[4])}" fill="none"/>`); break;
       case 'o': out.push(`<circle cx="${n(it[1])}" cy="${n(it[2])}" r="${n(it[3])}"/>`); break;
       case 'p': { let d = ''; for (const v of it[1]) d += typeof v === 'string' ? v : n(v) + ' '; out.push(it[2] ? `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${n(it[2])}"/>` : `<path d="${d}"/>`); break; }
       case 't': { const [f, w, st] = FAMILY[it[4]]; out.push(`<text x="${n(it[2])}" y="${n(it[3])}" font-family="${f}" font-weight="${w}"${st === 'italic' ? ' font-style="italic"' : ''} font-size="${n(it[5])}" text-anchor="${ANCHOR[it[6]]}">${esc(it[1])}</text>`); break; }

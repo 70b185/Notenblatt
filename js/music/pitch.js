@@ -36,7 +36,7 @@ export function keySteps(fifths) {
 const MAJOR = ['Ces', 'Ges', 'Des', 'As', 'Es', 'B', 'F', 'C', 'G', 'D', 'A', 'E', 'H', 'Fis', 'Cis'];
 const MINOR = ['as', 'es', 'b', 'f', 'c', 'g', 'd', 'a', 'e', 'h', 'fis', 'cis', 'gis', 'dis', 'ais'];
 export const keyName = k => (k.mode === 'moll' ? MINOR[k.f + 7] + '-Moll' : MAJOR[k.f + 7] + '-Dur');
-export const keySignText = f => (f === 0 ? 'keine Vorzeichen' : Math.abs(f) + ' ' + (f > 0 ? '♯' : '♭'));
+export const keySignText = f => (f === 0 ? '' : Math.abs(f) + ' ' + (f > 0 ? '♯' : '♭'));
 /** Grundton der Tonart als { s, a }. */
 export const tonicOf = k => fromFifth(k.f + (k.mode === 'moll' ? 3 : 0));
 

@@ -38,7 +38,8 @@ GLYPHS = {
     'dynamicSforzato': 0xE539,
     **{f'tuplet{i}': 0xE880 + i for i in range(10)},
     'metNoteWhole': 0xECA2, 'metNoteHalfUp': 0xECA3, 'metNoteQuarterUp': 0xECA5,
-    'metNote8thUp': 0xECA7, 'metNote16thUp': 0xECA9, 'metAugmentationDot': 0xECB7,
+    'metNote8thUp': 0xECA7, 'metNote16thUp': 0xECA9,
+    'metNote32ndUp': 0xECAB, 'metNote64thUp': 0xECAD, 'metAugmentationDot': 0xECB7,
 }
 
 

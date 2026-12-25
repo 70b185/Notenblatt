@@ -45,6 +45,12 @@ export const GRIP_W = 5 * GX;
 const fretRows = frets => { const f = frets.filter(v => v > 0); if (!f.length) return { base: 1, rows: 4 }; const lo = Math.min(...f), hi = Math.max(...f); return hi <= 4 ? { base: 1, rows: 4 } : { base: lo, rows: Math.max(4, hi - lo + 1) }; };
 export const gripHeight = (frets, fingers) => 1 + fretRows(frets).rows * GY + (fingers ? 0.95 : 0.12);
 
+/** Lage des Gitters: für den Griff-Editor. */
+export function gripGrid(frets, x, y, fingers = false) {
+  const { base, rows } = fretRows(frets), x0 = x - GRIP_W / 2, y0 = y - (fingers ? 0.95 : 0.12) - rows * GY;
+  return { base, rows, x0, y0, gx: GX, gy: GY };
+}
+
 /** Zeichnet ein Griffbild, Mitte bei x, Unterkante bei y. */
 export function drawGrip(pen, frets, x, y, { fingers = false } = {}) {
   const { base, rows } = fretRows(frets), hand = fingering(frets);
