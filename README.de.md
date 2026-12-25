@@ -12,6 +12,7 @@ Ein Noteneditor im Browser, auf Deutsch und Englisch: Noten per Klick, mit der C
 - **Klaviatur:** Die Computertastatur oder ein MIDI-Keyboard spielt die Töne, der Ton steht sofort im Blatt (siehe unten).
 - **Akkorde:** Akkordsymbole und Gitarren-Griffbilder. Die Akkordfolge lässt sich zuerst festlegen, auf Takte und Zählzeiten verteilen und dann mit einer Melodie versehen.
 - **Liedtext:** bis zu sechs Strophen, Silbe für Silbe unter den Noten oder am Stück geschrieben (siehe unten).
+- **Weihnachtslieder:** 34 Lieder zum Öffnen, Singen und Verändern, mit Strophen und Akkorden. Alle sind gemeinfrei ([Quellen](lizenzen/lieder.md)).
 - **Form und Vortrag:** Wiederholungen, Klammern, Segno, Coda, D.C./D.S., Fine, Artikulation, Dynamik, Bögen, Triolen, Swing.
 - **Anhören:** einzelne Töne, Akkorde, nur die Melodie, nur die Akkorde oder das ganze Stück mit Wiederholungen.
 - **Prüfung:** meldet, was nicht aufgeht, und bietet Korrekturen an.
@@ -109,7 +110,8 @@ Reines JavaScript in Modulen, ohne Framework und ohne Abhängigkeiten.
 | Ordner | Inhalt |
 |---|---|
 | `js/music` | Tonhöhen, Zeit, Akkorde, Griffe, Instrumente |
-| `js/model` | das Stück und alle Änderungen daran, Raster, Liedtext, Silben, Prüfung, Beispiele |
+| `js/model` | das Stück und alle Änderungen daran, Raster, Liedtext, Silben, Prüfung, Vorlagen |
+| `js/lieder` | die Weihnachtslieder |
 | `js/engrave` | Notensatz: vom Stück zur Zeichenliste, Stile, Federstriche der Skizze, SVG |
 | `js/audio` | Klangerzeugung und Ablauf |
 | `js/io` | eigenes Dateiformat, MusicXML, MIDI, PDF |

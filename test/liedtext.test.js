@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as S from '../js/model/score.js';
 import { dropVerse, flow, parseText, putSyllable, setVerse, singable, toText, verseCount, verseText } from '../js/model/liedtext.js';
 import { hyphenate, hyphenateText, isEnglish } from '../js/model/silben.js';
-import { pitchOf, write } from '../js/model/beispiele.js';
+import { pitchOf, write } from '../js/model/kurzschrift.js';
 import { fromFile, toFile } from '../js/io/datei.js';
 import { fromMusicXML, toMusicXML } from '../js/io/musicxml.js';
 import { layout } from '../js/engrave/layout.js';

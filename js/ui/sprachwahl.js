@@ -3,7 +3,7 @@
 import { app, emit, load, savePrefs } from './app.js';
 import { $, words } from './dom.js';
 import { lang, preferred, setLang } from '../sprache.js';
-import { EXAMPLES } from '../model/beispiele.js';
+import { templates } from '../model/beispiele.js';
 import { fromFile, toFile } from '../io/datei.js';
 
 const fixed = []; // [setzen(Text), deutscher Text]
@@ -23,16 +23,16 @@ function write() {
 }
 
 const content = s => { const { page, n, ...rest } = JSON.parse(toFile(fromFile(toFile(s)))); return JSON.stringify(rest); }; // ohne Aussehen und Zähler
-/** Schaltet um. Liegt ein unverändertes Beispiel auf dem Pult, kommt es in der neuen Sprache wieder. */
+/** Schaltet um. Liegt eine unveränderte Vorlage auf dem Pult, kommt sie in der neuen Sprache wieder. */
 function choose(l) {
   if (l === lang()) return;
-  const now = content(app.score), example = EXAMPLES.find(x => content(x.make()) === now);
+  const now = content(app.score), template = templates().find(x => x.title() === app.score.title && content(x.make()) === now);
   setLang(l);
   app.prefs.sprache = l;
   savePrefs();
   write();
-  if (example) {
-    const s = example.make(), greeting = $('hinweis').hidden;
+  if (template) {
+    const s = template.make(), greeting = $('hinweis').hidden;
     s.page = structuredClone(app.score.page);
     load(s, { keepUndo: app.undo.length > 0 });
     $('hinweis').hidden = greeting; // Öffnen blendet ihn aus, hier soll er bleiben

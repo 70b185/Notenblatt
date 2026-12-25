@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../js/model/score.js';
 import { groupFor, measuresTo, nextStop, resize, stops } from '../js/model/raster.js';
-import { pitchOf, write } from '../js/model/beispiele.js';
+import { pitchOf, write } from '../js/model/kurzschrift.js';
 import { pitchName, midi } from '../js/music/pitch.js';
 import { Q, WHOLE } from '../js/music/time.js';
 

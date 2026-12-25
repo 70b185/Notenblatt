@@ -57,7 +57,7 @@ export function step(back) {
   show(score);
   emit('step', app.cursor !== was); // true: Die Marke ist mit zurückgewandert
 }
-/** Ersetzt das ganze Stück (Neu, Öffnen, Beispiel). */
+/** Ersetzt das ganze Stück (Neu, Öffnen, Vorlage). */
 export function load(score, { keepUndo = false } = {}) {
   if (keepUndo && app.score) { places.set(app.score, app.cursor); app.undo.push(app.score); app.redo = []; } else { app.undo = []; app.redo = []; }
   Object.assign(app, { sel: null, chord: null, last: null, merge: null, cursor: { si: 0, t: Math.max(score.pickup, ...score.staves[0].events.map(e => e.t + e.d)) } });

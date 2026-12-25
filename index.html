@@ -69,6 +69,18 @@
 <input id="datei-wahl" type="file" accept=".json,.notenblatt,.musicxml,.xml,.mxl,application/json" hidden>
 <svg id="zeichen-vorrat" width="0" height="0" aria-hidden="true"><defs></defs></svg>
 <div id="druckbogen" aria-hidden="true"></div>
+<script>
+// Kurz nach einer neuen Fassung kann ein Browser alte und neue Dateien mischen. Startet der Editor dann nicht, wird einmal alles frisch geholt.
+{
+  const root = document.documentElement, key = 'notenblatt.frisch';
+  addEventListener('error', () => {
+    try { if (!root.classList.contains('wartet') || sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { return; }
+    const files = performance.getEntriesByType('resource').map(r => r.name).filter(u => u.startsWith(location.origin) && /\.(js|css)$/.test(u));
+    Promise.allSettled(files.map(u => fetch(u, { cache: 'reload' }))).then(() => location.reload());
+  }, true);
+  addEventListener('load', () => { try { if (!root.classList.contains('wartet')) sessionStorage.removeItem(key); } catch { /* privates Fenster */ } });
+}
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

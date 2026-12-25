@@ -9,6 +9,7 @@ import * as werkzeug from './ui/werkzeug.js';
 import * as tafel from './ui/tafel.js';
 import * as kopf from './ui/kopf.js';
 import * as ablage from './ui/ablage.js';
+import * as vorlagen from './ui/vorlagen.js';
 import * as klangwerk from './ui/klangwerk.js';
 import * as klaviatur from './ui/klaviatur.js';
 import * as eingabe from './ui/eingabe.js';
@@ -32,7 +33,7 @@ const hint = $('hinweis'), hideHint = () => { hint.hidden = true; };
 function welcome() {
   hint.replaceChildren(h('span', {}, 'Zum Ausprobieren liegt „Greensleeves“ auf dem Pult.'),
     h('button', { type: 'button', class: 'link', onclick: () => { hideHint(); ablage.blank(); } }, 'Leeres Blatt beginnen'),
-    h('button', { type: 'button', class: 'link', onclick: () => { hideHint(); ablage.example('blues'); openPanel('folge'); } }, 'Mit einer Akkordfolge beginnen'),
+    h('button', { type: 'button', class: 'link', onclick: () => { hideHint(); vorlagen.take('blues'); openPanel('folge'); } }, 'Mit einer Akkordfolge beginnen'),
     h('button', { type: 'button', class: 'link', onclick: () => hilfe.open('anleitung') }, 'Kurzanleitung'),
     h('button', { type: 'button', class: 'link', onclick: hideHint }, 'Ausblenden'));
   hint.hidden = false;

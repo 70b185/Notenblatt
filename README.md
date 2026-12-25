@@ -12,6 +12,7 @@ A sheet music editor that runs in the browser, in English and German. *Notenblat
 - **Piano keys:** your computer keyboard or a MIDI keyboard plays the notes, and they show up on the staff right away (see below).
 - **Chords:** chord symbols and guitar diagrams. You can plan the progression first, spread it over bars and beats and then write a melody on top.
 - **Lyrics:** up to six verses, typed syllable by syllable below the notes or written in one go (see below).
+- **Christmas carols:** 34 songs to open, sing from and change, with verses and chords. All of them are in the public domain ([sources](lizenzen/lieder.md)).
 - **Form and expression:** repeats, endings, segno, coda, D.C./D.S., fine, articulation, dynamics, slurs, ties, triplets, swing.
 - **Listen:** single notes, chords, only the melody, only the chords or the whole piece including repeats.
 - **Check:** points out what does not add up and offers to fix it.
@@ -103,7 +104,8 @@ Plain JavaScript modules, no framework, no dependencies. Code and comments are i
 | Folder | Contents |
 |---|---|
 | `js/music` | pitches, time, chords, guitar shapes, instruments |
-| `js/model` | the piece and everything that changes it, grid, lyrics, checks, examples |
+| `js/model` | the piece and everything that changes it, grid, lyrics, checks, templates |
+| `js/lieder` | the Christmas carols |
 | `js/engrave` | engraving: from the piece to a list of strokes, styles, SVG |
 | `js/audio` | sound and playback |
 | `js/io` | file format, MusicXML, MIDI, PDF |

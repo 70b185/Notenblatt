@@ -10,7 +10,7 @@ import { pageBody, itemsSVG } from '../engrave/svg.js';
 import { Pen, inStyle } from '../engrave/pen.js';
 import { STYLES } from '../engrave/stile.js';
 import { newScore, setMark } from '../model/score.js';
-import { write, writeChords } from '../model/beispiele.js';
+import { write, writeChords } from '../model/kurzschrift.js';
 import { setVerse } from '../model/liedtext.js';
 import { t } from '../sprache.js';
 

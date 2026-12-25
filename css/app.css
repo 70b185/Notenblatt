@@ -256,6 +256,13 @@ dialog:has(.uebersicht) { max-width: min(764px, calc(100vw - 24px)); } dialog:ha
 .uebersicht th { text-align: left; font-weight: 600; padding: 9px 14px 3px 0; border-bottom: 1px solid var(--rand); }
 .uebersicht .tastatur { padding: 0 0 3px; font-weight: 400; vertical-align: bottom; } .tastatur .wahl { border-width: 1px; margin-left: 10px; } .tastatur .wahl button { min-height: 24px; padding: 1px 9px; } .tastatur .wahl button + button { border-left-width: 1px; } @media (max-width: 620px) { .tastatur > span:first-child { display: none; } .tastatur .wahl { margin: 0; } .uebersicht :is(th, td) { padding-right: 8px; } }
 .uebersicht td { padding: 1px 14px 2px 0; border-bottom: 1px solid var(--linie); vertical-align: baseline; }
+/* Weihnachtslieder: Titel und Herkunft in Spalten */
+dialog:has(.lieder) { width: 956px; max-width: calc(100vw - 24px); } dialog:has(.lieder) p { margin: 0 0 4px; }
+.lieder h3 { font: 700 18px/1.2 "Old Standard NB", serif; margin: 10px 0 3px; }
+.lieder ul { columns: 3; column-gap: 8px; list-style: none; margin: 0 -10px; padding: 0; } @media (max-width: 860px) { .lieder ul { columns: 2; } } @media (max-width: 560px) { .lieder ul { columns: 1; } }
+.lieder li { break-inside: avoid; }
+.lieder button { display: block; width: 100%; padding: 5px 10px 6px; border: 0; border-radius: 4px; background: none; text-align: left; line-height: 1.25; }
+.lieder button:hover, .lieder button:focus-visible { background: var(--gelb); color: #000; } .lieder button span { display: block; font-weight: 500; } .lieder button small { font-size: 14px; opacity: .72; }
 kbd { display: inline-block; box-sizing: border-box; min-width: 24px; margin: 1px 4px 1px 0; padding: 0 6px; border: 1px solid var(--rand); border-radius: 4px; background: var(--feld); font: inherit; font-size: 14.5px; font-weight: 500; text-align: center; white-space: nowrap; }
 .meldung { position: fixed; left: 50%; bottom: calc(62px + var(--klavier, 0px)); transform: translateX(-50%); z-index: 30; background: #000; color: #fff; padding: 11px 16px; border-radius: 4px; max-width: calc(100vw - 32px); box-shadow: var(--schatten); }
 #druckbogen { display: none; }

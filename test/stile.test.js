@@ -7,7 +7,8 @@ import { layout } from '../js/engrave/layout.js';
 import { FAMILY, pageBody } from '../js/engrave/svg.js';
 import { toPDF } from '../js/io/pdf.js';
 import * as S from '../js/model/score.js';
-import { EXAMPLES, write } from '../js/model/beispiele.js';
+import { CAROLS, EXAMPLES } from '../js/model/beispiele.js';
+import { write } from '../js/model/kurzschrift.js';
 import { Q } from '../js/music/time.js';
 
 const font = async f => { const b = readFileSync(new URL(`../assets/fonts/${f}.ttf`, import.meta.url)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };

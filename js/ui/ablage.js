@@ -8,7 +8,8 @@ import { EXT, fileName, fromFile, toFile } from '../io/datei.js';
 import { fromMusicXML, toMusicXML, unpackMXL } from '../io/musicxml.js';
 import { toMidi } from '../io/midi.js';
 import { toPDF } from '../io/pdf.js';
-import { EXAMPLES } from '../model/beispiele.js';
+import { CAROLS, EXAMPLES } from '../model/beispiele.js';
+import { carols, lay, take } from './vorlagen.js';
 import { t } from '../sprache.js';
 
 // Als claude.ai-Artefakt läuft die Seite in einem Rahmen: Dateien gehen dort nur über dessen Speicherfunktion.
@@ -56,12 +57,12 @@ export async function openFile(file) {
       if (/^\s*</.test(text)) ({ score, notes } = fromMusicXML(text)); else score = fromFile(text);
     }
     load(score, { keepUndo: true });
+    $('pult').focus({ preventScroll: true });
     say(notes.length ? t('Geöffnet.') + ' ' + notes.join(' ') : t('„{name}“ geöffnet.', { name: score.title || file.name }), notes.length ? 9000 : 3800);
   } catch (e) { say(e?.message || 'Die Datei ließ sich nicht öffnen.', 6000); }
 }
 export const pickFile = () => { const i = $('datei-wahl'); i.value = ''; i.click(); };
-export function blank() { load(newScore(), { keepUndo: true }); say('Neues Blatt. Strg+Z holt das vorige Stück zurück.'); }
-export function example(id) { const x = EXAMPLES.find(e => e.id === id); if (x) load(x.make(), { keepUndo: true }); }
+export const blank = () => lay(newScore(), 'Neues Blatt. Strg+Z holt das vorige Stück zurück.');
 
 /** Worum es geht und von wem übernommene Teile stammen (die Klavieraufnahmen verlangen die Nennung). */
 function about() {
@@ -79,7 +80,7 @@ export function fileMenu(anchor) {
     item('Neues Blatt', blank), item('Öffnen…', pickFile, 'Strg+O'), item('Sichern', saveProject, 'Strg+S'), h('hr'),
     item('Drucken (A4)', print, 'Strg+P'), item('Als PDF', savePDF, 'A4'), h('hr'),
     item('Als MusicXML', saveXML, hosted ? 'nur auf eigener Webseite' : 'MuseScore u. a.', hosted), item('Als MIDI', saveMidi, hosted ? 'nur auf eigener Webseite' : '.mid', hosted), h('hr'),
-    h('p', {}, 'Beispiele'), EXAMPLES.map(e => item(e.name, () => example(e.id))), h('hr'), item('Kurzanleitung', () => emit('hilfe', 'anleitung'), '?'), item('Tasten', () => emit('hilfe', 'tasten')), item('Über Notenblatt', about)), anchor, { cls: 'menue' });
+    h('p', {}, 'Vorlagen'), item('Weihnachtslieder…', carols, t('{n} Lieder', { n: CAROLS.length })), EXAMPLES.map(e => item(e.name, () => take(e.id))), h('hr'), item('Kurzanleitung', () => emit('hilfe', 'anleitung'), '?'), item('Tasten', () => emit('hilfe', 'tasten')), item('Über Notenblatt', about)), anchor, { cls: 'menue' });
 }
 
 export function init() {

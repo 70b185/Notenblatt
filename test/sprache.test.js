@@ -7,7 +7,8 @@ import { keyName, noteName, pitchName } from '../js/music/pitch.js';
 import { beatLabel, countLabels, meterOf, Q, valueName } from '../js/music/time.js';
 import { parseChord, roleOf } from '../js/music/chords.js';
 import { check, spotName } from '../js/model/check.js';
-import { EXAMPLES, write, writeChords } from '../js/model/beispiele.js';
+import { CAROLS, EXAMPLES } from '../js/model/beispiele.js';
+import { write, writeChords } from '../js/model/kurzschrift.js';
 import * as S from '../js/model/score.js';
 import { layout } from '../js/engrave/layout.js';
 import { pageBody } from '../js/engrave/svg.js';
@@ -72,6 +73,6 @@ test('Prüfung und Beispiele auf Englisch', () => {
     assert.doesNotMatch(all, /[äöüß]|Traditionell|Volkslied|Ruhig|Takte/, e.id); assert.deepEqual(check(x).map(f => f.text), [], e.id); assert.equal(x.staves[0].wait, undefined);
     assert.doesNotMatch(pageBody(layout(x).pages[0], x.page.style), /NaN|undefined/);
   }
-  const night = EXAMPLES[1].make(); assert.equal(night.title, 'Silent Night'); assert.ok(night.staves[0].events.every(ev => ev.ly?.length === 2), 'jede Note hat beide Strophen');
+  const night = CAROLS[0].make(); assert.equal(night.title, 'Silent Night'); assert.ok(night.staves[0].events.every(ev => ev.ly?.length === 3), 'jede Note hat alle Strophen');
   S.setMark(night, 3, { tocoda: true }); const xml = toMusicXML(night); assert.match(xml, /<words font-weight="bold">To Coda</); assert.match(xml, /<part-name>Piano</); assert.ok(fromMusicXML(xml).score.marks[3].tocoda);
 });

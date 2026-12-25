@@ -365,6 +365,7 @@ function drawTitle(score, pg, sp, editor) {
     if (l || r) {
       y += title || score.subtitle ? 6.6 : 4;
       if (l) pen.text(l, left, y, { role: 'credit', size: 3.8 });
+      if (l && r && textWidth(l, 'credit', 3.8) + textWidth(r, 'credit', 3.8) + 4 > w) y += 5; // zu lang für eine Zeile
       if (r) pen.text(r, right, y, { role: 'credit', size: 3.8, anchor: 'e' });
     }
   }

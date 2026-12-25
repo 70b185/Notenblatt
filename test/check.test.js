@@ -4,7 +4,8 @@ import { Q } from '../js/music/time.js';
 import * as S from '../js/model/score.js';
 import { check } from '../js/model/check.js';
 import { ablauf } from '../js/audio/ablauf.js';
-import { EXAMPLES, write, writeChords } from '../js/model/beispiele.js';
+import { CAROLS, EXAMPLES } from '../js/model/beispiele.js';
+import { write, writeChords } from '../js/model/kurzschrift.js';
 
 const texts = (sc, o) => check(sc, o).map(m => m.text).join('\n');
 const make = (over, ...lines) => { const s = S.newScore({ title: 'x', bars: 1, ...over }); lines.forEach((l, i) => { if (i) s.staves.push(S.newStaff(s)); write(s, i, l); }); return s; };

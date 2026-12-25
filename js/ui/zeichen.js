@@ -12,8 +12,8 @@ export const DYNS = [['pp', 'dynamicPP'], ['p', 'dynamicPiano'], ['mp', 'dynamic
 const nameOf = s => (DYNS.some(d => d[0] === s) ? t('Dynamik {zeichen}', { zeichen: s }) : t(SIGNS.find(x => x[0] === s)?.[1] || (s === 'bogen' ? 'Bindebogen' : 'Haltebogen')));
 
 let bow = null; // begonnener Bindebogen: { id: erste Note, key: mit der Taste C begonnen }
-/** Erste Note des begonnenen Bindebogens, sonst null. Ist sie gelöscht, ist auch der Bogen weg. */
-export function pending() { if (bow && !S.findEvent(app.score, bow.id)) bow = null; return bow?.id ?? null; }
+/** Erste Note des begonnenen Bindebogens, sonst null. Ist sie gelöscht oder zur Pause geworden, ist auch der Bogen weg. */
+export function pending() { if (bow && !S.findEvent(app.score, bow.id)?.ev.p.length) bow = null; return bow?.id ?? null; }
 /** Beginnt einen Bindebogen an der Note oder beendet dort den begonnenen. true = beendet */
 export function bowAt(id, key = false) {
   const a = pending();

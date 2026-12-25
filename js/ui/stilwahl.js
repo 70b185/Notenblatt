@@ -4,7 +4,7 @@ import { STYLES } from '../engrave/stile.js';
 import { layout } from '../engrave/layout.js';
 import { pageBody } from '../engrave/svg.js';
 import { newScore } from '../model/score.js';
-import { write, writeChords } from '../model/beispiele.js';
+import { write, writeChords } from '../model/kurzschrift.js';
 import { h } from './dom.js';
 
 const samples = {};
