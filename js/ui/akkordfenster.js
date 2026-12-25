@@ -3,11 +3,11 @@
 import { app, edit, selectChord } from './app.js';
 import { closePopover, h, popover } from './dom.js';
 import * as S from '../model/score.js';
-import { beatLabel, meterOf } from '../music/time.js';
 import { chordName, diatonic, parseChord, suggestChords } from '../music/chords.js';
 import { fingering, voicings } from '../music/guitar.js';
 import { midi, mod } from '../music/pitch.js';
-import { barName } from '../model/check.js';
+import { spotName } from '../model/check.js';
+import { t } from '../sprache.js';
 import { Pen } from '../engrave/pen.js';
 import { drawGrip, gripGrid, GRIP_W } from '../engrave/symbols.js';
 import { itemsSVG } from '../engrave/svg.js';
@@ -21,14 +21,14 @@ function melody(t) {
   return w;
 }
 
-export function openChord(t, rect) {
-  const naming = () => app.score.page.naming, find = () => app.score.chords.find(c => c.t === t), m = S.measureAt(app.L.measures, t), key = m.key, merge = 'akkord' + t + Math.random();
+export function openChord(at, rect) {
+  const naming = () => app.score.page.naming, find = () => app.score.chords.find(c => c.t === at), m = S.measureAt(app.L.measures, at), key = m.key, merge = 'akkord' + at + Math.random();
   const show = code => chordName(parseChord(code), naming());
   const input = h('input', { type: 'text', id: 'a-text', value: find() ? show(find().c) : '', placeholder: 'z. B. Am7, F, G/B', autofocus: true, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'Akkord' });
   const err = h('p', { class: 'fehl', role: 'alert' }), grips = h('div');
   let timer = 0;
 
-  const set = (code, grip = null) => { edit(s => { S.setChord(s, t, code, grip); }, { merge }); app.chord = find()?.id || null; grid(); };
+  const set = (code, grip = null) => { edit(s => { S.setChord(s, at, code, grip); }, { merge }); app.chord = find()?.id || null; grid(); };
   const take = (text, now) => {
     clearTimeout(timer); err.textContent = '';
     if (!text.trim()) { if (find()) edit(s => S.removeChord(s, find().id), { merge }); grid(); return false; }
@@ -49,11 +49,11 @@ export function openChord(t, rect) {
     drawGrip(pen, now, 0, y, { fingers: true });
     const f = gripGrid(now, 0, y, true), cells = [];
     for (let s = 0; s < 6; s++) { cells.push([s, null, f.y0 - 1.15, 1.1]); for (let r = 0; r < f.rows; r++) cells.push([s, f.base + r, f.y0 + r * f.gy, f.gy]); }
-    const svg = h('div', { html: `<svg class="griffbild" viewBox="${-GRIP_W / 2 - 1.2} ${f.y0 - 1.2} ${GRIP_W + 2.6} ${y - f.y0 + 1.3}" role="img" aria-label="Griffbild">${itemsSVG(pen.out)}${cells.map(([s, fr, cy, ch2], k) => `<rect class="feld" data-n="${k}" x="${f.x0 + (s - 0.5) * f.gx}" y="${cy}" width="${f.gx}" height="${ch2}"/>`).join('')}</svg>` });
+    const svg = h('div', { html: `<svg class="griffbild" viewBox="${-GRIP_W / 2 - 1.2} ${f.y0 - 1.2} ${GRIP_W + 2.6} ${y - f.y0 + 1.3}" role="img" aria-label="${t('Griffbild')}">${itemsSVG(pen.out)}${cells.map(([s, fr, cy, ch2], k) => `<rect class="feld" data-n="${k}" x="${f.x0 + (s - 0.5) * f.gx}" y="${cy}" width="${f.gx}" height="${ch2}"/>`).join('')}</svg>` });
     svg.addEventListener('click', e => { const k = e.target.dataset?.n; if (k !== undefined) tap(cells[k][0], cells[k][1]); });
     grips.replaceChildren(
       h('div', { class: 'griffwahl' }, h('button', { type: 'button', 'aria-label': 'Voriger Griff', onclick: () => go(-1) }, '‹'), svg, h('button', { type: 'button', 'aria-label': 'Nächster Griff', onclick: () => go(1) }, '›')),
-      h('p', { class: 'klein' }, own ? (fingering(now) ? 'Eigener Griff' : 'Eigener Griff, mit vier Fingern kaum zu greifen') : `Griff ${i + 1} von ${list.length}. Ins Bild tippen, um selbst zu greifen.`),
+      h('p', { class: 'klein' }, own ? (fingering(now) ? 'Eigener Griff' : 'Eigener Griff, mit vier Fingern kaum zu greifen') : t('Griff {n} von {alle}. Ins Bild tippen, um selbst zu greifen.', { n: i + 1, alle: list.length })),
     );
   }
 
@@ -61,9 +61,9 @@ export function openChord(t, rect) {
   input.addEventListener('input', () => take(input.value, false));
   input.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); if (e.shiftKey) return next(); if (!input.value.trim() || take(input.value, true)) { const c = find(); closePopover(); if (c) hearChord(c.c, c.grip); } });
 
-  const fits = suggestChords(key, melody(t));
+  const fits = suggestChords(key, melody(at));
   popover([
-    h('h3', {}, `Akkord in ${barName(m)}, Zählzeit ${beatLabel(meterOf(m.time), t - m.origin)}`),
+    h('h3', {}, t('Akkord in {ort}', { ort: spotName(m, at) })),
     input, err,
     fits.length ? h('p', { class: 'klein', style: 'text-align:left;margin:10px 0 5px' }, 'Passt zur Melodie') : null,
     fits.length ? h('div', { class: 'chips' }, fits.map(f => chip(f.code))) : null,
@@ -72,7 +72,7 @@ export function openChord(t, rect) {
     grips,
     h('div', { class: 'knoepfe', style: 'margin-bottom:0' },
       h('button', { type: 'button', class: 'knopf voll', onclick: () => { if (!input.value.trim() || take(input.value, true)) closePopover(); } }, 'Fertig'),
-      h('button', { type: 'button', class: 'knopf', title: 'Umschalt+Eingabe', onclick: next }, 'Nächster Takt'),
+      h('button', { type: 'button', class: 'knopf', title: 'Umschalt+Enter', onclick: next }, 'Nächster Takt'),
       h('button', { type: 'button', class: 'knopf', onclick: () => { const c = find(); if (c) hearChord(c.c, c.grip); } }, 'Anhören'),
       h('button', { type: 'button', class: 'knopf', onclick: () => { const c = find(); if (c) edit(s => S.removeChord(s, c.id), { merge }); closePopover(); } }, 'Löschen')),
   ], rect, { onClose: () => { clearTimeout(timer); app.merge = null; if (find()) selectChord(find().id); } });

@@ -2,10 +2,20 @@
 
 import { Pen, glyphBox, inStyle } from '../engrave/pen.js';
 import { itemsSVG } from '../engrave/svg.js';
+import { cap, t } from '../sprache.js';
 
 export const $ = id => document.getElementById(id);
 
-/** Baut ein Element. on…-Funktionen werden Ereignisse, alles andere Attribute. */
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+/** Übersetzt einen festen Text und nennt die Tasten so, wie sie auf diesem Rechner heißen. */
+export function words(x) {
+  if (typeof x !== 'string') return x;
+  const s = t(x);
+  return isMac ? s.replace(/\b(Strg|Ctrl)\+/g, '⌘').replace(/\b(Umschalt|Shift)\+/g, '⇧') : s;
+}
+const SPOKEN = new Set(['title', 'aria-label', 'placeholder']);
+
+/** Baut ein Element. on…-Funktionen werden Ereignisse, alles andere Attribute. Texte werden übersetzt. */
 export function h(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -14,9 +24,9 @@ export function h(tag, attrs = {}, ...kids) {
     else if (k === 'html') e.innerHTML = v; // nur für selbst erzeugte Zeichnungen
     else if (k === 'value') e.value = v;
     else if (k === 'checked') e.checked = !!v;
-    else e.setAttribute(k, v === true ? '' : v);
+    else e.setAttribute(k, v === true ? '' : SPOKEN.has(k) ? words(v) : v);
   }
-  e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false));
+  e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false).map(words));
   return e;
 }
 
@@ -33,8 +43,6 @@ export function penIcon(draw, box, sp = 5.6) {
 }
 export const svgIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
-export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
-export const keyHint = s => (isMac ? s.replace('Strg+', '⌘').replace('Umschalt+', '⇧') : s);
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const narrow = () => matchMedia('(max-width: 1080px)').matches;
 
@@ -42,7 +50,7 @@ let timer = 0;
 /** Kurze Meldung am unteren Rand. */
 export function say(text, ms = 3800) {
   const m = $('meldung');
-  m.textContent = text; m.hidden = false;
+  m.textContent = cap(words(text)); m.hidden = false;
   clearTimeout(timer);
   timer = setTimeout(() => { m.hidden = true; }, ms);
 }
@@ -53,9 +61,9 @@ export function popover(content, anchor, { cls = '', onClose, focus = true } = {
   closePopover();
   const p = $('popover');
   p.className = 'popover ' + cls;
-  p.replaceChildren(...[content].flat());
+  p.replaceChildren(...[content].flat().filter(Boolean));
   p.hidden = false;
-  const r = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { right: anchor.left + anchor.width, ...anchor };
+  const { left, top, width, bottom } = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : anchor, r = { left, top, width, bottom, right: left + width };
   // unter oder über der Stelle, sonst daneben; wächst der Inhalt, rückt das Fenster nach
   let side = null;
   const put = () => {
@@ -85,13 +93,9 @@ export function popover(content, anchor, { cls = '', onClose, focus = true } = {
 }
 export function closePopover() { closeCurrent?.(); }
 
-/** Rückfrage. Ergebnis: Wert des gedrückten Knopfs oder null. */
-export function ask(title, text, buttons) {
+/** Fenster zum Lesen, mit einem Knopf zum Schließen. */
+export function showDialog(title, ...content) {
   const d = $('dialog');
-  return new Promise(res => {
-    const done = v => { d.close(); res(v); };
-    d.replaceChildren(h('h2', {}, title), h('p', {}, text), h('div', { class: 'knoepfe' }, buttons.map(([label, value, main]) => h('button', { type: 'button', class: 'knopf' + (main ? ' voll' : ''), onclick: () => done(value) }, label))));
-    d.oncancel = () => res(null);
-    d.showModal();
-  });
+  d.replaceChildren(h('h2', {}, title), ...content, h('div', { class: 'knoepfe' }, h('button', { type: 'button', class: 'knopf voll', autofocus: true, onclick: () => d.close() }, 'Schließen')));
+  d.showModal();
 }

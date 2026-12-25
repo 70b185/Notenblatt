@@ -1,106 +1,105 @@
 # Notenblatt
 
-Ein Noteneditor im Browser: Noten per Klick, mit der Computertastatur als Klaviatur oder mit einem MIDI-Keyboard setzen, Akkordfolgen festlegen, Liedtext unterlegen, alles anhören, prüfen lassen und auf A4 drucken. Läuft ohne Installation und ohne Anmeldung. Das Stück bleibt im eigenen Browser.
+A sheet music editor that runs in the browser, in English and German. *Notenblatt* is German for a sheet of music. Click notes onto the staff, play them on your computer keyboard or a MIDI keyboard, plan a chord progression, add lyrics, listen to everything, have it checked and print it on A4. No installation, no account. Your piece stays in your own browser.
 
-![Der Editor mit eingeschalteter Klaviatur](docs/editor.png)
+**[Open the editor](https://70b185.github.io/Notenblatt/)** · [Deutsche Anleitung](README.de.md)
 
-## Was geht
+![The editor with the keyboard strip switched on](docs/editor.png)
 
-- **Noten setzen:** Notenwert wählen, auf die Zeile klicken. Pausen füllen jeden Takt von selbst auf, neue Takte entstehen beim Weiterschreiben.
-- **Klaviatur:** Die Computertastatur oder ein MIDI-Keyboard spielt die Töne, der Ton steht sofort im Blatt (siehe unten).
-- **Akkorde:** Akkordsymbole und Gitarren-Griffbilder. Die Akkordfolge lässt sich zuerst festlegen, auf Takte und Zählzeiten verteilen und dann mit einer Melodie versehen.
-- **Liedtext:** bis zu sechs Strophen, Silbe für Silbe unter den Noten oder am Stück geschrieben (siehe unten).
-- **Form und Vortrag:** Wiederholungen, Klammern, Segno, Coda, D.C./D.S., Fine, Artikulation, Dynamik, Bögen, Triolen, Swing.
-- **Anhören:** einzelne Töne, Akkorde, nur die Melodie, nur die Akkorde oder das ganze Stück mit Wiederholungen.
-- **Prüfung:** meldet, was nicht aufgeht, und bietet Korrekturen an.
-- **Vier Stile:** Klassisch, Modern, Jazz (wie ein Realbook) und Skizze (schnell mit dünnem Stift hingeworfen). Dazu eine Rhythmusansicht auf einer Linie, auf Wunsch mit Zählzeiten.
-- **Sichern und öffnen:** eigene Datei (`.notenblatt.json`) zum Weiterarbeiten, außerdem PDF, MusicXML (MuseScore, Sibelius, Dorico …) und MIDI. MusicXML lässt sich auch öffnen.
+## What it does
 
-![Dasselbe Stück in vier Stilen](docs/stile.png)
+- **Place notes:** pick a note value, click the staff. Rests fill every bar by themselves, new bars appear as you go on writing.
+- **Keyboard:** your computer keyboard or a MIDI keyboard plays the notes, and they show up on the staff right away (see below).
+- **Chords:** chord symbols and guitar diagrams. You can plan the progression first, spread it over bars and beats and then write a melody on top.
+- **Lyrics:** up to six verses, typed syllable by syllable below the notes or written in one go (see below).
+- **Form and expression:** repeats, endings, segno, coda, D.C./D.S., fine, articulation, dynamics, slurs, ties, triplets, swing.
+- **Listen:** single notes, chords, only the melody, only the chords or the whole piece including repeats.
+- **Check:** points out what does not add up and offers to fix it.
+- **Four styles:** Classical, Modern, Jazz (like a Real Book) and Sketch (dashed off with a thin pen). Plus a rhythm view on a single line, with counts if you like.
+- **Save and open:** its own file format (`.notenblatt.json`) to continue later, plus PDF, MusicXML (MuseScore, Sibelius, Dorico …) and MIDI. MusicXML can be opened as well.
 
-## Klaviatur
+The language follows your browser. The **DE/EN** switch is at the top right.
 
-Unten auf **Klaviatur** klicken oder `M` drücken.
+![The same song in four styles](docs/styles.png)
 
-| Taste | Ton suchen | Gesetzte Note anpassen |
+## Keyboard
+
+Click **Keyboard** at the bottom or press `M`. The keys work by position, so every layout is fine. The table shows the labels of an English keyboard.
+
+| Key | Looking for a note | Adjusting the placed note |
 |---|---|---|
-| `A S D F G H J K L Ö Ä` | weiße Tasten | nächster Ton, geht gleich weiter |
-| `W E` `T Z U` `O P` | schwarze Tasten | ebenso |
-| `Y` / `X` | Oktave tiefer / höher | Oktave der Klaviatur |
-| `←` / `→` | Position im Raster | kürzer / länger |
-| `↑` / `↓` | Halbton höher / tiefer | Halbton höher / tiefer |
-| `Enter` | setzt die Note | springt ans Ende der Note |
+| `A S D F G H J K L ; '` | white keys | next note, moves on right away |
+| `W E` `T Y U` `O P` | black keys | same |
+| `Z` / `X` | octave down / up | octave of the keyboard |
+| `←` / `→` | position on the grid | shorter / longer |
+| `↑` / `↓` | semitone up / down | semitone up / down |
+| `Enter` | places the note | jumps to the end of the note |
 
-Mehrere Tasten zugleich ergeben einen Akkord, `Umschalt` + Taste fügt einen Ton dazu. `Umschalt` + `←` / `→` springt taktweise beziehungsweise um einen ganzen Schlag, `Umschalt` + `↑` / `↓` um eine Oktave. `1` bis `6` wählt den Notenwert, `.` punktiert, `0` setzt eine Pause, `#` und `-` schreiben eine schwarze Taste als Kreuz oder Be, `Esc` bricht ab. Punkte auf den Tasten zeigen, welche Töne zum gerade geltenden Akkord gehören.
+Several keys at once make a chord, `Shift` + key adds a note. `Shift` + `←` / `→` jumps by a bar or a whole beat, `Shift` + `↑` / `↓` by an octave. `1` to `6` pick the note value, `.` adds a dot, `0` places a rest, `#` and `-` spell a black key as sharp or flat, `Esc` cancels. Dots on the keys show which notes belong to the current chord.
 
-### MIDI-Keyboard
+### MIDI keyboard
 
-Keyboard anstecken, in der Klaviatur auf **MIDI-Keyboard verbinden** klicken und dem Browser den Zugriff erlauben. Danach verbindet es sich beim nächsten Mal von selbst.
+Plug in the keyboard, click **Connect MIDI keyboard** in the keyboard strip and allow access. From then on it connects by itself.
 
-| Am Keyboard | Wirkung |
+| On the keyboard | What it does |
 |---|---|
-| Tasten | wie `A` bis `Ä`: Ton suchen, mehrere zugleich ergeben einen Akkord |
-| Haltepedal | wie `Enter`: Note setzen, dann weiter |
-| Pitch-Rad | wie `←` / `→`: Position, bei der gesetzten Note die Länge |
+| Keys | like the letter keys: look for a note, several at once make a chord |
+| Sustain pedal | like `Enter`: place the note, then go on |
+| Pitch wheel | like `←` / `→`: position, or the length of the placed note |
 
-Das geht in Chrome, Edge und Firefox, unter Android in Chrome. Safari kennt den Anschluss nicht.
+This works in Chrome, Edge and Firefox, on Android in Chrome. Safari does not support it.
 
-## Liedtext
+## Lyrics
 
-Oben auf **Text** klicken, dann auf eine Note, und die Silbe tippen. Oder links unter **Liedtext** eine ganze Strophe am Stück schreiben, sie verteilt sich von selbst. **Silben trennen** setzt die Trennstriche in deutschen Wörtern. Fehlen noch Noten, wartet der Text und rückt nach.
+Click **Lyrics** at the top, then a note, and type the syllable. Or write a whole verse in one go under **Verses** on the left, it spreads out by itself. **Split syllables** adds the hyphens in English and German words. If there are not enough notes yet, the text waits and moves in later.
 
-| Zeichen | Wirkung |
+| Character | What it does |
 |---|---|
-| Leerzeichen | Wort fertig, nächste Note |
-| `-` | trennt Silben: `Stil-le` |
-| `--` | hält eine Silbe im Wort eine Note länger: `Glo--ri-a` |
-| `_` | hält die letzte Silbe eines Worts eine Note länger: `Nacht_` |
-| `*` | lässt eine Note ohne Text (nur am Stück) |
+| Space | word done, next note |
+| `-` | splits syllables: `si-lent` |
+| `--` | holds a syllable inside a word for one more note: `Glo--ri-a` |
+| `_` | holds the last syllable of a word for one more note: `night_` |
+| `*` | leaves a note without text (only when writing in one go) |
 
-Unter den Noten außerdem: `←` / `→` am Rand der Silbe und `Tab` springen zur Nachbarnote, `↑` / `↓` wechselt die Strophe, `Enter` beendet die Eingabe.
+Below the notes, `←` / `→` at the edge of a syllable and `Tab` go to the neighboring note, `↑` / `↓` change the verse, `Enter` finishes.
 
-## Tasten ohne Klaviatur
+## Keys without the keyboard strip
 
-| Taste | Wirkung |
+| Key | What it does |
 |---|---|
-| `C D E F G A H`, `B` | Note setzen (`Umschalt`: als Akkordton dazu) |
-| `1` bis `6`, `.`, `T` | Notenwert, Punkt, Triole |
-| `0` | Pause |
-| `↑` / `↓` | Ton verschieben (`Umschalt`: Halbton, `Strg`: Oktave) |
-| `←` / `→` | Note markieren (`Umschalt`: mehrere) |
-| `+` / `-` / `N` | Kreuz, Be, Auflösungszeichen |
-| `L`, `S` | Haltebogen, Bindebogen über die Auswahl |
-| `Leertaste` | Abspielen und anhalten |
-| `Strg` + `Z`, `S`, `O`, `P` | rückgängig, sichern, öffnen, drucken |
+| `C D E F G A B` | place a note (`Shift`: add it to the chord) |
+| `1` to `6`, `.`, `T` | note value, dot, triplet |
+| `0` | rest |
+| `↑` / `↓` | move the pitch (`Shift`: semitone, `Ctrl`: octave) |
+| `←` / `→` | select a note (`Shift`: several) |
+| `+` / `-` / `N` | sharp, flat, natural |
+| `L`, `S` | tie, slur across the selection |
+| `Space` | play and stop |
+| `Ctrl` + `Z`, `S`, `O`, `P` | undo, save, open, print |
 
-## Webseite einrichten
+## Host it yourself
 
-Die Seite braucht keinen Bauschritt, GitHub Pages kann sie direkt aus dem Repository ausliefern:
+There is no build step, GitHub Pages can serve the repository as it is: **Settings → Pages**, “Deploy from a branch”, branch `main`, folder `/ (root)`. On your own computer run `python3 -m http.server` in the folder and open `http://localhost:8000`. Double-clicking `index.html` is not enough, because browsers only load modules from a web address.
 
-1. **Settings → General → Danger Zone → Change visibility → Public.** Bei kostenlosen Konten geht Pages nur mit öffentlichen Repositories.
-2. **Settings → Pages:** „Deploy from a branch“, Branch `main`, Ordner `/ (root)`, **Save**.
-3. Nach ein, zwei Minuten steht der Editor unter `https://<name>.github.io/<repository>/`.
+## How it is built
 
-Auf dem eigenen Rechner: im Ordner `python3 -m http.server` starten und `http://localhost:8000` öffnen. Ein Doppelklick auf `index.html` genügt nicht, weil Browser Module nur von einer Webadresse laden.
+Plain JavaScript modules, no framework, no dependencies. Code and comments are in German.
 
-## Aufbau
-
-Reines JavaScript in Modulen, ohne Framework und ohne Abhängigkeiten.
-
-| Ordner | Inhalt |
+| Folder | Contents |
 |---|---|
-| `js/music` | Tonhöhen, Zeit, Akkorde, Griffe, Instrumente |
-| `js/model` | das Stück und alle Änderungen daran, Raster, Liedtext, Prüfung, Beispiele |
-| `js/engrave` | Notensatz: vom Stück zur Zeichenliste, Stile, Federstriche der Skizze, SVG |
-| `js/audio` | Klangerzeugung und Ablauf |
-| `js/io` | eigenes Dateiformat, MusicXML, MIDI, PDF |
-| `js/ui` | Oberfläche, Klaviatur, MIDI-Keyboard |
-| `tools` | erzeugt Schriften, Notenzeichen und Klavieraufnahmen aus den Quellen |
+| `js/music` | pitches, time, chords, guitar shapes, instruments |
+| `js/model` | the piece and everything that changes it, grid, lyrics, checks, examples |
+| `js/engrave` | engraving: from the piece to a list of strokes, styles, SVG |
+| `js/audio` | sound and playback |
+| `js/io` | file format, MusicXML, MIDI, PDF |
+| `js/ui` | interface, keyboard strip, MIDI keyboard |
+| `js/sprache` | English dictionary: the German texts in the code are the keys |
+| `tools` | builds fonts, music symbols and piano samples from their sources |
 
-Gespeichert werden nur die klingenden Noten mit Anfang und Dauer. Takte, Pausen, Balken, Vorzeichen und Bögen über den Taktstrich entstehen bei jeder Änderung neu, deshalb ist jeder Takt immer genau voll.
+Only the sounding notes are stored, with start and length. Bars, rests, beams, accidentals and ties across bar lines are worked out anew with every change, so every bar is always exactly full.
 
-Tests: `node --test test/*.test.js` (Node 22 oder neuer).
+Tests: `node --test test/*.test.js` (Node 22 or newer).
 
-## Lizenzen
+## Licenses of the parts used
 
-Schriften, die meisten Notenzeichen und die Klavieraufnahmen stammen aus freien Quellen, siehe [lizenzen/README.md](lizenzen/README.md).
+Fonts, most of the music symbols and the piano samples come from free sources, see [lizenzen/README.md](lizenzen/README.md).

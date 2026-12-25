@@ -74,7 +74,7 @@ test('MusicXML: fremde Dateien', () => {
   assert.equal(score.staves.length, 2);
   assert.equal(score.staves[1].clef, 'bass');
   assert.deepEqual(score.staves[0].events.map(e => e.d / Q), [1, 1]);
-  assert.match(notes.join(' '), /1 Noten aus weiteren Stimmen.*1 Vorschlagsnoten/);
+  assert.match(notes.join(' '), /Eine Note aus einer weiteren Stimme.*Eine Vorschlagsnote/);
 });
 test('MIDI-Datei: Kopf, Spuren, Ende', () => {
   const m = toMidi(EXAMPLES[0].make()), s = Buffer.from(m).toString('latin1');

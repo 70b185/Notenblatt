@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseChord, chordName, diatonic, borrowed, transposeCode, presetBars, PRESETS, pianoVoicing, roleOf, suggestChords } from '../js/music/chords.js';
 import { voicings, fingering, midiOf, compareGrip, playable, TUNING } from '../js/music/guitar.js';
-import { mod, transpose, midi, nameDE, pitchNameDE, keyAlter, keySteps, keyName, tonicOf, respell, nearestSemis } from '../js/music/pitch.js';
+import { mod, transpose, midi, noteName, pitchName, keyAlter, keySteps, keyName, tonicOf, respell, nearestSemis } from '../js/music/pitch.js';
 
 const tones = (t, n) => parseChord(t, n).tones.map(x => 'CDEFGAB'[x.s] + ({ '-2': 'bb', '-1': 'b', 0: '', 1: '#', 2: '##' })[x.a]).join(' ');
 const grip = t => voicings(parseChord(t))[0].map(n => (n < 0 ? 'x' : n)).join('');
@@ -128,11 +128,11 @@ test('Akkordvorschläge zur Melodie', () => {
 });
 
 test('Tonhöhen: Namen, Tonarten, Transposition', () => {
-  assert.equal(nameDE({ s: 6, a: -1 }), 'B');
-  assert.equal(nameDE({ s: 6, a: 0 }), 'H');
-  assert.equal(nameDE({ s: 2, a: -1 }), 'Es');
-  assert.equal(pitchNameDE({ s: 3, a: 1, o: 5 }), 'fis″');
-  assert.equal(pitchNameDE({ s: 0, a: 0, o: 4 }), 'c′');
+  assert.equal(noteName({ s: 6, a: -1 }), 'B');
+  assert.equal(noteName({ s: 6, a: 0 }), 'H');
+  assert.equal(noteName({ s: 2, a: -1 }), 'Es');
+  assert.equal(pitchName({ s: 3, a: 1, o: 5 }), 'fis″');
+  assert.equal(pitchName({ s: 0, a: 0, o: 4 }), 'c′');
   assert.deepEqual(keySteps(2), [3, 0]);
   assert.deepEqual(keySteps(-3), [6, 2, 5]);
   assert.equal(keyAlter(-1, 6), -1);

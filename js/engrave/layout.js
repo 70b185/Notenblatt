@@ -15,6 +15,7 @@ import { keySteps, fromDia } from '../music/pitch.js';
 import { CLEFS } from '../music/instruments.js';
 import { parseChord } from '../music/chords.js';
 import { voicings } from '../music/guitar.js';
+import { t } from '../sprache.js';
 
 export const PAGE = { w: 210, h: 297 };
 const CHORD_SIZE = 2.55, COUNT_SIZE = 1.9;
@@ -353,7 +354,7 @@ function drawTitle(score, pg, sp, editor) {
     pen.open('titel'); pen.text(title, x, y, { role: 'title', size, anchor: a }); pen.close();
     if (STYLE.underline) { const t = textWidth(title, 'title', size); pen.tag('unterstrich'); pen.line(cx - t / 2 - 3, y + 2.8, cx + t / 2 + 2, y + 2.2, 0.24); pen.tag(); y += 3; }
   } else if (editor) { // Platzhalter im Rand, wird nicht gedruckt
-    pen.open('titel neu platzhalter'); pen.text('Titel des Stücks', x, Math.max(9, pg.margin - 4), { role: 'title', size: 6.4, anchor: a }); pen.close();
+    pen.open('titel neu platzhalter'); pen.text(t('Titel des Stücks'), x, Math.max(9, pg.margin - 4), { role: 'title', size: 6.4, anchor: a }); pen.close();
   }
   if (atLeft) {
     if (r) { if (!title) y += 4; pen.text(r, right, y, { role: 'credit', size: 3.8, anchor: 'e' }); }
@@ -559,7 +560,7 @@ function drawSystem(c) {
       const word = str => { over.text(str, rx, y, { role: 'words', size: 2.1, anchor: 'e' }); rightLimit.set(k.i, rx - textWidth(str, 'words', 2.1) - 0.9); leftEdge = Math.max(leftEdge, rx + 1.2); };
       if (kind === 'segno') leftEdge = lx + sign('segno', lx, 2.9) + 0.8;
       if (kind === 'coda') leftEdge = lx + sign('coda', lx, 3) + 0.8;
-      if (kind === 'tocoda') { const bx = glyphBox('coda'), cw = ((bx[2] - bx[0]) * 2.5) / (bx[3] - bx[1]), w = textWidth('zur Coda', 'words', 2.1); sign('coda', rx - cw, 2.5); over.text('zur Coda', rx - cw - 0.6 - w, y, { role: 'words', size: 2.1 }); rightLimit.set(k.i, rx - cw - w - 1.5); leftEdge = Math.max(leftEdge, rx + 1.2); }
+      if (kind === 'tocoda') { const bx = glyphBox('coda'), cw = ((bx[2] - bx[0]) * 2.5) / (bx[3] - bx[1]), word = t('zur Coda'), w = textWidth(word, 'words', 2.1); sign('coda', rx - cw, 2.5); over.text(word, rx - cw - 0.6 - w, y, { role: 'words', size: 2.1 }); rightLimit.set(k.i, rx - cw - w - 1.5); leftEdge = Math.max(leftEdge, rx + 1.2); }
       if (kind === 'fine') word('Fine');
       if (kind === 'jump') word(JUMP[arg]);
       over.close();

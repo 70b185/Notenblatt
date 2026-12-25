@@ -3,6 +3,7 @@
 import { styleOf } from '../engrave/stile.js';
 import { FONTS } from '../engrave/fontdata.js';
 import { PAGE } from '../engrave/layout.js';
+import { lang } from '../sprache.js';
 
 const MM = 72 / 25.4;
 const n = v => { const s = v.toFixed(4).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
@@ -100,7 +101,7 @@ export async function toPDF(layout, { title = '', author = '' } = {}, loadFont) 
     kids.push(add(`<</Type/Page/Parent ${pagesId} 0 R/MediaBox[0 0 ${n(W)} ${n(H)}]/Resources ${res} 0 R/Contents ${c} 0 R>>`));
   }
   objs[pagesId] = `<</Type/Pages/Count ${kids.length}/Kids[${kids.map(k => k + ' 0 R').join(' ')}]>>`;
-  const root = add(`<</Type/Catalog/Pages ${pagesId} 0 R/Lang(de)>>`);
+  const root = add(`<</Type/Catalog/Pages ${pagesId} 0 R/Lang(${lang()})>>`);
   const utf16 = s => '<FEFF' + [...s].map(c => { const cp = c.codePointAt(0); return cp > 0xffff ? hex(0xd800 + ((cp - 0x10000) >> 10)) + hex(0xdc00 + ((cp - 0x10000) & 1023)) : hex(cp); }).join('') + '>';
   const meta = add(`<</Title ${utf16(title || 'Notenblatt')}${author ? '/Author ' + utf16(author) : ''}/Creator(Notenblatt)>>`);
 

@@ -5,6 +5,8 @@
 //   a  Vorzeichen −2 … 2 (𝄫 ♭ ♮ ♯ 𝄪)
 //   o  Oktave, wissenschaftlich gezählt (c′ liegt in Oktave 4)
 
+import { isEN } from '../sprache.js';
+
 export const SEMI = [0, 2, 4, 5, 7, 9, 11];
 const FIFTH_OF_STEP = [0, 2, 4, -1, 1, 3, 5];
 const STEP_OF_FIFTH = [3, 0, 4, 1, 5, 2, 6]; // F C G D A E H
@@ -35,13 +37,15 @@ export function keySteps(fifths) {
 
 const MAJOR = ['Ces', 'Ges', 'Des', 'As', 'Es', 'B', 'F', 'C', 'G', 'D', 'A', 'E', 'H', 'Fis', 'Cis'];
 const MINOR = ['as', 'es', 'b', 'f', 'c', 'g', 'd', 'a', 'e', 'h', 'fis', 'cis', 'gis', 'dis', 'ais'];
-export const keyName = k => (k.mode === 'moll' ? MINOR[k.f + 7] + '-Moll' : MAJOR[k.f + 7] + '-Dur');
+/** Name der Tonart: a-Moll, B-Dur; englisch A minor, B♭ major */
+export const keyName = k => (isEN() ? letterName(tonicOf(k)) + (k.mode === 'moll' ? ' minor' : ' major') : k.mode === 'moll' ? MINOR[k.f + 7] + '-Moll' : MAJOR[k.f + 7] + '-Dur');
 export const keySignText = f => (f === 0 ? '' : Math.abs(f) + ' ' + (f > 0 ? '♯' : '♭'));
 /** Grundton der Tonart als { s, a }. */
 export const tonicOf = k => fromFifth(k.f + (k.mode === 'moll' ? 3 : 0));
 
-/** Deutscher Tonname ohne Oktave: Fis, B, H, Es … */
-export function nameDE({ s, a }) {
+/** Tonname ohne Oktave: Fis, B, H, Es …; englisch F♯, B♭, B, E♭ */
+export function noteName({ s, a }) {
+  if (isEN()) return letterName({ s, a });
   const base = 'CDEFGAH'[s];
   if (a === 0) return base;
   if (a > 0) return base + 'is'.repeat(a);
@@ -49,9 +53,10 @@ export function nameDE({ s, a }) {
   return s === 2 ? 'Eses' : s === 5 ? 'Ases' : base + 'eses';
 }
 
-/** Deutscher Tonname mit Oktavlage: fis″, c′, A, ₁H … */
-export function pitchNameDE(p) {
-  const n = nameDE(p);
+/** Tonname mit Oktavlage: fis″, c′, A, ₁H …; englisch F♯5, C4, A2, B1 */
+export function pitchName(p) {
+  const n = noteName(p);
+  if (isEN()) return n + p.o;
   if (p.o >= 3) return n.toLowerCase() + ['', '′', '″', '‴', '⁗', '⁗′', '⁗″'][Math.min(6, p.o - 3)];
   return p.o === 2 ? n : (p.o === 1 ? '₁' : '₂') + n;
 }

@@ -6,6 +6,7 @@ import * as S from '../model/score.js';
 import { barName } from '../model/check.js';
 import { closePopover, h, popover, say } from './dom.js';
 import { keyFields, tempoFields, timeFields } from './felder.js';
+import { t } from '../sprache.js';
 
 export const JUMPS = [['dc', 'D.C.'], ['dcfine', 'D.C. al Fine'], ['dccoda', 'D.C. al Coda'], ['ds', 'D.S.'], ['dsfine', 'D.S. al Fine'], ['dscoda', 'D.S. al Coda']];
 const NAMES = {
@@ -13,8 +14,8 @@ const NAMES = {
   time: 'Taktart ab hier', key: 'Tonart ab hier', tempo: 'Tempo ab hier', insert: 'Leeren Takt davor einfügen', delete: 'Takt löschen', duplicate: 'Takt verdoppeln',
 };
 export function barHint(m) {
-  const t = app.tool.bar, name = t === 'jump' ? JUMPS.find(j => j[0] === app.tool.jump)[1] : NAMES[t];
-  return m ? [m.extra ? 'Neuer Takt' : barName(m), `anklicken: ${name}.`] : `${name}: Takt anklicken.`;
+  const tool = app.tool.bar, name = tool === 'jump' ? JUMPS.find(j => j[0] === app.tool.jump)[1] : t(NAMES[tool]);
+  return m ? [m.extra ? 'Neuer Takt' : barName(m), t('anklicken: {zeichen}.', { zeichen: name })] : t('{zeichen}: Takt anklicken.', { zeichen: name });
 }
 
 export function applyBar(i, rect, tool = app.tool.bar) {
@@ -23,7 +24,7 @@ export function applyBar(i, rect, tool = app.tool.bar) {
   if (tool === 'delete') {
     if (m.extra) return say('Dieser Takt ist nur ein Vorschlag zum Weiterschreiben, er wird nicht mitgedruckt.');
     if (real <= 1) return say('Ein Takt muss bleiben.');
-    edit(s => S.deleteBars(s, i)); return say(`${barName(m)} gelöscht. Strg+Z holt ihn zurück.`);
+    edit(s => S.deleteBars(s, i)); return say(t('{bar} gelöscht. Strg+Z holt ihn zurück.', { bar: barName(m) }));
   }
   if (tool === 'insert') return void edit(s => S.insertBars(s, i));
   if (tool === 'duplicate') { if (m.extra) return; return void edit(s => S.duplicateBars(s, i)); }
@@ -39,7 +40,7 @@ export function applyBar(i, rect, tool = app.tool.bar) {
 }
 
 function openChange(i, what, rect) {
-  const m = app.L.measures[i], had = m.mark[what], title = `${{ time: 'Taktart', key: 'Tonart', tempo: 'Tempo' }[what]} ab ${barName(m)}`;
+  const m = app.L.measures[i], had = m.mark[what], title = t({ time: 'Taktart ab {bar}', key: 'Tonart ab {bar}', tempo: 'Tempo ab {bar}' }[what], { bar: barName(m) });
   let value = structuredClone(m[what]);
   const make = { time: timeFields, key: keyFields, tempo: tempoFields }[what];
   const fields = make(value, v => { value = v; });

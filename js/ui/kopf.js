@@ -1,7 +1,7 @@
 // Kopfzeile: Abspielen, Tempo, Klang, Rückgängig, Datei.
 
 import { app, edit, emit, on, savePrefs, step } from './app.js';
-import { $, clamp, glyphIcon, h, popover, svgIcon } from './dom.js';
+import { $, clamp, glyphIcon, h, popover, svgIcon, words } from './dom.js';
 import { halt, klang, spieler, start, toggle } from './klangwerk.js';
 import { fileMenu, print } from './ablage.js';
 
@@ -15,7 +15,7 @@ function draw() {
 function playing(on) {
   const b = $('play');
   b.innerHTML = on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.500"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.200v17.600L21.500 12z"/></svg>';
-  b.setAttribute('aria-label', on ? 'Anhalten' : 'Abspielen');
+  b.setAttribute('aria-label', words(on ? 'Anhalten' : 'Abspielen'));
 }
 const what = () => document.querySelectorAll('[data-was]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.was === app.prefs.was)));
 
@@ -35,7 +35,7 @@ function soundMenu(anchor) {
 export function init() {
   playing(false); what();
   $('play').addEventListener('click', () => toggle());
-  on('play', () => playing(true)); on('stop', () => playing(false));
+  on('play', () => playing(true)); on('stop', () => playing(false)); on('sprache', () => playing(spieler.on));
   on('score', draw);
   document.querySelectorAll('[data-was]').forEach(b => b.addEventListener('click', () => { app.prefs.was = b.dataset.was; savePrefs(); what(); if (spieler.on) { halt(); start(); } }));
   $('tempo-kopf').addEventListener('change', e => { const v = clamp(Math.round(+e.target.value) || app.score.tempo.bpm, 20, 320); e.target.value = v; if (v !== app.score.tempo.bpm) edit(s => { s.tempo.bpm = v; }); });

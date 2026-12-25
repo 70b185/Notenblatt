@@ -51,6 +51,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .kopf .tempo input { width: 62px; height: 36px; border: 1.5px solid #000; border-radius: 4px; background: #fff; padding: 0 4px 0 8px; color: #000; color-scheme: light; font-weight: 500; }
 .tempo span { display: inline-flex; align-items: center; gap: 4px; }
 .ablage { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.kopf .sprache { margin-left: 8px; } .kopf .sprache button { padding: 7px 8px; font-weight: 500; }
+.wartet :is(.kopf > *, .links, .leiste, .fuss > *) { visibility: hidden; } /* bis die Beschriftungen in der richtigen Sprache stehen */
 .nackt { border: 0; background: none; border-radius: 4px; min-height: 40px; padding: 0 10px; font-weight: 500; }
 .nackt:hover { background: #0000001c; }
 .nackt:disabled { opacity: .35; cursor: default; background: none; }
@@ -236,7 +238,7 @@ input[type=text].silbenfeld:focus-visible { outline: none; }
 .griffbild rect.feld { fill: transparent; cursor: pointer; } .griffbild rect.feld:hover { fill: color-mix(in srgb, var(--blau) 18%, transparent); }
 .klein { font-size: 13.5px; color: var(--leise); text-align: center; margin: 0 0 8px; }
 dialog { border: 1.5px solid var(--text); border-radius: 6px; background: var(--tafel); color: var(--text); padding: 22px 24px; max-width: min(440px, calc(100vw - 32px)); box-shadow: var(--schatten); }
-dialog::backdrop { background: #0007; }
+dialog::backdrop { background: #0007; } dialog a { color: inherit; text-underline-offset: 3px; }
 dialog h2 { font: 700 23px/1.2 "Old Standard NB", serif; margin: 0 0 8px; } dialog p { margin: 0 0 12px; }
 .meldung { position: fixed; left: 50%; bottom: calc(62px + var(--klavier, 0px)); transform: translateX(-50%); z-index: 30; background: #000; color: #fff; padding: 11px 16px; border-radius: 4px; max-width: calc(100vw - 32px); box-shadow: var(--schatten); }
 #druckbogen { display: none; }
@@ -250,15 +252,19 @@ dialog h2 { font: 700 23px/1.2 "Old Standard NB", serif; margin: 0 0 8px; } dial
   .register button, body.zu .register button { writing-mode: horizontal-tb; width: auto; flex: 0 1 auto; padding: 0 9px; min-height: 44px; }
   .modi { grid-area: modi; border-bottom: 1px solid var(--linie); border-left: 1px solid var(--linie); min-height: 44px; }
   .werkzeug { grid-area: werkzeug; border-left: 0; margin: 0; border-bottom: 1px solid var(--linie); }
+  .kopf .sprache { margin-left: 2px; border-color: transparent; } .sprache button[aria-checked=true] { display: none; } .sprache button + button { border-left: 0; } /* nur die andere Sprache */
   .tafel { grid-area: pult; z-index: 5; width: min(360px, 100%); box-shadow: var(--schatten); border-right: 1px solid var(--linie); }
 }
-@media (max-width: 860px) { .breit, .was { display: none; } .kopf { padding: 7px 12px; } }
+@media (max-width: 945px) { .was { display: none; } }
+@media (max-width: 860px) { .breit { display: none; } .kopf { padding: 7px 12px; } }
 @media (max-width: 620px) {
   body, body.zu { grid-template: "kopf" auto "register" auto "modi" auto "werkzeug" auto "pult" minmax(0, 1fr) "klavier" auto "fuss" auto / minmax(0, 1fr); }
   .register button, body.zu .register button { flex: 1; padding: 0 6px; min-height: 40px; } .modi { border-left: 0; padding: 0; min-height: 40px; } .modi button { flex: 1; }
   .marke { font-size: 21px; } .kopf { gap: 8px; } .spiel { gap: 7px; } .nackt { padding: 0 7px; } .icon { padding: 0; width: 36px; }
   .seiten { padding: 12px; } .status, .lang { display: none; } .fuss { justify-content: space-between; } .klavier { padding: 8px 12px 10px; } .zoom #zoom { display: none; }
 }
+@media (max-width: 398px) { .kopf { gap: 5px; padding: 7px 9px; } .marke { font-size: 18.5px; } .spiel { gap: 4px; } .ablage { gap: 0; } .kopf .nackt { padding: 0 5px; } .kopf .icon { width: 31px; padding: 0; } .kopf .sprache { margin: 0; } .kopf .sprache button { padding: 7px 5px; } }
 @media (max-width: 480px) { .kopf .tempo { display: none; } .fuss { gap: 8px; padding-left: 12px; } #klaviatur { margin: 0; } .pruef { font-size: 0; } }
+@media (max-width: 345px) { .marke { font-size: 16px; } #redo, #klaviatur svg { display: none; } .register button, .modi button { font-size: 14px; } }
 @media (pointer: coarse) { input[type=text], input[type=number], select, textarea { font-size: 16px; height: 42px; } .wz { min-width: 44px; height: 44px; } textarea { height: auto; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

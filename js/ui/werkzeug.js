@@ -1,7 +1,8 @@
 // Werkzeugleiste: zeigt je Modus die passenden Werkzeuge.
 
 import { app, edit, emit, on, savePrefs, setMode } from './app.js';
-import { $, glyphIcon, h, keyHint, penIcon, svgIcon } from './dom.js';
+import { $, glyphIcon, h, penIcon, svgIcon, words } from './dom.js';
+import { cap } from '../sprache.js';
 import * as S from '../model/score.js';
 import { valueName, valueTicks, WHOLE } from '../music/time.js';
 import { midi } from '../music/pitch.js';
@@ -13,7 +14,7 @@ import { applyToSelection, DYNS, resetSign, SIGNS, tie } from './zeichen.js';
 import { JUMPS } from './taktzeichen.js';
 
 const VALUES = [[1, 'metNoteWhole'], [2, 'metNoteHalfUp'], [4, 'metNoteQuarterUp'], [8, 'metNote8thUp'], [16, 'metNote16thUp'], [32, 'metNote32ndUp']];
-const btn = (label, icon, fn, { on = null, off = false, word = null, key = '' } = {}) => h('button', { type: 'button', class: 'wz' + (word ? ' wort' : ''), title: label + (key ? ` (${keyHint(key)})` : ''), 'aria-label': word ? null : label, 'aria-pressed': on === null ? null : String(on), disabled: off, onclick: fn, html: icon || null }, word);
+const btn = (label, icon, fn, { on = null, off = false, word = null, key = '' } = {}) => h('button', { type: 'button', class: 'wz' + (word ? ' wort' : ''), title: words(label) + (key ? ` (${words(key)})` : ''), 'aria-label': word ? null : label, 'aria-pressed': on === null ? null : String(on), disabled: off, onclick: fn, html: icon || null }, word);
 const gap = () => h('span', { class: 'strich', role: 'separator' });
 const G = (n, s) => glyphIcon(n, s);
 const ARROW = { up: 'M12 19V6M6 11.5l6-6 6 6', down: 'M12 5v13M6 12.5l6 6 6-6', bin: 'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 10.5v5.5M13.500 10.5v5.5', ear: 'M5 10v4h3l5 4V6l-5 4zM16.500 9.500a4 4 0 0 1 0 5M19 7a8 8 0 0 1 0 10' };
@@ -52,7 +53,7 @@ function notes() {
   const c = current(), t = app.tool, some = app.sel || app.last, tone = app.sel || (!app.kb.on && app.last), pg = app.score.page, rhythm = pg.view === 'rhythmus', setPage = o => edit(s => { Object.assign(s.page, o); });
   const alters = new Set(app.sel ? app.sel.ids.flatMap(id => { const p = S.findEvent(app.score, id).ev.p; return (app.sel.k === null ? p : [p[app.sel.k]]).map(x => x.a); }) : [t.alter]);
   return [
-    ...VALUES.map(([b, g], i) => btn(valueName({ base: b, dots: 0 }), G(g, b === 1 ? 7 : 6.2), () => setValue(b, app.sel ? 0 : t.dots), { on: c.base === b && !t.rest, key: String(i + 1) })),
+    ...VALUES.map(([b, g], i) => btn(cap(valueName({ base: b, dots: 0 })), G(g, b === 1 ? 7 : 6.2), () => setValue(b, app.sel ? 0 : t.dots), { on: c.base === b && !t.rest, key: String(i + 1) })),
     btn('Punktiert', penIcon(p => { p.glyph('noteheadBlack', 0, 0); p.glyph('augmentationDot', 1.6, 0, 1.25); }, [-0.2, -0.8, 2.6, 1.6], 8), toggleDot, { on: c.dots > 0, key: '.' }),
     btn('Triole: drei Noten in der Zeit von zwei', penIcon(p => { p.glyph('tuplet3', 0.1, 0.75, 1); p.line(-1.3, 0, -0.35, 0, 0.16); p.line(1.55, 0, 2.5, 0, 0.16); p.line(-1.3, 0, -1.3, 0.8, 0.16); p.line(2.5, 0, 2.5, 0.8, 0.16); }, [-1.5, -1, 4.2, 2], 7), () => toggleTool('trip'), { on: t.trip, key: 'T' }),
     gap(),

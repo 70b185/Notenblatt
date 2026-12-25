@@ -9,6 +9,7 @@ import { parseChord } from '../music/chords.js';
 import { fingering, voicings } from '../music/guitar.js';
 import { CLEFS, instrument, RHYTHM_PITCH } from '../music/instruments.js';
 import { MAX_VERSES, putSyllable, singable, verseCount } from '../model/liedtext.js';
+import { t, tn } from '../sprache.js';
 
 const STEP = 'CDEFGAB';
 const TYPE = { 1: 'whole', 2: 'half', 4: 'quarter', 8: 'eighth', 16: '16th', 32: '32nd', 64: '64th', 128: '128th' };
@@ -41,7 +42,7 @@ export function toMusicXML(score) {
   if (score.subtitle) o.push(`<credit page="1"><credit-type>subtitle</credit-type><credit-words>${esc(score.subtitle)}</credit-words></credit>`);
   o.push('<part-list>');
   if (brace) o.push('<part-group type="start" number="1"><group-symbol>brace</group-symbol><group-barline>yes</group-barline></part-group>');
-  score.staves.forEach((s, i) => { const n = instrument(s.inst); o.push(`<score-part id="P${i + 1}"><part-name>${esc(n.name)}</part-name><score-instrument id="P${i + 1}-I1"><instrument-name>${esc(n.name)}</instrument-name></score-instrument><midi-instrument id="P${i + 1}-I1"><midi-channel>${i < 9 ? i + 1 : i + 2}</midi-channel><midi-program>${n.gm + 1}</midi-program></midi-instrument></score-part>`); });
+  score.staves.forEach((s, i) => { const n = instrument(s.inst); o.push(`<score-part id="P${i + 1}"><part-name>${esc(t(n.name))}</part-name><score-instrument id="P${i + 1}-I1"><instrument-name>${esc(t(n.name))}</instrument-name></score-instrument><midi-instrument id="P${i + 1}-I1"><midi-channel>${i < 9 ? i + 1 : i + 2}</midi-channel><midi-program>${n.gm + 1}</midi-program></midi-instrument></score-part>`); });
   if (brace) o.push('<part-group type="stop" number="1"/>');
   o.push('</part-list>');
   score.staves.forEach((st, si) => {
@@ -79,7 +80,7 @@ export function toMusicXML(score) {
         writeItem(o, it, D, st, slurIds, clef.one && (score.page.heads === 'striche' ? 'slash' : 'normal'), sung);
       }
       if (top) {
-        if (k.tocoda) words('zur Coda', 'tocoda="1"');
+        if (k.tocoda) words(t('zur Coda'), 'tocoda="1"');
         if (k.fine) words('Fine', 'fine="yes"');
         if (k.jump) words(JUMP[k.jump], k.jump.startsWith('ds') ? 'dalsegno="1"' : 'dacapo="yes"');
       }
@@ -293,10 +294,10 @@ export function fromMusicXML(src) {
     for (const st of stavesHere) { mergeTies(st, bars); fillHeld(st); }
   });
   const notes = [];
-  if (lost.stimmen) notes.push(`${lost.stimmen} Noten aus weiteren Stimmen im selben System wurden weggelassen.`);
-  if (lost.vorschlag) notes.push(`${lost.vorschlag} Vorschlagsnoten wurden weggelassen.`);
-  if (lost.schlagzeug) notes.push(`${lost.schlagzeug} Schlagzeugnoten wurden weggelassen.`);
-  if (lost.akkord) notes.push(`${lost.akkord} Akkordsymbole waren nicht lesbar.`);
+  if (lost.stimmen) notes.push(tn(lost.stimmen, 'Eine Note aus einer weiteren Stimme im selben System wurde weggelassen.', '{n} Noten aus weiteren Stimmen im selben System wurden weggelassen.'));
+  if (lost.vorschlag) notes.push(tn(lost.vorschlag, 'Eine Vorschlagsnote wurde weggelassen.', '{n} Vorschlagsnoten wurden weggelassen.'));
+  if (lost.schlagzeug) notes.push(tn(lost.schlagzeug, 'Eine Schlagzeugnote wurde weggelassen.', '{n} Schlagzeugnoten wurden weggelassen.'));
+  if (lost.akkord) notes.push(tn(lost.akkord, 'Ein Akkordsymbol war nicht lesbar.', '{n} Akkordsymbole waren nicht lesbar.'));
   return { score: clean(score), notes };
 }
 

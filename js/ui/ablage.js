@@ -1,7 +1,7 @@
 // Neu, Öffnen, Sichern, PDF, Drucken, Austauschformate.
 
 import { app, edit, load, newScore, on } from './app.js';
-import { $, h, keyHint, popover, closePopover, say } from './dom.js';
+import { $, h, popover, closePopover, say, showDialog } from './dom.js';
 import { layout } from '../engrave/layout.js';
 import { pageBody } from '../engrave/svg.js';
 import { EXT, fileName, fromFile, toFile } from '../io/datei.js';
@@ -9,6 +9,7 @@ import { fromMusicXML, toMusicXML, unpackMXL } from '../io/musicxml.js';
 import { toMidi } from '../io/midi.js';
 import { toPDF } from '../io/pdf.js';
 import { EXAMPLES } from '../model/beispiele.js';
+import { t } from '../sprache.js';
 
 // Als claude.ai-Artefakt läuft die Seite in einem Rahmen: Dateien gehen dort nur über dessen Speicherfunktion.
 const hosted = !!globalThis.claude?.use;
@@ -20,11 +21,11 @@ async function save(name, data, type) {
     const url = URL.createObjectURL(new Blob([data], { type })), a = h('a', { href: url, download: name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 20000);
-    say(`Gesichert als „${name}“.`);
+    say(t('Gesichert als „{name}“.', { name }));
     return true;
   }
   if (!saver) { say('In dieser Ansicht lässt sich nichts speichern.'); return false; }
-  try { await saver.save({ filename: name, data: typeof data === 'string' ? data : new Blob([data], { type }) }); say(`Gesichert als „${name}“.`); return true; }
+  try { await saver.save({ filename: name, data: typeof data === 'string' ? data : new Blob([data], { type }) }); say(t('Gesichert als „{name}“.', { name })); return true; }
   catch (e) { say({ declined: 'Nicht gesichert.', rate_limited: 'Bitte kurz warten und noch einmal versuchen.', rejected_extension: 'Dieses Format lässt sich in dieser Ansicht nicht speichern.', extension_not_enabled: 'Dieses Format lässt sich in dieser Ansicht nicht speichern.' }[e?.code] || 'Das Speichern hat hier nicht geklappt.'); return false; }
 }
 
@@ -55,20 +56,30 @@ export async function openFile(file) {
       if (/^\s*</.test(text)) ({ score, notes } = fromMusicXML(text)); else score = fromFile(text);
     }
     load(score, { keepUndo: true });
-    say(notes.length ? 'Geöffnet. ' + notes.join(' ') : `„${score.title || file.name}“ geöffnet.`, notes.length ? 9000 : 3800);
+    say(notes.length ? t('Geöffnet.') + ' ' + notes.join(' ') : t('„{name}“ geöffnet.', { name: score.title || file.name }), notes.length ? 9000 : 3800);
   } catch (e) { say(e?.message || 'Die Datei ließ sich nicht öffnen.', 6000); }
 }
 export const pickFile = () => { const i = $('datei-wahl'); i.value = ''; i.click(); };
-export function blank() { load(newScore(), { keepUndo: true }); say(`Neues Blatt. ${keyHint('Strg+Z')} holt das vorige Stück zurück.`); }
+export function blank() { load(newScore(), { keepUndo: true }); say('Neues Blatt. Strg+Z holt das vorige Stück zurück.'); }
 export function example(id) { const x = EXAMPLES.find(e => e.id === id); if (x) load(x.make(), { keepUndo: true }); }
+
+/** Worum es geht und von wem übernommene Teile stammen (die Klavieraufnahmen verlangen die Nennung). */
+function about() {
+  const link = (text, href) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+  showDialog('Über Notenblatt',
+    h('p', {}, 'Ein Noteneditor im Browser. Deine Stücke bleiben auf deinem Gerät, nichts wird übertragen.'),
+    h('p', {}, 'Klavierklang: Salamander Grand Piano von Alexander Holm, gekürzt. Lizenz:', ' ', link('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/')),
+    h('p', {}, 'Notenzeichen und Schriften: Bravura, Sebastian, MuseJazz, Old Standard, Fira Sans und Reenie Beanie, alle unter der SIL Open Font License.'),
+    h('p', {}, link('Quelltext und Lizenzen auf GitHub', 'https://github.com/70b185/Notenblatt')));
+}
 
 export function fileMenu(anchor) {
   const item = (label, fn, hint = '', off = false) => h('button', { type: 'button', role: 'menuitem', disabled: off, onclick: () => { closePopover(); fn(); } }, h('span', {}, label), hint ? h('small', {}, hint) : null);
   popover(h('div', { role: 'menu' },
-    item('Neues Blatt', blank), item('Öffnen…', pickFile, keyHint('Strg+O')), item('Sichern', saveProject, keyHint('Strg+S')), h('hr'),
-    item('Drucken (A4)', print, keyHint('Strg+P')), item('Als PDF', savePDF, 'A4'), h('hr'),
+    item('Neues Blatt', blank), item('Öffnen…', pickFile, 'Strg+O'), item('Sichern', saveProject, 'Strg+S'), h('hr'),
+    item('Drucken (A4)', print, 'Strg+P'), item('Als PDF', savePDF, 'A4'), h('hr'),
     item('Als MusicXML', saveXML, hosted ? 'nur auf eigener Webseite' : 'MuseScore u. a.', hosted), item('Als MIDI', saveMidi, hosted ? 'nur auf eigener Webseite' : '.mid', hosted), h('hr'),
-    h('p', {}, 'Beispiele'), EXAMPLES.map(e => item(e.name, () => example(e.id)))), anchor, { cls: 'menue' });
+    h('p', {}, 'Beispiele'), EXAMPLES.map(e => item(e.name, () => example(e.id))), h('hr'), item('Über Notenblatt', about)), anchor, { cls: 'menue' });
 }
 
 export function init() {

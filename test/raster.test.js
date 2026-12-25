@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import * as S from '../js/model/score.js';
 import { groupFor, measuresTo, nextStop, resize, stops } from '../js/model/raster.js';
 import { pitchOf, write } from '../js/model/beispiele.js';
-import { pitchNameDE, midi } from '../js/music/pitch.js';
+import { pitchName, midi } from '../js/music/pitch.js';
 import { Q, WHOLE } from '../js/music/time.js';
 
 const E = Q / 2, X = Q / 4, eighth = { raster: 8, trip: false, base: 4 };
-const list = s => s.staves[0].events.map(e => `${e.p.map(pitchNameDE).join('+') || 'r'}@${e.t / Q}:${e.d / Q}`).join(' ');
+const list = s => s.staves[0].events.map(e => `${e.p.map(pitchName).join('+') || 'r'}@${e.t / Q}:${e.d / Q}`).join(' ');
 
 test('Positionen: Raster, dazu Anfang und Ende vorhandener Noten', () => {
   const s = S.newScore({ bars: 2 }); write(s, 0, '16 C5 8. D5 4 E5');
@@ -72,7 +72,7 @@ test('Kürzer machen bringt überdeckte Noten zurück', () => {
   assert.equal(list(s), 'g″@0:2 c″@2:1 d″@3:1 e″@4:1 f″@5:1');
 });
 test('Schreibweise schwarzer Tasten richtet sich nach Tonart und Akkord', () => {
-  const s = S.newScore({ bars: 1 }), n = m => pitchNameDE(S.spellAt(s, 0, m));
+  const s = S.newScore({ bars: 1 }), n = m => pitchName(S.spellAt(s, 0, m));
   assert.deepEqual([61, 63, 66, 68, 70].map(n), ['cis′', 'es′', 'fis′', 'gis′', 'b′']);
   s.key = { f: -3, mode: 'dur' }; assert.deepEqual([61, 63, 66, 68, 70].map(n), ['des′', 'es′', 'ges′', 'as′', 'b′']);
   s.key = { f: -3, mode: 'moll' }; assert.deepEqual([61, 63, 66, 68, 70].map(n), ['des′', 'es′', 'fis′', 'as′', 'b′']);
@@ -86,5 +86,5 @@ test('Schreibweise schwarzer Tasten richtet sich nach Tonart und Akkord', () => 
   s.chords = []; for (const mode of ['dur', 'moll']) for (let f = -7; f <= 7; f++) { s.key = { f, mode }; for (let m = 40; m < 80; m++) { const p = S.spellAt(s, 0, m); assert.equal(midi(p), m); assert.ok(Math.abs(p.a) < 2); } }
   s.key = { f: 0, mode: 'dur' };
   const ps = [pitchOf('F#4'), pitchOf('A4')];
-  assert.ok(S.respellAs(ps, -1)); assert.equal(pitchNameDE(ps[0]), 'ges′'); assert.equal(S.respellAs(ps, -1), false);
+  assert.ok(S.respellAs(ps, -1)); assert.equal(pitchName(ps[0]), 'ges′'); assert.equal(S.respellAs(ps, -1), false);
 });

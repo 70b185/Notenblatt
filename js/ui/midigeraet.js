@@ -7,6 +7,7 @@
 // Geht nur in Browsern mit Web MIDI (Chrome, Edge, Firefox) und nach Erlaubnis.
 
 import { say } from './dom.js';
+import { t } from '../sprache.js';
 
 let access = null, handlers = null, pedal = false, wheel = 0, repeat = 0;
 const down = new Set(), hooks = [];
@@ -20,10 +21,10 @@ function set(state, name = '') { Object.assign(midi, { state, name }); hooks.for
 function scan() {
   const list = [...access.inputs.values()].filter(i => i.state !== 'disconnected' && !/through port/i.test(i.name || ''));
   for (const i of list) i.onmidimessage = message;
-  const was = midi.state, name = list.map(i => i.name || 'MIDI-Gerät').join(', ');
+  const was = midi.state, name = list.map(i => i.name || t('MIDI-Gerät')).join(', ');
   if (!list.length) release();
   if (was === 'geraet' && !list.length) say('Das MIDI-Keyboard ist nicht mehr verbunden.');
-  if (was !== 'geraet' && list.length) say(`${name} ist verbunden. Pedal ist Enter, das Pitch-Rad wirkt wie Pfeil links und rechts.`, 7000);
+  if (was !== 'geraet' && list.length) say(t('{name} ist verbunden. Pedal ist Enter, das Pitch-Rad wirkt wie Pfeil links und rechts.', { name }), 7000);
   set(list.length ? 'geraet' : 'an', name);
 }
 

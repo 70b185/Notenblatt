@@ -4,6 +4,7 @@
 // zum Beispiel "F#m7b5/E". Angezeigt wird er je nach Einstellung mit B/B♭ oder H/B.
 
 import { SEMI, mod, fromFifth, fifthIndex, letterName, tonicOf, transpose } from './pitch.js';
+import { lang, t } from '../sprache.js';
 
 const pcOf = n => mod(SEMI[n.s] + n.a, 12);
 
@@ -28,17 +29,17 @@ const cache = new Map();
  * tones: [{ deg, semi, s, a, pc }] vom Grundton aus; parts: Bausteine für die Anzeige.
  */
 export function parseChord(text, naming = 'int') {
-  const id = naming + '|' + text;
+  const id = lang() + naming + '|' + text; // auch die Fehlermeldung hängt an der Sprache
   if (!cache.has(id)) { if (cache.size > 2000) cache.clear(); cache.set(id, read(String(text).trim(), naming)); }
   return cache.get(id);
 }
 
 function read(text, naming) {
   const fail = error => ({ ok: false, text, error });
-  if (!text) return fail('Kein Akkord eingegeben.');
+  if (!text) return fail(t('Kein Akkord eingegeben.'));
   if (/^(n\.?\s?c\.?|kein(\s?akkord)?|tacet)$/i.test(text)) return { ok: true, nc: true, code: 'N.C.', tones: [], parts: [] };
   const root = readNote(text, naming);
-  if (!root) return fail(`„${text}“ beginnt nicht mit einem Grundton (C, D, E, F, G, A, ${naming === 'de' ? 'H oder B' : 'B'}).`);
+  if (!root) return fail(t('„{text}“ beginnt nicht mit einem Grundton (C, D, E, F, G, A, {letzter}).', { text, letzter: naming === 'de' ? t('H oder B') : 'B' }));
   let q = root.rest.replace(/[\s(),[\]]/g, ''), bass = null;
   const slash = /\/([A-Ha-h](?:is|es|#|b|♯|♭|s)?)$/.exec(q);
   if (slash) {
@@ -80,15 +81,15 @@ function read(text, naming) {
       const a = sign(m[1]), n = +m[2];
       if (n === 5) c.fifth = 7 + a;
       else if (n === 9) c.nine.push(a);
-      else if (n === 11) { if (a < 0) return fail(`♭11 ist dieselbe Taste wie die große Terz. Meintest du ♯11?`); c.eleven.push(a); }
-      else { if (a > 0) return fail(`♯${n} ist dieselbe Taste wie die Septime. Meintest du ♭13?`); c.thirteen.push(a); }
+      else if (n === 11) { if (a < 0) return fail(t('♭11 ist dieselbe Taste wie die große Terz. Meintest du ♯11?')); c.eleven.push(a); }
+      else { if (a > 0) return fail(t('♯13 ist dieselbe Taste wie die Septime. Meintest du ♭13?')); c.thirteen.push(a); }
     }
     else if (eat(/^\/?(maj|M|j)7/)) { maj = true; ext = ext || 7; }
     else if ((m = eat(/^\/?(13|11|9|7|6)/))) { const n = +m[1]; if (n === 6) c.sixth = true; else if (n === 7) ext = ext || 7; else if (ext) { (n === 9 ? c.nine : n === 11 ? c.eleven : c.thirteen).push(0); } else c.adds.push([n, 0]); }
-    else return fail(`„${q}“ in „${text}“ kenne ich nicht. Beispiele: Am, G7, Cmaj7, Dsus4, F♯m7♭5, C/E.`);
+    else return fail(t('„{teil}“ in „{text}“ kenne ich nicht. Beispiele: Am, G7, Cmaj7, Dsus4, F♯m7♭5, C/E.', { teil: q, text }));
   }
-  if (power && (c.third === 3 || ext || c.sus.length)) return fail(`„${text}“ widerspricht sich: Ein Powerchord (5) hat weder Terz noch Septime.`);
-  if (c.sus.length && c.third === 3) return fail(`„${text}“ widerspricht sich: sus ersetzt die Terz, m verlangt eine kleine Terz.`);
+  if (power && (c.third === 3 || ext || c.sus.length)) return fail(t('„{text}“ widerspricht sich: Ein Powerchord (5) hat weder Terz noch Septime.', { text }));
+  if (c.sus.length && c.third === 3) return fail(t('„{text}“ widerspricht sich: sus ersetzt die Terz, m verlangt eine kleine Terz.', { text }));
 
   if (ext) c.seventh = maj ? 11 : dim ? 9 : 10;
   if (ext >= 9 && !c.nine.length) c.nine.push(0);
@@ -175,9 +176,9 @@ const DEGREE = { 1: 'Grundton', 2: 'Sekunde', 3: 'Terz', 4: 'Quarte', 5: 'Quinte
 /** Rolle einer Tonhöhe im Akkord ("Terz") oder null. */
 export function roleOf(ch, midiNote) {
   if (!ch?.ok || ch.nc) return null;
-  const t = ch.tones.find(x => x.pc === mod(midiNote, 12));
-  if (t) return DEGREE[t.deg];
-  return ch.bass && ch.bassPc === mod(midiNote, 12) ? 'Basston' : null;
+  const tone = ch.tones.find(x => x.pc === mod(midiNote, 12));
+  if (tone) return t(DEGREE[tone.deg]);
+  return ch.bass && ch.bassPc === mod(midiNote, 12) ? t('Basston') : null;
 }
 
 /** Verschiebt einen gespeicherten Akkord um df Quinten. */

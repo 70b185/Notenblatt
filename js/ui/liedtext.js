@@ -4,13 +4,15 @@ import { app, edit, emit, on, setMode, step as undo } from './app.js';
 import { $, h, say } from './dom.js';
 import { spotOf, reveal, status } from './blatt.js';
 import * as S from '../model/score.js';
-import { dropVerse, hyphenateText, MAX_VERSES, parseText, pour, putSyllable, setVerse, singable, toText, verseCount, verseText } from '../model/liedtext.js';
+import { dropVerse, MAX_VERSES, parseText, pour, putSyllable, setVerse, singable, toText, verseCount, verseText } from '../model/liedtext.js';
 import { textWidth } from '../engrave/pen.js';
 import { FAMILY } from '../engrave/svg.js';
 import { styleOf } from '../engrave/stile.js';
 import { LYRIC_SIZE, lyricStep } from '../engrave/layout.js';
 import { CLEFS, instrument } from '../music/instruments.js';
 import { hearEvent } from './klangwerk.js';
+import { hyphenateText } from '../model/silben.js';
+import { isEN, t, tn } from '../sprache.js';
 
 let cur = null; // Silbe in Arbeit: { id, v }
 let field, pen = null, moving = false, fresh = false; // fresh: Silbe gerade geöffnet und ganz markiert
@@ -62,7 +64,7 @@ function place() {
   c.font = look2;
   const m = c.measureText('x'), up = m.fontBoundingBoxAscent ?? size * 0.9, dn = m.fontBoundingBoxDescent ?? size * 0.3;
   Object.assign(field.style, { font: look2, lineHeight: 'normal', width: w + 'px', height: high + 'px', left: x - w / 2 - p.left + pult.scrollLeft + 'px', top: y - ((high - 2 - up - dn) / 2 + up) - p.top + pult.scrollTop + 'px' });
-  field.setAttribute('aria-label', `Silbe, Strophe ${cur.v + 1}`);
+  field.setAttribute('aria-label', t('Silbe, Strophe {n}', { n: cur.v + 1 }));
 }
 const change = fn => { const { id, v } = cur; edit(s => { fn(S.findEvent(s, id), s); }, { merge: `silbe${id}.${v}` }); };
 
@@ -131,7 +133,7 @@ export function textStaff() {
 }
 export function verseButtons() {
   const st = app.score.staves[textStaff()], n = Math.max(1, verseCount(st), app.tool.verse + 1), pick = v => () => { app.tool.verse = v; if (cur) openAt(cur.id, v, { sound: false }); emit('tool'); emit('panel'); };
-  return h('div', { class: 'wahl strophen', role: 'radiogroup', 'aria-label': 'Strophe' }, Array.from({ length: n }, (_, v) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(app.tool.verse === v), title: `Strophe ${v + 1}`, onclick: pick(v) }, String(v + 1))), n < MAX_VERSES ? h('button', { type: 'button', title: 'Weitere Strophe', 'aria-label': 'Weitere Strophe', onclick: pick(n) }, '+') : null);
+  return h('div', { class: 'wahl strophen', role: 'radiogroup', 'aria-label': 'Strophe' }, Array.from({ length: n }, (_, v) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(app.tool.verse === v), title: t('Strophe {n}', { n: v + 1 }), onclick: pick(v) }, String(v + 1))), n < MAX_VERSES ? h('button', { type: 'button', title: 'Weitere Strophe', 'aria-label': 'Weitere Strophe', onclick: pick(n) }, '+') : null);
 }
 export function removeVerse() {
   const v = app.tool.verse, si = textStaff();
@@ -139,11 +141,13 @@ export function removeVerse() {
   if (edit(s => { if (verseCount(s.staves[si]) <= v) return false; dropVerse(s.staves[si], v); return undefined; }) === false) return say('Diese Strophe ist schon leer.');
   app.tool.verse = Math.max(0, Math.min(v, verseCount(app.score.staves[si]) - 1));
   emit('tool'); emit('panel');
-  say(`Strophe ${v + 1} gelöscht. Strg+Z holt sie zurück.`);
+  say(t('Strophe {n} gelöscht. Strg+Z holt sie zurück.', { n: v + 1 }));
 }
 
 // ---------------------------------------------------------------- Seitenleiste „Liedtext“
 
+/** Hilfetext, [fett] in eckigen Klammern */
+const bold = text => t(text).split(/\[([^\]]+)\]/).map((part, i) => (i % 2 ? h('b', {}, part) : part));
 let raw = null; // Text, wie er gerade getippt wird, samt Leerzeichen am Ende
 export function panel(quietly) {
   const si = textStaff(), st = app.score.staves[si], v = app.tool.verse, now = verseText(st, v);
@@ -151,21 +155,21 @@ export function panel(quietly) {
   const info = h('p', { id: 't-info', 'aria-live': 'polite' }), others = app.score.staves.map((s, i) => [i, s]).filter(([, s]) => !CLEFS[s.clef].one);
   const count = () => {
     const x = app.score.staves[si], wait = parseText(x.wait?.[v] || '').filter(y => y.s).length, notes = singable(x), last = notes.findLastIndex(e => e.ly?.[v]), free = notes.length - 1 - last;
-    info.textContent = wait ? `${wait === 1 ? 'Eine Silbe wartet' : wait + ' Silben warten'} noch auf Noten und ${wait === 1 ? 'rückt' : 'rücken'} nach, sobald du welche setzt.` : last < 0 ? (notes.length ? `${notes.length} Noten warten auf Text.` : 'Es gibt noch keine Noten. Du kannst den Text trotzdem schon schreiben, er verteilt sich später von selbst.') : free ? `${free === 1 ? 'Eine Note hat' : free + ' Noten haben'} am Ende noch keine Silbe.` : 'Text und Noten gehen genau auf.';
+    info.textContent = wait ? tn(wait, 'Eine Silbe wartet noch auf eine Note und rückt nach, sobald du eine setzt.', '{n} Silben warten noch auf Noten und rücken nach, sobald du welche setzt.') : last < 0 ? (notes.length ? tn(notes.length, 'Eine Note wartet auf Text.', '{n} Noten warten auf Text.') : t('Es gibt noch keine Noten. Du kannst den Text trotzdem schon schreiben, er verteilt sich später von selbst.')) : free ? tn(free, 'Eine Note hat am Ende noch keine Silbe.', '{n} Noten haben am Ende noch keine Silbe.') : t('Text und Noten gehen genau auf.');
   };
   const box = h('textarea', { id: 't-text', rows: 9, spellcheck: false, autocapitalize: 'off', placeholder: 'Stil--le Nacht, hei-li-ge Nacht!', 'aria-describedby': 't-hilfe', oninput: e => { raw = { si, v, text: e.target.value }; quietly(() => edit(s => { setVerse(s.staves[si], v, e.target.value); }, { merge: `liedtext${si}.${v}` })); count(); } });
   box.value = raw.text;
   count();
   return [
     h('h2', {}, 'Liedtext'),
-    others.length > 1 ? h('div', { class: 'reihe' }, h('label', { for: 't-zeile' }, 'Notenzeile'), h('select', { id: 't-zeile', onchange: e => { app.tool.sung = +e.target.value; emit('tool'); emit('panel'); } }, others.map(([i, s]) => h('option', { value: i, selected: i === si }, `${i + 1}. ${instrument(s.inst).name}`)))) : null,
+    others.length > 1 ? h('div', { class: 'reihe' }, h('label', { for: 't-zeile' }, 'Notenzeile'), h('select', { id: 't-zeile', onchange: e => { app.tool.sung = +e.target.value; emit('tool'); emit('panel'); } }, others.map(([i, s]) => h('option', { value: i, selected: i === si }, `${i + 1}. ${t(instrument(s.inst).name)}`)))) : null,
     h('div', { class: 'reihe' }, h('span', { class: 'name' }, 'Strophe'), verseButtons()),
     box, info,
     h('div', { class: 'knoepfe', style: 'margin-top:4px' },
-      h('button', { type: 'button', class: 'knopf', title: 'Trennt deutsche Wörter in Silben', onclick: () => { const t = hyphenateText(box.value); raw = { si, v, text: t }; edit(s => { setVerse(s.staves[si], v, t); }); say('Silben getrennt. Bitte kurz prüfen, zusammengesetzte Wörter gelingen nicht immer.', 5200); } }, 'Silben trennen'),
+      h('button', { type: 'button', class: 'knopf', title: 'Trennt deutsche und englische Wörter in Silben', onclick: () => { const text = hyphenateText(box.value, isEN()); raw = { si, v, text }; edit(s => { setVerse(s.staves[si], v, text); }); say('Silben getrennt. Bitte kurz prüfen, zusammengesetzte Wörter gelingen nicht immer.', 5200); } }, 'Silben trennen'),
       h('button', { type: 'button', class: 'knopf', disabled: verseCount(st) <= v, onclick: removeVerse }, 'Strophe löschen')),
     h('p', { id: 't-hilfe' }, 'Schreib den Text am Stück. Jede Silbe bekommt eine Note: Leerzeichen trennt Wörter, - trennt Silben.'),
-    h('p', {}, h('b', {}, '- -'), ' und ', h('b', {}, '_'), ' halten eine Silbe eine Note länger: ', h('b', {}, 'Glo--ri-a'), ' im Wort, ', h('b', {}, 'Nacht_'), ' am Ende. ', h('b', {}, '*'), ' lässt eine Note ohne Text.'),
+    h('p', {}, bold('[- -] und [_] halten eine Silbe eine Note länger: [Glo--ri-a] im Wort, [Nacht_] am Ende. [*] lässt eine Note ohne Text.')),
     h('button', { type: 'button', class: 'knopf voll', style: 'width:100%', disabled: !singable(st).length, onclick: () => { setMode('text'); start(); } }, 'Lieber direkt unter die Noten tippen'),
   ];
 }

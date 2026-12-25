@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../js/model/score.js';
-import { dropVerse, flow, hyphenate, hyphenateText, parseText, putSyllable, setVerse, singable, toText, verseCount, verseText } from '../js/model/liedtext.js';
+import { dropVerse, flow, parseText, putSyllable, setVerse, singable, toText, verseCount, verseText } from '../js/model/liedtext.js';
+import { hyphenate, hyphenateText, isEnglish } from '../js/model/silben.js';
 import { pitchOf, write } from '../js/model/beispiele.js';
 import { fromFile, toFile } from '../js/io/datei.js';
 import { fromMusicXML, toMusicXML } from '../js/io/musicxml.js';
@@ -53,6 +54,14 @@ test('Deutsche Silbentrennung', () => {
   for (const w of list) assert.equal(hyphenate(w.replace(/-/g, '')), w);
   assert.equal(hyphenateText('„Alles schläft,\neinsam wacht“'), '„Al-les schläft,\nein-sam wacht“');
   assert.equal(hyphenate('hei-lige'), 'hei-lige', 'schon Getrenntes bleibt');
+});
+test('Englische Silbentrennung', () => {
+  const list = `lov-er lov-ing loved some-times to-night to-mor-row ev-ery-thing for-ev-er riv-er won-der-ful bro-ken heart dream-ing star-light rain-bow win-dow fol-low ba-by sto-ry hap-py hap-pi-er
+    lit-tle ta-ble gen-tle peo-ple an-gel moth-er an-oth-er to-geth-er chil-dren sev-en a-way a-gain be-tween be-cause be-lieve be-yond re-mem-ber na-tion ques-tion spe-cial mu-sic si-lent vi-o-lin beau-ti-ful
+    lone-ly care-ful move-ment sing-ing run-ning call-ing go-ing twin-kling want-ed kissed ros-es called eyes fire high-er flow-er moun-tain lan-guage mil-lion could-n't don't butter-fly`.replace('butter-fly', 'but-ter-fly').split(/\s+/);
+  for (const w of list) assert.equal(hyphenate(w.replace(/-/g, ''), true), w);
+  assert.equal(hyphenateText('Silent night, holy night, all is calm'), 'Si-lent night, ho-ly night, all is calm');
+  assert.ok(isEnglish('Amazing grace, how sweet the sound')); assert.ok(!isEnglish('Alle meine Entchen schwimmen auf dem See')); assert.ok(isEnglish('la la la', true)); assert.ok(!isEnglish('la la la'));
 });
 test('Datei und MusicXML behalten Strophen, Haltezeichen und wartenden Text', () => {
   const s = S.newScore({ title: 'Lied', bars: 3 }); write(s, 0, '4 C5 D5 E5 F5 | 8 G5 A5 B5 C6 4 r D5 | 1 C5'); const st = s.staves[0];

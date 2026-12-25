@@ -26,7 +26,7 @@ export const app = {
   last: null, // zuletzt gesetzte Note
   panel: 'stueck', open: true,
   found: [], // Befunde der Prüfung
-  prefs: { zoom: 0, begleitung: 'schlagen', klang: 'guitar', klick: false, vorzaehler: false, schleife: false, klopfen: false, was: 'alles', vorspielen: true, raster: 8, laut: { melodie: 1, akkorde: 0.8 } },
+  prefs: { zoom: 0, begleitung: 'schlagen', klang: 'guitar', klick: false, vorzaehler: false, schleife: false, klopfen: false, was: 'alles', vorspielen: true, raster: 8, sprache: null, laut: { melodie: 1, akkorde: 0.8 } }, // sprache null: wie der Browser
 };
 
 const hooks = {};
@@ -107,6 +107,7 @@ export function loadPrefs() {
     pick('klang', v => ['guitar', 'piano'].includes(v));
     pick('was', v => ['alles', 'melodie', 'akkorde'].includes(v));
     pick('raster', v => [4, 8, 16, 32].includes(v));
+    pick('sprache', v => ['de', 'en'].includes(v));
     for (const k of ['klick', 'vorzaehler', 'schleife', 'klopfen', 'vorspielen']) pick(k, v => typeof v === 'boolean');
     for (const k of ['melodie', 'akkorde']) if (typeof p.laut?.[k] === 'number') d.laut[k] = Math.min(1.5, Math.max(0, p.laut[k]));
     if (typeof p.tool?.insert === 'boolean') app.tool.insert = p.tool.insert;

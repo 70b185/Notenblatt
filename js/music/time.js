@@ -3,6 +3,8 @@
 // Alle Zeiten sind ganze Zahlen ("Ticks"). Eine Viertel hat 3360 Ticks; damit gehen
 // Punktierungen, 64tel, Triolen, Quintolen und Septolen ohne Rundung auf.
 
+import { decimal, isEN, lang, t } from '../sprache.js';
+
 export const Q = 3360;
 export const WHOLE = 4 * Q;
 export const VALUES = [1, 2, 4, 8, 16, 32, 64];
@@ -18,8 +20,11 @@ export function asValue(ticks, maxDots = 2) {
   return ticks === FINEST ? { base: 128, dots: 0 } : null;
 }
 
-const VALUE_NAMES = { 1: 'Ganze', 2: 'Halbe', 4: 'Viertel', 8: 'Achtel', 16: 'Sechzehntel', 32: 'Zweiunddreißigstel', 64: 'Vierundsechzigstel', 128: '128stel' };
-export const valueName = ({ base, dots }) => (dots === 2 ? 'doppelt punktierte ' : dots ? 'punktierte ' : '') + VALUE_NAMES[base];
+const VALUE_NAMES = {
+  de: { 1: 'Ganze', 2: 'Halbe', 4: 'Viertel', 8: 'Achtel', 16: 'Sechzehntel', 32: 'Zweiunddreißigstel', 64: 'Vierundsechzigstel', 128: '128stel' },
+  en: { 1: 'whole', 2: 'half', 4: 'quarter', 8: 'eighth', 16: 'sixteenth', 32: 'thirty-second', 64: 'sixty-fourth', 128: '128th' },
+};
+export const valueName = ({ base, dots }) => (isEN() ? (dots === 2 ? 'double-dotted ' : dots ? 'dotted ' : '') + VALUE_NAMES.en[base] + ' note' : (dots === 2 ? 'doppelt punktierte ' : dots ? 'punktierte ' : '') + VALUE_NAMES.de[base]);
 
 // ---------------------------------------------------------------- Taktgliederung
 
@@ -131,31 +136,31 @@ function hidesBeat(meter, a, b) {
   return a % g !== 0 || b % g !== 0;
 }
 
-/** Name der Zeitposition im Takt: "2", "2+", "3e" … für Anzeigen. */
-export function beatLabel(meter, t) {
+/** Name der Zeitposition im Takt: "2", "2+", "3e", "3+e" …, englisch "2", "2&", "3e", "3a" */
+export function beatLabel(meter, at) {
   let i = 0;
-  while (i + 1 < meter.beats.length && meter.beats[i + 1] <= t) i++;
-  const rest = t - meter.beats[i];
+  while (i + 1 < meter.beats.length && meter.beats[i + 1] <= at) i++;
+  const rest = at - meter.beats[i];
   if (!rest) return String(i + 1);
   const span = (meter.beats[i + 1] ?? meter.len) - meter.beats[i];
-  if (rest * 2 === span) return i + 1 + '+';
+  if (rest * 2 === span) return i + 1 + (isEN() ? '&' : '+');
   if (meter.compound || span === 3 * meter.unit) {
-    if (rest === meter.unit) return i + 1 + ' (2. Achtel)'.replace('Achtel', eighthName(meter.unit));
-    if (rest === 2 * meter.unit) return i + 1 + ' (3. Achtel)'.replace('Achtel', eighthName(meter.unit));
+    if (rest === meter.unit) return t('{n} (2. {teil})', { n: i + 1, teil: partName(meter.unit) });
+    if (rest === 2 * meter.unit) return t('{n} (3. {teil})', { n: i + 1, teil: partName(meter.unit) });
   }
   if (rest * 4 === span) return i + 1 + 'e';
-  if (rest * 4 === 3 * span) return i + 1 + '+e';
-  return i + 1 + ' und ' + Math.round((rest / span) * 100) / 100;
+  if (rest * 4 === 3 * span) return i + 1 + (isEN() ? 'a' : '+e');
+  return t('{n} und {rest}', { n: i + 1, rest: decimal(Math.round((rest / span) * 100) / 100) });
 }
-const eighthName = u => VALUE_NAMES[WHOLE / u] || 'Teil';
+const partName = u => VALUE_NAMES[lang()][WHOLE / u] || t('Teil');
 
-/** Zählzeiten eines Taktes: 1 e + e, in Triolen 1 ta te. quiet: Schlag ohne neue Note. */
+/** Zählzeiten eines Taktes: 1 e + e, in Triolen 1 ta te; englisch 1 e & a und 1 & a. quiet: Schlag ohne neue Note. */
 export function countLabels(m, items) {
-  const mt = meterOf(m.time), u = mt.compound ? mt.unit : mt.felt, off = m.t - m.origin, out = new Map();
+  const mt = meterOf(m.time), u = mt.compound ? mt.unit : mt.felt, off = m.t - m.origin, out = new Map(), [and, late, third1, third2] = isEN() ? ['&', 'a', '&', 'a'] : ['+', 'e', 'ta', 'te'];
   for (const it of items) {
     if (it.kind !== 'note' || !it.first || it.heads.some(h => h.tieIn)) continue;
     const t = it.t - m.origin, k = Math.floor(t / u), f = (t - k * u) / u, eq = x => Math.abs(f - x) < 1e-6;
-    const label = eq(0) ? String(k + 1) : eq(0.5) ? '+' : eq(0.25) || eq(0.75) ? 'e' : eq(1 / 3) ? 'ta' : eq(2 / 3) ? 'te' : '';
+    const label = eq(0) ? String(k + 1) : eq(0.5) ? and : eq(0.25) ? 'e' : eq(0.75) ? late : eq(1 / 3) ? third1 : eq(2 / 3) ? third2 : '';
     if (label) out.set(it.t, { t: it.t, label, quiet: false });
   }
   for (let t = 0; t < mt.len; t += u) if (t >= off && t < off + m.len && !out.has(t + m.origin)) out.set(t + m.origin, { t: t + m.origin, label: String(Math.round(t / u) + 1), quiet: true });

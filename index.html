@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" class="wartet">
 <head>
 <meta charset="utf-8">
 <title>Notenblatt</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Noten per Klick setzen, Akkordfolgen festlegen, anhören, prüfen lassen und auf A4 drucken.">
+<meta name="description" content="Noteneditor im Browser, auf Deutsch und Englisch. Sheet music editor: click notes, plan chords, add lyrics, listen, print on A4.">
 <meta name="theme-color" content="#ffd21f">
 <link rel="icon" href="assets/icon.svg">
 <link rel="stylesheet" href="css/app.css">
@@ -26,6 +26,7 @@
     <button id="redo" type="button" class="nackt icon" aria-label="Wiederholen" title="Wiederholen (Strg+Umschalt+Z)"></button>
     <button id="drucken" type="button" class="nackt breit">Drucken</button>
     <button id="datei" type="button" class="nackt" aria-haspopup="menu">Datei</button>
+    <div class="wahl sprache" role="radiogroup" aria-label="Sprache, language"><button type="button" role="radio" data-sprache="de" lang="de" aria-label="Deutsch" title="Deutsch">DE</button><button type="button" role="radio" data-sprache="en" lang="en" aria-label="English" title="English">EN</button></div>
   </div>
 </header>
 

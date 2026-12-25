@@ -3,6 +3,7 @@
 import { ablauf } from '../audio/ablauf.js';
 import { Q, valueTicks } from '../music/time.js';
 import { instrument } from '../music/instruments.js';
+import { t } from '../sprache.js';
 
 const PPQ = 480, scale = t => Math.round((t * PPQ) / Q);
 const vlq = n => { const b = [n & 127]; while ((n >>= 7)) b.unshift((n & 127) | 128); return b; };
@@ -35,7 +36,7 @@ export function toMidi(score, { akkorde = true, begleitung = 'schlagen', klang =
   const parts = [...score.staves.map((s, i) => i), ...(a.notes.some(n => n.part === 'akkorde') ? ['akkorde'] : [])];
   parts.forEach((part, i) => {
     const list = a.notes.filter(n => n.part === part), ch = i < 9 ? i : i + 1;
-    const name = ascii(part === 'akkorde' ? 'Akkorde' : instrument(score.staves[part].inst).name), gm = part === 'akkorde' ? (klang === 'guitar' ? 24 : 0) : instrument(score.staves[part].inst).gm;
+    const name = ascii(t(part === 'akkorde' ? 'Akkorde' : instrument(score.staves[part].inst).name)), gm = part === 'akkorde' ? (klang === 'guitar' ? 24 : 0) : instrument(score.staves[part].inst).gm;
     const ev = [{ t: 0, o: 0, b: [0xff, 3, name.length, ...name] }, { t: 0, o: 1, b: [0xc0 | ch, gm] }];
     for (const n of list) {
       const on = scale(n.tick), off = Math.max(on + 1, scale(n.tick + n.len));

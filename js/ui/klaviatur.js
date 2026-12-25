@@ -7,24 +7,35 @@
 // Werkzeuge (Notenwert, Artikulation, Dynamik …) wie sonst auch.
 
 import { app, edit, emit, on, openPanel, relayout, savePrefs, select, setMode } from './app.js';
-import { $, clamp, closePopover, h, narrow, svgIcon } from './dom.js';
+import { $, clamp, closePopover, h, narrow, svgIcon, words } from './dom.js';
 import * as S from '../model/score.js';
 import { groupFor, measuresTo, nextStop, resize } from '../model/raster.js';
-import { barName } from '../model/check.js';
+import { spotName } from '../model/check.js';
 import { flow } from '../model/liedtext.js';
-import { asValue, beatLabel, meterOf, valueName } from '../music/time.js';
-import { dia, midi, pitchNameDE } from '../music/pitch.js';
+import { asValue, valueName } from '../music/time.js';
+import { dia, midi, pitchName } from '../music/pitch.js';
 import { chordName, parseChord, roleOf } from '../music/chords.js';
 import { CLEFS, instrument, RHYTHM_PITCH } from '../music/instruments.js';
 import { hearEvent, hearMidi, klang, pressKey, spieler } from './klangwerk.js';
 import { idle, reveal, status, typeRest } from './blatt.js';
 import * as geraet from './midigeraet.js';
+import { cap, lang, t as tr } from '../sprache.js';
 
-// Aufschrift auf deutscher Tastatur, Lage der Taste (e.code), Halbtöne über dem tiefsten C
-const KEYS = [['A', 'KeyA', 0], ['W', 'KeyW', 1], ['S', 'KeyS', 2], ['E', 'KeyE', 3], ['D', 'KeyD', 4], ['F', 'KeyF', 5], ['T', 'KeyT', 6], ['G', 'KeyG', 7], ['Z', 'KeyY', 8], ['H', 'KeyH', 9], ['U', 'KeyU', 10], ['J', 'KeyJ', 11], ['K', 'KeyK', 12], ['O', 'KeyO', 13], ['L', 'KeyL', 14], ['P', 'KeyP', 15], ['Ö', 'Semicolon', 16], ['Ä', 'Quote', 17]];
+// Welche Taste (e.code, also ihre Lage) wie viele Halbtöne über dem tiefsten C klingt
+const KEYS = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon', 'Quote'];
+const [LOWER, HIGHER] = ['KeyZ', 'KeyX']; // Oktave
+// Was auf den Tasten steht: hat der Browser es verraten, gilt das, sonst die übliche Tastatur der Sprache
+const PRINT = { de: { KeyY: 'Z', KeyZ: 'Y', Semicolon: 'Ö', Quote: 'Ä' }, en: { Semicolon: ';', Quote: "'" } }, seen = {};
+const caption = code => seen[code] || PRINT[lang()][code] || code.slice(3);
+function learn(code, char) { // eine andere Belegung, zum Beispiel eine deutsche Tastatur bei englischer Oberfläche
+  if (!/^\S$/u.test(char || '') || (!KEYS.includes(code) && code !== LOWER && code !== HIGHER) || caption(code) === char.toUpperCase()) return false;
+  seen[code] = char.toUpperCase();
+  if (seen.KeyY === 'Z' || seen.KeyZ === 'Y') Object.assign(seen, { ...PRINT.de, ...seen }); // Z und Y vertauscht: dann stehen dort auch Ö und Ä
+  return true;
+}
 const BLACK = { 1: 1, 3: 2, 6: 4, 8: 5, 10: 6, 13: 8, 15: 9 }; // so viele weiße Tasten liegen links davon
-const keyOf = e => KEYS.find(k => (e.code ? k[1] === e.code : k[0] === e.key.toUpperCase()));
-const octaveOf = e => (e.code ? { KeyZ: -1, KeyX: 1 }[e.code] : { y: -1, x: 1 }[e.key.toLowerCase()]) || 0;
+const codeOf = e => e.code || [...KEYS, LOWER, HIGHER].find(c => caption(c) === e.key.toUpperCase()); // manche Bildschirmtastaturen melden keine Lage
+const octaveOf = e => ({ [LOWER]: -1, [HIGHER]: 1 })[codeOf(e)] || 0;
 const ICON = { left: 'M19 12H6M11.5 6l-6 6 6 6', right: 'M5 12h13M12.5 6l6 6-6 6', up: 'M12 19V6M6 11.500l6-6 6 6', down: 'M12 5v13M6 12.500l6 6 6-6' };
 
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -40,7 +51,7 @@ const knocks = () => rhythm() || (app.prefs.klopfen && app.score.page.view === '
 const grid = () => ({ raster: app.prefs.raster, trip: app.tool.trip, base: app.tool.base });
 const measure = t => S.measureAt(measuresTo(app.score, t), t);
 const noteHere = () => staff().events.find(e => e.p.length && e.t === app.cursor.t);
-const names = ps => ps.map(pitchNameDE).join(' ');
+const names = ps => ps.map(pitchName).join(' ');
 
 // ---------------------------------------------------------------- An und aus
 
@@ -249,8 +260,9 @@ export function alterTone(a) {
 
 /** Bekommt jeden Tastendruck, solange die Klaviatur an ist. true = verbraucht */
 export function keydown(e) {
-  const k = e.key.toLowerCase(), key = keyOf(e), oct = octaveOf(e), done = fn => { e.preventDefault(); if (fn) fn(); return true; };
-  if (key) return done(() => { if (!e.repeat) press(key[1], 12 * (kb.oct + 1) + key[2], e.shiftKey); });
+  const k = e.key.toLowerCase(), code = codeOf(e), semi = KEYS.indexOf(code), oct = octaveOf(e), done = fn => { e.preventDefault(); if (fn) fn(); return true; };
+  if (!e.shiftKey && learn(e.code, e.key)) { label(); hint(); }
+  if (semi >= 0) return done(() => { if (!e.repeat) press(code, 12 * (kb.oct + 1) + semi, e.shiftKey); });
   if (oct) return done(() => { if (!e.repeat) octave(oct); });
   if (k === 'm') return done(() => toggle(false));
   if (/^[a-zäöüß]$/.test(k)) return done(); // die übrigen Buchstaben setzen hier keine Noten
@@ -268,8 +280,7 @@ export function keydown(e) {
 }
 export function keyup(e) {
   if (e.key === 'Meta' || e.key === 'Control') return releaseAll(); // danach kommen manche Loslass-Meldungen nicht an
-  const key = keyOf(e);
-  if (key) release(key[1]);
+  release(codeOf(e));
 }
 
 /** Pfeil von einem Knopf oder Gerät: links und rechts bzw. auf und ab, wie auf der Tastatur. */
@@ -294,12 +305,12 @@ const device = {
 // ---------------------------------------------------------------- Streifen unter dem Blatt
 
 function build() {
-  const cap = (label, title, fn, icon) => h('button', { type: 'button', class: 'kappe', title, 'aria-label': title, onclick: fn, html: icon ? svgIcon(ICON[icon]) : null }, label);
-  const keyEls = KEYS.map(([label, code, semi]) => {
-    const black = BLACK[semi], b = h('button', { type: 'button', tabindex: -1, class: black ? 'schwarz' : 'weiss', style: black ? `left:${(black / 11) * 100}%` : null }, h('i', {}), h('b', {}, label));
+  const lever = (title, fn, icon) => h('button', { type: 'button', class: 'kappe', title, 'aria-label': title, onclick: fn, html: icon ? svgIcon(ICON[icon]) : null });
+  const keyEls = KEYS.map((code, semi) => {
+    const black = BLACK[semi], b = h('button', { type: 'button', tabindex: -1, class: black ? 'schwarz' : 'weiss', style: black ? `left:${(black / 11) * 100}%` : null }, h('i', {}), h('b', {}));
     b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* künstliches Ereignis */ } press('Finger' + e.pointerId, 12 * (kb.oct + 1) + semi, e.shiftKey); });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, e => release('Finger' + e.pointerId));
-    return { el: b, semi };
+    return { el: b, semi, code };
   });
   parts = {
     keys: keyEls,
@@ -307,19 +318,28 @@ function build() {
     okt: h('output', { class: 'okt' }),
     raster: h('div', { class: 'wahl', role: 'radiogroup', 'aria-label': 'Raster' }, [4, 8, 16, 32].map(v => h('button', { type: 'button', role: 'radio', 'data-raster': v, onclick: () => { app.prefs.raster = v; savePrefs(); refresh(); } }, '1/' + v))),
     side: h('span', { class: 'name' }), high: h('span', { class: 'name' }),
-    left: cap('', 'zurück', () => arrow(-1), 'left'), right: cap('', 'vor', () => arrow(1), 'right'),
-    down: cap('', 'tiefer', () => arrow(-1, false), 'down'), up: cap('', 'höher', () => arrow(1, false), 'up'),
+    left: lever(null, () => arrow(-1), 'left'), right: lever(null, () => arrow(1), 'right'),
+    down: lever(null, () => arrow(-1, false), 'down'), up: lever(null, () => arrow(1, false), 'up'),
+    lower: lever(null, () => octave(-1)), higher: lever(null, () => octave(1)),
     enter: h('button', { type: 'button', class: 'knopf voll enter', onclick: go }, h('b', {}), h('small', {})),
     midi: h('button', { type: 'button', class: 'geraet', onclick: () => { geraet.connect(); } }),
   };
   const pair = (l, name, r) => h('div', { class: 'paar' }, l, name, r);
   $('klavier').replaceChildren(parts.tasten, h('div', { class: 'hebel' },
-    pair(cap('Y', 'Oktave tiefer (Y)', () => octave(-1)), h('span', { class: 'name' }, 'Oktave ', parts.okt), cap('X', 'Oktave höher (X)', () => octave(1))),
+    pair(parts.lower, h('span', { class: 'name' }, h('span', {}, 'Oktave'), ' ', parts.okt), parts.higher),
     pair(parts.left, parts.side, parts.right),
     h('div', { class: 'rasterwahl', title: 'So weit gehen die Pfeile links und rechts bei Position und Länge' }, h('span', { class: 'name' }, 'Raster'), parts.raster),
     pair(parts.down, parts.high, parts.up),
     parts.enter, parts.midi));
+  label();
 }
+/** Schreibt auf die Tasten, was auf der Computertastatur steht. */
+function label() {
+  for (const { el, code } of parts.keys) el.lastChild.textContent = caption(code);
+  name(parts.lower, tr('Oktave tiefer ({taste})', { taste: caption(LOWER) })); parts.lower.textContent = caption(LOWER);
+  name(parts.higher, tr('Oktave höher ({taste})', { taste: caption(HIGHER) })); parts.higher.textContent = caption(HIGHER);
+}
+const name = (b, text) => { b.title = words(text); b.setAttribute('aria-label', words(text)); };
 
 function draw() {
   if (!kb.on || !parts.keys) return;
@@ -332,50 +352,52 @@ function draw() {
     el.classList.toggle('ton', !beat && shown.has(m));
     el.classList.toggle('passt', hints && ch.pcs.has(m % 12));
     el.disabled = m > 115;
-    el.firstChild.textContent = beat || el.classList.contains('schwarz') ? '' : pitchNameDE(p);
-    el.setAttribute('aria-label', `${beat ? 'Schlag' : pitchNameDE(p)}, Taste ${el.lastChild.textContent}`);
+    el.firstChild.textContent = beat || el.classList.contains('schwarz') ? '' : pitchName(p);
+    el.setAttribute('aria-label', tr('{ton}, Taste {taste}', { ton: beat ? tr('Schlag') : pitchName(p), taste: el.lastChild.textContent }));
   }
-  parts.okt.textContent = pitchNameDE({ s: 0, a: 0, o: kb.oct });
-  const { state, name } = geraet.midi, on = state === 'geraet';
-  parts.midi.textContent = on ? `${name}: Pedal ist Enter, Pitch-Rad ist Pfeil links/rechts` : state === 'an' ? 'MIDI-Keyboard anstecken, es wird erkannt' : 'MIDI-Keyboard verbinden';
+  parts.okt.textContent = pitchName({ s: 0, a: 0, o: kb.oct });
+  const { state } = geraet.midi, on = state === 'geraet';
+  parts.midi.textContent = on ? tr('{name}: Pedal ist Enter, Pitch-Rad ist Pfeil links/rechts', geraet.midi) : words(state === 'an' ? 'MIDI-Keyboard anstecken, es wird erkannt' : 'MIDI-Keyboard verbinden');
   parts.midi.classList.toggle('da', on); parts.midi.disabled = state !== 'aus';
-  parts.enter.lastChild.textContent = on ? 'Enter, Pedal' : 'Enter';
+  parts.enter.lastChild.textContent = words(on ? 'Enter, Pedal' : 'Enter');
   for (const b of parts.raster.children) b.setAttribute('aria-checked', String(+b.dataset.raster === app.prefs.raster));
   parts.raster.classList.toggle('matt', app.tool.trip && !f);
   const staves = !f && !kb.ps && app.score.staves.length > 1;
-  parts.side.textContent = f ? 'Länge' : 'Position';
-  parts.high.textContent = staves ? 'Zeile' : 'Halbton';
-  const label = (b, t) => { b.title = t; b.setAttribute('aria-label', t); };
-  label(parts.left, f ? 'kürzer (Pfeil links)' : 'Position zurück (Pfeil links)'); label(parts.right, f ? 'länger (Pfeil rechts)' : 'Position vor (Pfeil rechts)');
-  label(parts.down, staves ? 'Zeile darunter (Pfeil ab)' : 'Halbton tiefer (Pfeil ab)'); label(parts.up, staves ? 'Zeile darüber (Pfeil auf)' : 'Halbton höher (Pfeil auf)');
+  parts.side.textContent = words(f ? 'Länge' : 'Position');
+  parts.high.textContent = words(staves ? 'Zeile' : 'Halbton');
+  name(parts.left, f ? 'kürzer (Pfeil links)' : 'Position zurück (Pfeil links)'); name(parts.right, f ? 'länger (Pfeil rechts)' : 'Position vor (Pfeil rechts)');
+  name(parts.down, staves ? 'Zeile darunter (Pfeil ab)' : 'Halbton tiefer (Pfeil ab)'); name(parts.up, staves ? 'Zeile darüber (Pfeil auf)' : 'Halbton höher (Pfeil auf)');
   parts.down.disabled = parts.up.disabled = !staves && (beat || (!f && !kb.ps));
   parts.left.disabled = parts.right.disabled = !!f && app.sel.ids.length > 1;
-  parts.enter.firstChild.textContent = f ? 'Weiter' : kb.ps || !noteHere() ? 'Setzen' : 'Anpassen';
+  parts.enter.firstChild.textContent = words(f ? 'Weiter' : kb.ps || !noteHere() ? 'Setzen' : 'Anpassen');
   parts.enter.disabled = spieler.on || (!f && !kb.ps && !noteHere());
 }
 
 /** Erklärt in der Fußzeile, was die Tasten gerade tun. */
 function text() {
   if (spieler.on) return ['Mitspielen:', 'Solange das Stück läuft, klingen die Tasten nur und setzen nichts.'];
-  const at = t => { const m = measure(t); return `${barName(m)}, Zählzeit ${beatLabel(meterOf(m.time), t - m.origin)}`; };
+  const at = t => cap(spotName(measure(t), t));
   if (app.sel) {
-    if (app.sel.ids.length > 1) return [`${app.sel.ids.length} Noten markiert.`, 'Pfeil auf und ab verschieben sie, Enter geht weiter.'];
+    if (app.sel.ids.length > 1) return [tr('{n} Noten markiert.', { n: app.sel.ids.length }), 'Pfeil auf und ab verschieben sie, Enter geht weiter.'];
     const { staff: st, ev } = S.findEvent(app.score, app.sel.ids[0]), g = S.tupletAt(st, ev.t), v = asValue(g ? (ev.d * g.n) / g.m : ev.d), k = app.sel.k;
-    return [rhythm(st) ? 'Schlag' : names(k === null ? ev.p : [ev.p[k]]), `${v ? valueName(v) : 'übergebundene Länge'}. Pfeil links/rechts ändert die Länge${rhythm(st) ? '' : ', auf/ab den Ton'}. Enter geht weiter.`];
+    return [rhythm(st) ? 'Schlag' : names(k === null ? ev.p : [ev.p[k]]), `${v ? valueName(v) : tr('übergebundene Länge')}. ${tr(rhythm(st) ? 'Pfeil links/rechts ändert die Länge. Enter geht weiter.' : 'Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.')}`];
   }
   if (kb.ps) {
     const ch = parseChord(S.chordAt(app.score, app.cursor.t)?.c || ''), role = kb.ps.length === 1 && !rhythm() && ch.ok && !ch.nc && roleOf(ch, midi(kb.ps[0]));
-    return [rhythm() ? 'Schlag' : names(kb.ps), `${valueName(app.tool)}. ${at(app.cursor.t)}${role ? `, ${role} von ${chordName(ch, app.score.page.naming)}` : ''}. Pfeil links/rechts verschiebt, Enter setzt.`];
+    return [rhythm() ? 'Schlag' : names(kb.ps), `${valueName(app.tool)}. ${at(app.cursor.t)}${role ? ', ' + tr('{rolle} von {chord}', { rolle: role, chord: chordName(ch, app.score.page.naming) }) : ''}. ${tr('Pfeil links/rechts verschiebt, Enter setzt.')}`];
   }
   const e = noteHere();
-  if (e) return [`${at(e.t)}:`, `Hier steht schon ${rhythm() ? 'ein Schlag' : names(e.p)}. Enter öffnet zum Anpassen, ein neuer Ton ersetzt.`];
-  return [`${at(app.cursor.t)}.`, touch ? 'Taste antippen, mehrere zugleich ergeben einen Akkord.' : 'Ton spielen: A bis Ä, schwarze Tasten W E T Z U O P. Pfeil links/rechts wechselt die Position.'];
+  if (e) return [`${at(e.t)}:`, tr('Hier steht schon {ton}. Enter öffnet zum Anpassen, ein neuer Ton ersetzt.', { ton: rhythm() ? tr('ein Schlag') : names(e.p) })];
+  const row = black => KEYS.filter((_, semi) => !BLACK[semi] !== black).map(caption);
+  return [`${at(app.cursor.t)}.`, touch ? 'Taste antippen, mehrere zugleich ergeben einen Akkord.' : tr('Ton spielen: {von} bis {bis}, schwarze Tasten {schwarze}. Pfeil links/rechts wechselt die Position.', { von: row(false)[0], bis: row(false).at(-1), schwarze: row(true).join(' ') })];
 }
 function hint() { if (kb.on) status(text()); }
 
 export function init() {
   build();
   Object.assign(kb, { text, jump });
+  on('sprache', () => { releaseAll(); build(); draw(); });
+  navigator.keyboard?.getLayoutMap?.().then(map => { if ([...KEYS, LOWER, HIGHER].map(c => learn(c, map.get(c))).some(Boolean)) label(); }).catch(() => {}); // nur Chrome und Edge
   $('klaviatur').addEventListener('click', () => toggle());
   $('klavier').addEventListener('mousedown', e => e.preventDefault()); // Tastaturfokus bleibt auf dem Blatt
   on('score', refresh);

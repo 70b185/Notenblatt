@@ -2,7 +2,7 @@
 
 import { glyphDefs } from './engrave/svg.js';
 import { STYLES } from './engrave/stile.js';
-import { app, edit, emit, load, loadPrefs, on, openPanel, restore, runCheck, saveNow, savePrefs, select, step } from './ui/app.js';
+import { app, edit, emit, load, loadPrefs, on, openPanel, relayout, restore, runCheck, saveNow, savePrefs, select, step } from './ui/app.js';
 import { $, clamp, closePopover, h, narrow } from './ui/dom.js';
 import * as blatt from './ui/blatt.js';
 import * as werkzeug from './ui/werkzeug.js';
@@ -12,13 +12,36 @@ import * as ablage from './ui/ablage.js';
 import * as klangwerk from './ui/klangwerk.js';
 import * as klaviatur from './ui/klaviatur.js';
 import * as liedtext from './ui/liedtext.js';
+import * as sprachwahl from './ui/sprachwahl.js';
+import { isEN } from './sprache.js';
 import { applyToSelection, tie } from './ui/zeichen.js';
 import { EXAMPLES } from './model/beispiele.js';
 import { fromFile, toFile } from './io/datei.js';
 
 document.querySelector('#zeichen-vorrat defs').innerHTML = Object.keys(STYLES).map(s => glyphDefs(s)).join('');
 loadPrefs();
+sprachwahl.init(); // zuerst: Die übrigen Teile beschriften sich gleich in der richtigen Sprache
 blatt.init(); werkzeug.init(); tafel.init(); kopf.init(); ablage.init(); klangwerk.init(); klaviatur.init(); liedtext.init();
+
+document.documentElement.classList.remove('wartet');
+
+// ---- Begrüßung beim ersten Besuch
+const hint = $('hinweis'), hideHint = () => { hint.hidden = true; };
+function welcome() {
+  hint.replaceChildren(h('span', {}, 'Zum Ausprobieren liegt „Greensleeves“ auf dem Pult.'),
+    h('button', { type: 'button', class: 'link', onclick: () => { hideHint(); ablage.blank(); } }, 'Leeres Blatt beginnen'),
+    h('button', { type: 'button', class: 'link', onclick: () => { hideHint(); ablage.example('blues'); openPanel('folge'); } }, 'Mit einer Akkordfolge beginnen'),
+    h('button', { type: 'button', class: 'link', onclick: hideHint }, 'Ausblenden'));
+  hint.hidden = false;
+}
+on('load', hideHint);
+
+on('sprache', () => { // die übrigen Teile haben sich schon neu beschriftet
+  closePopover(); $('meldung').hidden = true;
+  if (!hint.hidden) welcome();
+  relayout(); runCheck();
+  emit('tool'); emit('panel'); blatt.idle();
+});
 
 on('score', () => $('ansicht').setAttribute('aria-pressed', String(app.score.page.view === 'rhythmus')));
 
@@ -38,16 +61,6 @@ const hot = globalThis.claude?.hot;
 hot?.snapshot?.(() => (app.score ? { stueck: toFile(app.score) } : {}));
 if (hot?.ready) hot.ready(start); else start(hot?.data);
 
-function welcome() {
-  const box = $('hinweis'), close = () => { box.hidden = true; };
-  box.replaceChildren(h('span', {}, 'Zum Ausprobieren liegt „Greensleeves“ auf dem Pult.'),
-    h('button', { type: 'button', class: 'link', onclick: () => { close(); ablage.blank(); } }, 'Leeres Blatt beginnen'),
-    h('button', { type: 'button', class: 'link', onclick: () => { close(); ablage.example('blues'); openPanel('folge'); } }, 'Mit einer Akkordfolge beginnen'),
-    h('button', { type: 'button', class: 'link', onclick: close }, 'Ausblenden'));
-  box.hidden = false;
-  on('load', close);
-}
-
 // ---- Ansicht
 const zoom = f => { app.prefs.zoom = clamp((blatt.sheetWidth() / (210 * 96 / 25.4)) * f, 0.4, 3.5); savePrefs(); emit('panel'); };
 on('zoom', zoom);
@@ -60,7 +73,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveN
 for (const s of ['.werkzeug', '.modi', '.kopf', '.fuss']) document.querySelector(s).addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
 
 // ---- Tastatur
-const STEP = { c: 0, d: 1, e: 2, f: 3, g: 4, a: 5, h: 6, b: 6 };
+const STEP = { c: 0, d: 1, e: 2, f: 3, g: 4, a: 5, h: 6, b: 6 }; // deutsch: H ist der Stammton, B der Halbton darunter; englisch: B, kein H
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.isComposing || !app.score) return;
   const el = e.target, field = el.closest?.('input:not([type=checkbox]):not([type=range]):not([type=radio]), textarea, select'), inBox = el.closest?.('.popover, dialog'), k = e.key.toLowerCase();
@@ -91,7 +104,7 @@ document.addEventListener('keydown', e => {
   if (k === 'arrowup' || k === 'arrowdown') return done(() => blatt.nudge(k === 'arrowup' ? 1 : -1, e.shiftKey ? 'halbton' : 'stufe'));
   if (k === 'arrowleft' || k === 'arrowright') return done(() => blatt.walk(k === 'arrowright' ? 1 : -1, e.shiftKey));
   if (k === 'enter' && !el.closest('button, a, summary')) return done(blatt.typeBeat);
-  if (k in STEP) return done(() => blatt.typeNote(STEP[k], { stack: e.shiftKey, alter: k === 'b' ? -1 : k === 'h' ? 0 : null }));
+  if (k in STEP && !(isEN() && k === 'h')) return done(() => blatt.typeNote(STEP[k], { stack: e.shiftKey, alter: isEN() ? null : k === 'b' ? -1 : k === 'h' ? 0 : null }));
   if (/^[1-6]$/.test(k)) return done(() => werkzeug.setValue([1, 2, 4, 8, 16, 32][k - 1], app.sel ? 0 : app.tool.dots));
   if (k === '0') return done(blatt.typeRest);
   if (k === '.' || k === ',') return done(werkzeug.toggleDot);

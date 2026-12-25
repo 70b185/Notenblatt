@@ -3,15 +3,16 @@
 import { app, edit, emit } from './app.js';
 import * as S from '../model/score.js';
 import { say } from './dom.js';
+import { t } from '../sprache.js';
 
 export const SIGNS = [
   ['staccato', 'Staccato', 'articStaccatoAbove'], ['tenuto', 'Tenuto', 'articTenutoAbove'], ['akzent', 'Akzent', 'articAccentAbove'], ['marcato', 'Marcato', 'articMarcatoAbove'], ['fermate', 'Fermate', 'fermataAbove'],
 ];
 export const DYNS = [['pp', 'dynamicPP'], ['p', 'dynamicPiano'], ['mp', 'dynamicMP'], ['mf', 'dynamicMF'], ['f', 'dynamicForte'], ['ff', 'dynamicFF'], ['sfz', 'dynamicSforzato']];
-const nameOf = s => SIGNS.find(x => x[0] === s)?.[1] || (s === 'bogen' ? 'Bindebogen' : s === 'halte' ? 'Haltebogen' : s);
+const nameOf = s => (DYNS.some(d => d[0] === s) ? t('Dynamik {zeichen}', { zeichen: s }) : t(SIGNS.find(x => x[0] === s)?.[1] || (s === 'bogen' ? 'Bindebogen' : 'Haltebogen')));
 
 let from = null; // erste Note eines Bindebogens
-export const signHint = () => (app.tool.sign === 'bogen' ? (from ? 'Bindebogen: jetzt die letzte Note anklicken.' : 'Bindebogen: erste Note anklicken, dann die letzte.') : `${nameOf(app.tool.sign)}: Note anklicken, noch einmal anklicken entfernt das Zeichen.`);
+export const signHint = () => (app.tool.sign === 'bogen' ? (from ? 'Bindebogen: jetzt die letzte Note anklicken.' : 'Bindebogen: erste Note anklicken, dann die letzte.') : t('{zeichen}: Note anklicken, noch einmal anklicken entfernt das Zeichen.', { zeichen: nameOf(app.tool.sign) }));
 
 /** Setzt oder entfernt das gewählte Zeichen an einer Note. */
 export function applySign(id, sign = app.tool.sign) {
