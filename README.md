@@ -24,7 +24,7 @@ The language follows your browser. The **DE/EN** switch is at the top right.
 
 ## Keys
 
-**Letters play notes while the piano keys are on. Everything else always works the same,** in every tab, with or without them. That includes `C`, `V`, `B`, `N` and `M`, which carry no note. Everything acts on whatever is blue on the sheet: the cursor or, if a note is selected, that note. Press `?` in the editor for an overview.
+**Letters play notes while the piano keys are on. Everything else always works the same,** in every tab, with or without them. That includes `C`, `V`, `B`, `N` and `M`, which carry no note. Everything acts on whatever is blue on the sheet: the cursor or, if a note is selected, that note. `?` opens the help in the editor: a quick guide and all keys, labelled for your keyboard, English or German.
 
 | Key | Nothing selected | Note selected |
 |---|---|---|
@@ -41,7 +41,7 @@ The language follows your browser. The **DE/EN** switch is at the top right.
 |---|---|
 | `1` to `6` | note value, from whole note to thirty-second note |
 | `.` / `,` | dotted / triplet |
-| `#` / `B` / `N` | sharp / flat / natural. A black key is respelled and sounds the same: `B` turns G♯ into A♭. `+` and `-` work too, `+` even without `Shift` |
+| `=` / `-` / `N` | sharp / flat / natural. A black key is respelled and sounds the same: `-` turns G♯ into A♭. On a German keyboard, sharp and flat are on `#` and `B`. Both sets always work |
 | `C` | slur: starts at the note, grows as you go on writing and ends where you press `C` again. If several notes are selected, it covers all of them at once |
 | `V` | tie to the next note of the same pitch |
 | `Ctrl` + `←` / `→` | select the previous / next note, several with `Shift` |

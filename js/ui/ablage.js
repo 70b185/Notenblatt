@@ -66,11 +66,11 @@ export function example(id) { const x = EXAMPLES.find(e => e.id === id); if (x) 
 /** Worum es geht und von wem übernommene Teile stammen (die Klavieraufnahmen verlangen die Nennung). */
 function about() {
   const link = (text, href) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
-  showDialog('Über Notenblatt',
+  showDialog('Über Notenblatt', [
     h('p', {}, 'Ein Noteneditor im Browser. Deine Stücke bleiben auf deinem Gerät, nichts wird übertragen.'),
     h('p', {}, 'Der Code ist frei unter der MIT-Lizenz.', ' ', link('Quelltext und Lizenzen auf GitHub', 'https://github.com/70b185/Notenblatt')),
     h('p', {}, 'Klavierklang: Salamander Grand Piano von Alexander Holm, gekürzt. Lizenz:', ' ', link('CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/')),
-    h('p', {}, 'Notenzeichen und Schriften: Bravura, Sebastian, MuseJazz, Old Standard, Fira Sans und Reenie Beanie, alle unter der SIL Open Font License.'));
+    h('p', {}, 'Notenzeichen und Schriften: Bravura, Sebastian, MuseJazz, Old Standard, Fira Sans und Reenie Beanie, alle unter der SIL Open Font License.')]);
 }
 
 export function fileMenu(anchor) {
@@ -79,7 +79,7 @@ export function fileMenu(anchor) {
     item('Neues Blatt', blank), item('Öffnen…', pickFile, 'Strg+O'), item('Sichern', saveProject, 'Strg+S'), h('hr'),
     item('Drucken (A4)', print, 'Strg+P'), item('Als PDF', savePDF, 'A4'), h('hr'),
     item('Als MusicXML', saveXML, hosted ? 'nur auf eigener Webseite' : 'MuseScore u. a.', hosted), item('Als MIDI', saveMidi, hosted ? 'nur auf eigener Webseite' : '.mid', hosted), h('hr'),
-    h('p', {}, 'Beispiele'), EXAMPLES.map(e => item(e.name, () => example(e.id))), h('hr'), item('Tastenübersicht', () => emit('tasten'), '?'), item('Über Notenblatt', about)), anchor, { cls: 'menue' });
+    h('p', {}, 'Beispiele'), EXAMPLES.map(e => item(e.name, () => example(e.id))), h('hr'), item('Kurzanleitung', () => emit('hilfe', 'anleitung'), '?'), item('Tasten', () => emit('hilfe', 'tasten')), item('Über Notenblatt', about)), anchor, { cls: 'menue' });
 }
 
 export function init() {

@@ -346,7 +346,7 @@ function idle() {
   if (mode === 'zeichen' && pending()) return status(signHint());
   if (sel || chord || kb.ps || spieler.on || (kb.on && mode === 'noten')) return status(text());
   if (mode !== 'noten') return status({ akkorde: touch ? 'Auf eine Zählzeit tippen, um dort einen Akkord zu setzen.' : 'Auf eine Zählzeit klicken, um dort einen Akkord zu setzen.', text: lyricHint(), zeichen: signHint(), takte: barHint() }[mode]);
-  status([upcoming(), touch ? (one ? 'Auf die Linie tippen.' : 'Auf die Zeile tippen. Gedrückt halten zeigt eine Vorschau, dann verschieben.') : one ? 'Auf die Linie klicken oder Enter drücken. ? zeigt alle Tasten.' : 'Auf die Zeile klicken. M schaltet die Klaviatur ein, ? zeigt alle Tasten.']);
+  status([upcoming(), touch ? (one ? 'Auf die Linie tippen.' : 'Auf die Zeile tippen. Gedrückt halten zeigt eine Vorschau, dann verschieben.') : one ? 'Auf die Linie klicken oder Enter drücken. ? öffnet die Hilfe.' : 'Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.']);
 }
 
 function zone(l) { // Akkord- und Taktmodus: Fläche unter dem Zeiger

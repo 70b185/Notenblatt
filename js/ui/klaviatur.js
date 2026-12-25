@@ -12,20 +12,12 @@ import { klang, pressKey, spieler } from './klangwerk.js';
 import { explain, idle, reveal } from './blatt.js';
 import { enterDoes, go, hint, next, own, refresh, rhythm, setTones, sideways, staff, upDown } from './eingabe.js';
 import * as geraet from './midigeraet.js';
-import { lang, t as tr } from '../sprache.js';
+import { caption } from './belegung.js';
+import { t as tr } from '../sprache.js';
 
 // Welche Taste (e.code, also ihre Lage) wie viele Halbtöne über dem tiefsten C klingt
 const KEYS = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon', 'Quote'];
 const [LOWER, HIGHER] = ['KeyZ', 'KeyX']; // Oktave
-// Was auf den Tasten steht: hat der Browser es verraten, gilt das, sonst die übliche Tastatur der Sprache
-const PRINT = { de: { KeyY: 'Z', KeyZ: 'Y', Semicolon: 'Ö', Quote: 'Ä' }, en: { Semicolon: ';', Quote: "'" } }, seen = {};
-export const caption = code => seen[code] || PRINT[lang()][code] || code.slice(3);
-function learn(code, char) { // eine andere Belegung, zum Beispiel eine deutsche Tastatur bei englischer Oberfläche
-  if (!/^\S$/u.test(char || '') || (!KEYS.includes(code) && code !== LOWER && code !== HIGHER) || caption(code) === char.toUpperCase()) return false;
-  seen[code] = char.toUpperCase();
-  if (seen.KeyY === 'Z' || seen.KeyZ === 'Y') Object.assign(seen, { ...PRINT.de, ...seen }); // Z und Y vertauscht: dann stehen dort auch Ö und Ä
-  return true;
-}
 const BLACK = { 1: 1, 3: 2, 6: 4, 8: 5, 10: 6, 13: 8, 15: 9 }; // so viele weiße Tasten liegen links davon
 /** Aufschriften für die Übersicht: weiße und schwarze Tasten, Oktave tiefer und höher */
 export const layout = () => ({ white: KEYS.filter((_, i) => !BLACK[i]).map(caption), black: KEYS.filter((_, i) => BLACK[i]).map(caption), octave: [LOWER, HIGHER].map(caption) });
@@ -108,8 +100,6 @@ function octave(dir) {
 
 // ---------------------------------------------------------------- Tasten
 
-/** Merkt sich, was auf der gedrückten Taste steht. */
-export function notice(e) { if (!e.shiftKey && learn(e.code, e.key)) { label(); if (kb.on) hint(); } }
 /** Gehört die Taste zur Klaviatur? */
 export const mine = e => KEYS.includes(codeOf(e)) || !!octaveOf(e);
 /** Spielt den Ton der Taste oder wechselt die Oktave. true = war eine Taste der Klaviatur */
@@ -229,7 +219,7 @@ export function init() {
   build();
   kb.invite = invite;
   on('sprache', () => { releaseAll(); build(); draw(); });
-  navigator.keyboard?.getLayoutMap?.().then(map => { if ([...KEYS, LOWER, HIGHER].map(c => learn(c, map.get(c))).some(Boolean)) label(); }).catch(() => {}); // nur Chrome und Edge
+  on('tastatur', () => { label(); draw(); if (kb.on) hint(); });
   $('klaviatur').addEventListener('click', () => toggle());
   $('klavier').addEventListener('mousedown', e => e.preventDefault()); // Tastaturfokus bleibt auf dem Blatt
   on('marke', () => { if (app.cursor.si !== line) { line = app.cursor.si; if (!kb.ps) kb.oct = homeOctave(); } draw(); }); // andere Notenzeile: Oktave passend zum Schlüssel

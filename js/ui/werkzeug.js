@@ -11,6 +11,7 @@ import { bind, near, remove, rest, setLength, sign, slur, staff, upDown } from '
 import { active, insert, removeVerse, verseButtons } from './liedtext.js';
 import { applyToSelection, DYNS, pending, resetSign, SIGNS } from './zeichen.js';
 import { JUMPS } from './taktzeichen.js';
+import { signKey } from './belegung.js';
 
 const VALUES = [[1, 'metNoteWhole'], [2, 'metNoteHalfUp'], [4, 'metNoteQuarterUp'], [8, 'metNote8thUp'], [16, 'metNote16thUp'], [32, 'metNote32ndUp']];
 const btn = (label, icon, fn, { on = null, off = false, word = null, key = '' } = {}) => h('button', { type: 'button', class: 'wz' + (word ? ' wort' : ''), title: words(label) + (key ? ` (${words(key)})` : ''), 'aria-label': word ? null : label, 'aria-pressed': on === null ? null : String(on), disabled: off, onclick: fn, html: icon || null }, word);
@@ -56,7 +57,7 @@ function notes() {
       btn('Zählzeiten unter die Noten schreiben', '', () => setPage({ count: !pg.count }), { on: pg.count, word: 'Zählzeiten' }),
       btn('Beim Abspielen klopfen statt Töne spielen', '', () => { app.prefs.klopfen = !app.prefs.klopfen; savePrefs(); emit('tool'); }, { on: app.prefs.klopfen, word: 'Klopfen' }),
     ] : [
-      ...[[-1, 'Be', 'accidentalFlat', 'B'], [0, 'Auflösungszeichen', 'accidentalNatural', 'N'], [1, 'Kreuz', 'accidentalSharp', '#']].map(([a, n, g, k]) => btn(n, G(g, 8), () => sign(a), { on: a === 0 && !app.sel ? t.alter === 0 : alters.has(a) && (a !== 0 || t.alter === 0), key: k })),
+      ...[[-1, 'Be', 'accidentalFlat'], [0, 'Auflösungszeichen', 'accidentalNatural'], [1, 'Kreuz', 'accidentalSharp']].map(([a, n, g]) => btn(n, G(g, 8), () => sign(a), { on: a === 0 && !app.sel ? t.alter === 0 : alters.has(a) && (a !== 0 || t.alter === 0), key: signKey(a) })),
       btn('Doppel-Be', G('accidentalDoubleFlat', 7), () => sign(-2), { on: alters.has(-2) }), btn('Doppelkreuz', G('accidentalDoubleSharp', 8), () => sign(2), { on: alters.has(2) }),
     ]),
     gap(),
@@ -135,6 +136,6 @@ function draw() {
 }
 export function init() {
   document.querySelectorAll('[data-modus]').forEach(b => b.addEventListener('click', () => { resetSign(); setMode(b.dataset.modus); }));
-  for (const e of ['mode', 'tool', 'select', 'score']) on(e, draw);
+  for (const e of ['mode', 'tool', 'select', 'score', 'tastatur']) on(e, draw);
 }
 export { active };

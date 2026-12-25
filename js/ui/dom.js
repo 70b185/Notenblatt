@@ -46,8 +46,8 @@ export const svgIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const narrow = () => matchMedia('(max-width: 1080px)').matches;
 
-/** Lässt ein Element kurz aufleuchten: Hier geht es weiter. */
-export function wink(e) { e.classList.remove('hinweisen'); void e.offsetWidth; e.classList.add('hinweisen'); }
+/** Lässt ein Element kurz aufleuchten: Hier geht es weiter. twice: deutlicher, wenn der Blick erst dorthin wandern muss */
+export function wink(e, twice = false) { e.classList.remove('hinweisen', 'zweimal'); void e.offsetWidth; e.classList.add('hinweisen'); e.classList.toggle('zweimal', twice); }
 
 let timer = 0;
 /** Kurze Meldung am unteren Rand. */
@@ -96,10 +96,11 @@ export function popover(content, anchor, { cls = '', onClose, focus = true } = {
 }
 export function closePopover() { closeCurrent?.(); }
 
-/** Fenster zum Lesen, mit einem Knopf zum Schließen. */
-export function showDialog(title, ...content) {
+/** Fenster zum Lesen, mit einem Knopf zum Schließen. beside: was neben der Überschrift steht */
+export function showDialog(title, content, beside = null) {
   const d = $('dialog');
-  d.replaceChildren(h('h2', {}, title), ...content, h('div', { class: 'knoepfe' }, h('button', { type: 'button', class: 'knopf voll', autofocus: true, onclick: () => d.close() }, 'Schließen')));
-  d.showModal();
+  d.replaceChildren(...[h('div', { class: 'titelzeile' }, h('h2', { id: 'dialog-titel' }, title), beside), content].flat(), h('div', { class: 'knoepfe' }, h('button', { type: 'button', class: 'knopf voll', autofocus: true, onclick: () => d.close() }, 'Schließen')));
+  d.onclick = e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); }; // daneben geklickt
+  if (!d.open) d.showModal();
   d.scrollTop = 0; // der Knopf unten hat den Fokus, zu lesen ist von oben
 }

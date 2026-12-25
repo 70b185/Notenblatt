@@ -15,13 +15,15 @@ import * as eingabe from './ui/eingabe.js';
 import * as tasten from './ui/tasten.js';
 import * as liedtext from './ui/liedtext.js';
 import * as sprachwahl from './ui/sprachwahl.js';
+import * as belegung from './ui/belegung.js';
+import * as hilfe from './ui/hilfe.js';
 import { EXAMPLES } from './model/beispiele.js';
 import { fromFile, toFile } from './io/datei.js';
 
 document.querySelector('#zeichen-vorrat defs').innerHTML = Object.keys(STYLES).map(s => glyphDefs(s)).join('');
 loadPrefs();
-sprachwahl.init(); // zuerst: Die übrigen Teile beschriften sich gleich in der richtigen Sprache
-blatt.init(); eingabe.init(); werkzeug.init(); tafel.init(); kopf.init(); ablage.init(); klangwerk.init(); klaviatur.init(); liedtext.init(); tasten.init();
+sprachwahl.init(); belegung.init(); // zuerst: Die übrigen Teile beschriften sich gleich in der richtigen Sprache und für diese Tastatur
+blatt.init(); eingabe.init(); werkzeug.init(); tafel.init(); kopf.init(); ablage.init(); klangwerk.init(); klaviatur.init(); liedtext.init(); tasten.init(); hilfe.init();
 
 document.documentElement.classList.remove('wartet');
 
@@ -31,6 +33,7 @@ function welcome() {
   hint.replaceChildren(h('span', {}, 'Zum Ausprobieren liegt „Greensleeves“ auf dem Pult.'),
     h('button', { type: 'button', class: 'link', onclick: () => { hideHint(); ablage.blank(); } }, 'Leeres Blatt beginnen'),
     h('button', { type: 'button', class: 'link', onclick: () => { hideHint(); ablage.example('blues'); openPanel('folge'); } }, 'Mit einer Akkordfolge beginnen'),
+    h('button', { type: 'button', class: 'link', onclick: () => hilfe.open('anleitung') }, 'Kurzanleitung'),
     h('button', { type: 'button', class: 'link', onclick: hideHint }, 'Ausblenden'));
   hint.hidden = false;
 }
