@@ -21,7 +21,7 @@ import { hearEvent, hearMidi, spieler } from './klangwerk.js';
 import { chordSpot, explain, idle, placed, rectAt, rehover, reveal, rhythmPitch, status, still } from './blatt.js';
 import { openChord } from './akkordfenster.js';
 import { applyBar, barTool } from './taktzeichen.js';
-import { applySign, pending, resetSign, signHint, signName, tie } from './zeichen.js';
+import { applySign, bowAt, byKey, pending, resetSign, signHint, signName, tie } from './zeichen.js';
 import { start as startText } from './liedtext.js';
 import { cap, t as tr, tn } from '../sprache.js';
 
@@ -43,21 +43,31 @@ export const noteHere = () => staff().events.find(e => e.p.length && e.t === app
 const chordHere = () => { const t = chordSpot(app.cursor.t); return app.score.chords.find(c => c.t === t); };
 /** Ist nichts markiert, gelten Löschen, Haltebogen und Anhören dem eben Gesetzten, sonst der Note an der Marke, sonst dem davor. */
 export const near = () => (app.last && find(app.last)?.ev) || noteHere() || staff().events.filter(e => e.t < app.cursor.t).at(-1) || null;
+/** Die Note, um die es gerade geht: die letzte markierte, sonst wie near(), aber über Pausen hinweg */
+function goal() {
+  const e = near();
+  return app.sel?.ids.at(-1) || (e?.p.length ? e : staff().events.filter(x => x.p.length && x.t < app.cursor.t).at(-1))?.id || null;
+}
 
 // ---------------------------------------------------------------- Vorschau
 
 const spot = () => { const t = app.cursor.t; return { t, group: groupFor(staff(), measure(t), t, grid()) }; };
 
-/** Setzt das Blatt neu: mit dem gespielten Ton, solange er noch nicht gesetzt ist. */
+/** Setzt das Blatt neu: mit dem gespielten Ton, solange er noch nicht gesetzt ist, und mit dem begonnenen Bogen bis zu ihm. */
 export function refresh() {
-  const last = app.L.measures.at(-1);
-  if (kb.ps && !app.sel && !spieler.on) {
-    const { tool } = app, score = structuredClone(app.score);
-    const { id } = S.place(score, app.cursor.si, spot(), { base: tool.base, dots: tool.dots }, kb.ps, { insert: tool.insert });
-    score.staves.forEach(flow);
-    relayout({ score, id });
-  } else if (app.trial || last.t + last.len <= app.cursor.t) relayout();
+  const last = app.L.measures.at(-1), trial = spieler.on ? null : draft();
+  if (trial || app.trial || last.t + last.len <= app.cursor.t) relayout(trial);
   emit('marke');
+}
+/** Vorläufige Fassung des Stücks, oder null, wenn gerade nichts in der Schwebe ist */
+function draft() {
+  const tone = kb.ps && !app.sel, from = pending(), { tool } = app;
+  if (!tone && !from) return null;
+  const score = structuredClone(app.score), id = tone ? S.place(score, app.cursor.si, spot(), { base: tool.base, dots: tool.dots }, kb.ps, { insert: tool.insert }).id : null;
+  const to = id || goal(), arc = from && to && S.toggleSlur(score, from, to), ends = s => [s.a, s.b].includes(from) && [s.a, s.b].includes(to);
+  if (!tone && !arc) return null;
+  score.staves.forEach(flow);
+  return { score, id, slur: arc ? score.staves.flatMap(st => st.slurs).find(ends)?.id : null };
 }
 function preview(ps) {
   if (app.chord) select(null);
@@ -124,10 +134,11 @@ function begin() {
   commit(); hearEvent(app.sel.ids[0]);
 }
 
-/** Esc: verwirft den gespielten Ton, sonst die Markierung, sonst vorgemerkte Vorzeichen, Pause und Triole. */
+/** Esc: verwirft den gespielten Ton, sonst den begonnenen Bogen, die Markierung oder vorgemerkte Vorzeichen, Pause und Triole. */
 export function cancel() {
   if (kb.ps && !app.sel) { kb.ps = null; refresh(); return hint(); }
-  if (pending() || app.chord) { resetSign(); select(null); return hint(); }
+  if (pending()) { const keep = byKey(); resetSign(true); if (!keep) select(null); refresh(); return hint(); }
+  if (app.chord) { select(null); return hint(); }
   if (app.sel) return next();
   Object.assign(app.tool, { rest: false, alter: null, trip: false });
   emit('tool');
@@ -297,9 +308,27 @@ export function sign(a) {
   app.tool.alter = app.tool.alter === a ? null : a;
   emit('tool');
 }
+/** Haltebogen zur nächsten gleichen Note. Ein gespielter Ton wird dafür gesetzt. */
 export function bind() {
-  const e = near();
-  if (app.sel) tie(app.sel.ids, app.sel.k); else if (e?.p.length) tie([e.id]);
+  if (spieler.on) return;
+  if (kb.ps && !app.sel) commit();
+  const id = goal();
+  if (app.sel) tie(app.sel.ids, app.sel.k); else if (id) tie([id]); else explain([tr('Haltebogen') + ':', 'Hier beginnt keine Note.']);
+}
+/**
+ * Bindebogen. Sind mehrere Noten markiert, geht er über alle, noch einmal nimmt ihn weg. Sonst beginnt er an der Note, um die
+ * es gerade geht, wächst beim Weiterschreiben als Vorschau mit und endet dort, wo die Taste noch einmal kommt.
+ */
+export function slur() {
+  if (spieler.on) return;
+  if (kb.ps && !app.sel) commit();
+  const id = goal(), f = id && find(id), from = pending(), ids = app.sel?.ids || [];
+  if (!f) return explain([tr('Bindebogen') + ':', 'Hier beginnt keine Note.']);
+  if (from && find(from).si !== f.si) resetSign(true); // auf einer anderen Notenzeile beginnt ein neuer
+  if (!pending() && ids.length > 1) { edit(s => { S.toggleSlur(s, ids[0], id); }); return hint(); }
+  const done = bowAt(id, true);
+  refresh();
+  if (done) hint(); else explain([flat(f.si) ? 'Bindebogen ab hier:' : tr('Bindebogen ab {ton}:', { ton: names(f.ev.p) }), 'weiterschreiben, an der letzten Note wieder C. Esc bricht ab.']);
 }
 
 // ---------------------------------------------------------------- Fußzeile
@@ -353,12 +382,12 @@ export function init() {
   on('select', () => {
     if (!app.sel && !app.chord) return;
     kb.ps = null; app.last = null;
-    if (app.trial) relayout();
+    refresh();
     if (app.chord) return hint();
     if (before?.id !== app.sel.ids[0]) { before = null; round++; }
   });
   on('step', moved => { kb.ps = null; before = null; app.last = null; refresh(); if (moved) reveal(app.cursor.t); idle(); });
-  on('load', () => { kb.ps = null; before = null; refresh(); idle(); });
+  on('load', () => { kb.ps = null; before = null; resetSign(true); refresh(); idle(); });
   on('play', () => { kb.ps = null; if (app.trial) relayout(); idle(); });
-  on('stop', idle);
+  on('stop', () => { refresh(); idle(); });
 }

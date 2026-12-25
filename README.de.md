@@ -24,7 +24,7 @@ Die Sprache richtet sich nach dem Browser, der Schalter **DE/EN** steht rechts o
 
 ## Tasten
 
-**Buchstaben spielen Töne, solange die Klaviatur an ist. Alles andere geht immer gleich,** in jedem Reiter, mit und ohne sie. Es wirkt auf das, was auf dem Blatt blau ist: die Eingabemarke oder, wenn eine Note markiert ist, diese Note. `?` zeigt im Editor die Übersicht.
+**Buchstaben spielen Töne, solange die Klaviatur an ist. Alles andere geht immer gleich,** in jedem Reiter, mit und ohne sie. Dazu gehören auch `C`, `V`, `B`, `N` und `M`, denn darauf liegt kein Ton. Alles wirkt auf das, was auf dem Blatt blau ist: die Eingabemarke oder, wenn eine Note markiert ist, diese Note. `?` zeigt im Editor die Übersicht.
 
 | Taste | Nichts markiert | Note markiert |
 |---|---|---|
@@ -41,8 +41,9 @@ Die Sprache richtet sich nach dem Browser, der Schalter **DE/EN** steht rechts o
 |---|---|
 | `1` bis `6` | Notenwert, von der Ganzen bis zum Zweiunddreißigstel |
 | `.` / `,` | punktiert / Triole |
-| `#` / `-` / `=` | Kreuz / Be / Auflösungszeichen. Eine schwarze Taste wird umgeschrieben und klingt gleich: Aus Gis macht `-` As |
-| `_` | Haltebogen zur nächsten Note mit demselben Ton |
+| `#` / `B` / `N` | Kreuz / Be / Auflösungszeichen. Eine schwarze Taste wird umgeschrieben und klingt gleich: Aus Gis macht `B` As. `+` und `-` gehen auch |
+| `C` | Bindebogen: Er beginnt an der Note, wächst beim Weiterschreiben mit und endet, wo `C` noch einmal kommt. Sind mehrere Noten markiert, geht er gleich über alle |
+| `V` | Haltebogen zur nächsten Note mit demselben Ton |
 | `Strg` + `←` / `→` | vorige / nächste Note markieren, mit `Umschalt` mehrere |
 | `Strg` + `A`, `C`, `X`, `V` | alle markieren, kopieren, ausschneiden, einfügen |
 | `Strg` + `Z`, `S`, `O`, `P` | rückgängig, sichern, öffnen, drucken |

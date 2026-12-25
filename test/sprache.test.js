@@ -23,7 +23,7 @@ const strings = src => [...src.replace(/^\s*(\/\/|\*|\/\*).*$/gm, '').matchAll(/
 test('Das Wörterbuch kennt jeden Text', () => {
   const missing = [];
   // Texte mit Werten stehen in t(), tn() …; feste deutsche Texte erkennt man an Umlauten, Anführungszeichen oder Satzpunkten
-  const fine = /^(aeiouyäöü.*|[ÖÄ„]|Takt |[a-z]+[äöü]?[a-z]* ?|Zweiunddreißigstel|Schrift fehlt)$/;
+  const fine = /^(aeiouyäöü.*|[ÖÄß„]|Takt |[a-z]+[äöü]?[a-z]* ?|Zweiunddreißigstel|Schrift fehlt)$/;
   for (const [file, src] of sources) for (const s of strings(src)) if (!Object.hasOwn(EN, s) && !fine.test(s) && (/[äöüÄÖÜß„]/.test(s) || /\{\w+\}/.test(s) || /^[A-ZÄÖÜ][^<>=]*[a-z]{3}[^<>=]* [^<>=]+[.…]$/.test(s)) && !/^[mM\d\s.,-]*$|--/.test(s)) missing.push(`${file}: ${s}`);
   assert.deepEqual(missing, []);
   const html = readFileSync(new URL('../index.html', root), 'utf8').split('<body>')[1].replace(/<div class="wahl sprache"[\s\S]*?<\/div>|<svg[\s\S]*?<\/svg>|<script[\s\S]*?<\/script>/g, '');

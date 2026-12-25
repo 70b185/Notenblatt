@@ -86,7 +86,7 @@ function paint() {
   host.querySelectorAll('.an').forEach(e => e.classList.remove('an'));
   host.querySelectorAll('.inhalt .vor').forEach(e => e.classList.remove('vor'));
   if (app.sel) for (const id of app.sel.ids) host.querySelectorAll(`.inhalt [data-e="${CSS.escape(id)}"]`).forEach(g => { (app.sel.k !== null && g.classList.contains('note') ? g.querySelectorAll(`[data-h="${app.sel.k}"]`) : [g]).forEach(x => x.classList.add('an')); });
-  if (app.trial) host.querySelectorAll(`.inhalt [data-e="${CSS.escape(app.trial.id)}"]`).forEach(g => g.classList.add('vor'));
+  if (app.trial) host.querySelectorAll(`.inhalt [data-e="${CSS.escape(app.trial.id)}"], .inhalt [data-s="${CSS.escape(app.trial.slur)}"]`).forEach(g => g.classList.add('vor'));
   if (app.chord) host.querySelectorAll(`.inhalt [data-c="${CSS.escape(app.chord)}"]`).forEach(g => g.classList.add('an'));
   fixed();
 }
@@ -129,7 +129,12 @@ function fixed() {
   if (!spieler.on && !typing()) {
     const { si, t } = app.cursor, c = where(t);
     if (app.kb.on) ruler(add);
-    if (!app.sel && !app.chord && !app.trial && c && c.sys.staves[si] !== undefined) add(c.sys.page, inStaff(c.sys, si, caret(c.x, si)));
+    if (!app.sel && !app.chord && !app.trial?.id && c && c.sys.staves[si] !== undefined) add(c.sys.page, inStaff(c.sys, si, caret(c.x, si)));
+    const bow = !app.trial?.slur && index.get(pending())?.[0]; // begonnener Bindebogen, der noch kein Ziel hat
+    if (bow) { // auf der Seite der Notenköpfe wie im fertigen Satz, tiefen Noten weicht er mit der Klaviatur nach oben aus, dort liegt das Lineal
+      const { it } = bow, stem = it.base > 1, down = stem && it.up && !(app.kb.on && it.yLo > 3.8), y = down ? it.yLo + 0.8 : (stem && it.up ? it.tip : it.yHi) - 0.8, k = down ? 1 : -1;
+      add(bow.sys.page, inStaff(bow.sys, bow.si, `<path class="lineal beginn" d="M${(it.x + it.hw / 2).toFixed(3)} ${y.toFixed(3)}q1.1 ${1.1 * k} 2.8 ${0.85 * k}"/>`));
+    }
   }
   const open = app.open && app.panel === 'pruefung';
   const seen = new Set();

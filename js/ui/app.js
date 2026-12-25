@@ -15,7 +15,7 @@ const store = {
 export const app = {
   score: null,
   L: null, // Ergebnis des Notensatzes
-  trial: null, // vorläufige Fassung mit einer Note, die noch nicht gesetzt ist: { score, id }
+  trial: null, // vorläufige Fassung: { score, id: noch nicht gesetzte Note, slur: begonnener Bindebogen }
   kb: { on: false, oct: 4, ps: null }, // Klaviatur: an, Oktave des tiefsten C, gespielte und noch nicht gesetzte Töne
   undo: [], redo: [], merge: null,
   mode: 'noten', // noten | akkorde | text | zeichen | takte

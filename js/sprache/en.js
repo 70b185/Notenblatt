@@ -293,6 +293,9 @@ export default {
   'Bindebogen': 'Slur',
   'Haltebogen': 'Tie',
   'Bindebogen (legato): erste und letzte Note anklicken': 'Slur (legato): click the first and the last note',
+  'Bindebogen ab {ton}:': 'Slur from {ton}:',
+  'Bindebogen ab hier:': 'Slur from here:',
+  'weiterschreiben, an der letzten Note wieder C. Esc bricht ab.': 'go on writing, then press C again on the last note. Esc cancels.',
   'Bindebogen: jetzt die letzte Note anklicken.': 'Slur: now click the last note.',
   'Bindebogen: erste Note anklicken, dann die letzte.': 'Slur: click the first note, then the last one.',
   '{zeichen}: Note anklicken, noch einmal anklicken entfernt das Zeichen.': '{zeichen}: click a note, click it again to remove the mark.',
@@ -535,7 +538,7 @@ export default {
 
   // ---- Übersicht der Tasten
   'Tasten': 'Keys',
-  'Buchstaben spielen Töne, solange die Klaviatur an ist. Alles andere geht immer gleich, mit und ohne sie. Es wirkt auf das, was auf dem Blatt blau ist: die Eingabemarke oder die markierte Note.': 'Letters play notes while the piano keys are on. Everything else always works the same, with or without them. It acts on whatever is blue on the sheet: the cursor or the selected note.',
+  'Buchstaben spielen Töne, solange die Klaviatur an ist. Alles andere geht immer gleich, auch C, V, B, N und M, denn darauf liegt kein Ton. Es wirkt auf das, was auf dem Blatt blau ist: die Eingabemarke oder die markierte Note.': 'Letters play notes while the piano keys are on. Everything else always works the same, including C, V, B, N and M, which carry no note. It acts on whatever is blue on the sheet: the cursor or the selected note.',
   'Buchstaben': 'Letters',
   'weiße Tasten': 'white keys',
   'schwarze Tasten': 'black keys',
@@ -565,7 +568,7 @@ export default {
   'punktiert, Triole': 'dotted, triplet',
   'Kreuz, Be, Auflösungszeichen': 'sharp, flat, natural',
   'In den Reitern Akkorde, Text, Zeichen und Takte setzt Enter an der Marke, was dort sonst ein Klick setzt. Entf löscht es.': 'In the tabs Chords, Lyrics, Marks and Bars, Enter places at the cursor what a click would place there. Del deletes it.',
-  'Notenwert': 'note value', 'an die nächste Note binden': 'tie to the next note', 'Note davor, danach markieren': 'select the note before, after', 'alle markieren': 'select all', 'kopieren, ausschneiden, einfügen': 'copy, cut, paste', 'rückgängig': 'undo',
+  'Notenwert': 'note value', 'Haltebogen zur nächsten Note': 'tie to the next note', 'Bindebogen beginnen, beenden': 'start, end a slur', 'Note davor, danach markieren': 'select the note before, after', 'alle markieren': 'select all', 'kopieren, ausschneiden, einfügen': 'copy, cut, paste', 'rückgängig': 'undo',
   'abbrechen, abwählen': 'cancel, deselect', 'diese Übersicht': 'this overview',
   'abspielen, anhalten': 'play, stop',
   'sichern, öffnen, drucken': 'save, open, print',

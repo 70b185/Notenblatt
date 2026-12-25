@@ -7,9 +7,9 @@ import * as S from '../model/score.js';
 import { valueName, valueTicks, WHOLE } from '../music/time.js';
 import { midi } from '../music/pitch.js';
 import { hearChord, hearEvent, hearMidi } from './klangwerk.js';
-import { bind, near, remove, rest, setLength, sign, staff, upDown } from './eingabe.js';
+import { bind, near, remove, rest, setLength, sign, slur, staff, upDown } from './eingabe.js';
 import { active, insert, removeVerse, verseButtons } from './liedtext.js';
-import { applyToSelection, DYNS, resetSign, SIGNS } from './zeichen.js';
+import { applyToSelection, DYNS, pending, resetSign, SIGNS } from './zeichen.js';
 import { JUMPS } from './taktzeichen.js';
 
 const VALUES = [[1, 'metNoteWhole'], [2, 'metNoteHalfUp'], [4, 'metNoteQuarterUp'], [8, 'metNote8thUp'], [16, 'metNote16thUp'], [32, 'metNote32ndUp']];
@@ -56,12 +56,12 @@ function notes() {
       btn('Zählzeiten unter die Noten schreiben', '', () => setPage({ count: !pg.count }), { on: pg.count, word: 'Zählzeiten' }),
       btn('Beim Abspielen klopfen statt Töne spielen', '', () => { app.prefs.klopfen = !app.prefs.klopfen; savePrefs(); emit('tool'); }, { on: app.prefs.klopfen, word: 'Klopfen' }),
     ] : [
-      ...[[-1, 'Be', 'accidentalFlat', '-'], [0, 'Auflösungszeichen', 'accidentalNatural', '='], [1, 'Kreuz', 'accidentalSharp', '#']].map(([a, n, g, k]) => btn(n, G(g, 8), () => sign(a), { on: a === 0 && !app.sel ? t.alter === 0 : alters.has(a) && (a !== 0 || t.alter === 0), key: k })),
+      ...[[-1, 'Be', 'accidentalFlat', 'B'], [0, 'Auflösungszeichen', 'accidentalNatural', 'N'], [1, 'Kreuz', 'accidentalSharp', '#']].map(([a, n, g, k]) => btn(n, G(g, 8), () => sign(a), { on: a === 0 && !app.sel ? t.alter === 0 : alters.has(a) && (a !== 0 || t.alter === 0), key: k })),
       btn('Doppel-Be', G('accidentalDoubleFlat', 7), () => sign(-2), { on: alters.has(-2) }), btn('Doppelkreuz', G('accidentalDoubleSharp', 8), () => sign(2), { on: alters.has(2) }),
     ]),
     gap(),
     app.kb.on ? btn('Pause an der Marke', G('restQuarter', 7), rest, { key: '0' }) : btn('Pause: Der nächste Klick setzt sie. Taste 0 setzt sie an der Marke', G('restQuarter', 7), () => toggleTool('rest'), { on: t.rest }),
-    btn('Haltebogen zum selben Ton', penIcon(p => { p.glyph('noteheadBlack', 0, 0); p.glyph('noteheadBlack', 3, 0); p.path(['M', 0.7, 0.8, 'C', 1.6, 1.9, 2.6, 1.9, 3.500, 0.8, 'C', 2.6, 1.6, 1.6, 1.6, 0.7, 0.8, 'Z']); }, [-0.1, -0.7, 4.5, 2.5], 6.2), bind, { off: !some, key: '_' }),
+    btn('Haltebogen zum selben Ton', penIcon(p => { p.glyph('noteheadBlack', 0, 0); p.glyph('noteheadBlack', 3, 0); p.path(['M', 0.7, 0.8, 'C', 1.6, 1.9, 2.6, 1.9, 3.500, 0.8, 'C', 2.6, 1.6, 1.6, 1.6, 0.7, 0.8, 'Z']); }, [-0.1, -0.7, 4.5, 2.5], 6.2), bind, { off: !some, key: 'V' }),
     gap(),
     btn('Einschieben: neue Noten schieben die folgenden weiter, statt sie zu ersetzen', '', () => toggleTool('insert'), { on: t.insert, word: 'Einschieben' }),
     gap(),
@@ -85,12 +85,13 @@ function chords() {
 function signs() {
   const t = app.tool, ev = app.sel && S.findEvent(app.score, app.sel.ids[0])?.ev;
   const pick = s => () => { resetSign(); if (!applyToSelection(s)) { t.sign = s; emit('tool'); } };
+  const bow = () => { const many = app.sel?.ids.length > 1; resetSign(); if (app.sel || pending()) slur(); if (!many) { t.sign = 'bogen'; emit('tool'); } };
   const isOn = s => (ev ? ev.art?.includes(s) || ev.dyn === s : t.sign === s);
   const arc = (p, both) => { p.glyph('noteheadBlack', 0, 0); p.glyph(both ? 'noteheadBlack' : 'noteheadBlack', 3, both ? 0 : -1); };
   return [
     ...SIGNS.map(([id, name, g]) => btn(name, G(g, id === 'staccato' ? 16 : 9), pick(id), { on: !!isOn(id) })), gap(),
-    btn('Bindebogen (legato): erste und letzte Note anklicken', penIcon(p => { arc(p, false); p.path(['M', 0.5, -0.9, 'C', 1.2, -2.6, 2.4, -3, 3.4, -2, 'C', 2.4, -2.7, 1.3, -2.3, 0.5, -0.9, 'Z']); }, [-0.1, -2.9, 4.5, 3.6], 6), pick('bogen'), { on: !ev && t.sign === 'bogen' }),
-    btn('Haltebogen zum selben Ton', penIcon(p => { arc(p, true); p.path(['M', 0.7, 0.8, 'C', 1.6, 1.9, 2.6, 1.9, 3.500, 0.8, 'C', 2.6, 1.6, 1.6, 1.6, 0.7, 0.8, 'Z']); }, [-0.1, -0.7, 4.5, 2.5], 6.2), pick('halte'), { on: !ev && t.sign === 'halte' }), gap(),
+    btn('Bindebogen (legato): erste und letzte Note anklicken', penIcon(p => { arc(p, false); p.path(['M', 0.5, -0.9, 'C', 1.2, -2.6, 2.4, -3, 3.4, -2, 'C', 2.4, -2.7, 1.3, -2.3, 0.5, -0.9, 'Z']); }, [-0.1, -2.9, 4.5, 3.6], 6), bow, { on: !ev && t.sign === 'bogen', key: 'C' }),
+    btn('Haltebogen zum selben Ton', penIcon(p => { arc(p, true); p.path(['M', 0.7, 0.8, 'C', 1.6, 1.9, 2.6, 1.9, 3.500, 0.8, 'C', 2.6, 1.6, 1.6, 1.6, 0.7, 0.8, 'Z']); }, [-0.1, -0.7, 4.5, 2.5], 6.2), pick('halte'), { on: !ev && t.sign === 'halte', key: 'V' }), gap(),
     ...DYNS.map(([id, g]) => btn(id, G(g, 7.5), pick(id), { on: !!isOn(id) })),
   ];
 }

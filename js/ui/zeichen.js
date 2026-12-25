@@ -11,18 +11,26 @@ export const SIGNS = [
 export const DYNS = [['pp', 'dynamicPP'], ['p', 'dynamicPiano'], ['mp', 'dynamicMP'], ['mf', 'dynamicMF'], ['f', 'dynamicForte'], ['ff', 'dynamicFF'], ['sfz', 'dynamicSforzato']];
 const nameOf = s => (DYNS.some(d => d[0] === s) ? t('Dynamik {zeichen}', { zeichen: s }) : t(SIGNS.find(x => x[0] === s)?.[1] || (s === 'bogen' ? 'Bindebogen' : 'Haltebogen')));
 
-let from = null; // erste Note eines Bindebogens
-export const pending = () => !!from;
+let bow = null; // begonnener Bindebogen: { id: erste Note, key: mit der Taste C begonnen }
+/** Erste Note des begonnenen Bindebogens, sonst null. Ist sie gelöscht, ist auch der Bogen weg. */
+export function pending() { if (bow && !S.findEvent(app.score, bow.id)) bow = null; return bow?.id ?? null; }
+/** Beginnt einen Bindebogen an der Note oder beendet dort den begonnenen. true = beendet */
+export function bowAt(id, key = false) {
+  const a = pending();
+  bow = a ? null : { id, key };
+  if (a && a !== id && edit(s => (S.toggleSlur(s, a, id) ? undefined : false)) === false) say('Ein Bogen verbindet Noten im selben System.');
+  return !!a;
+}
+/** Verwirft einen begonnenen Bogen. Einer von der Taste C übersteht den Wechsel von Reiter und Werkzeug, außer mit all. */
+export function resetSign(all = false) { if (all || !bow?.key) bow = null; }
+export const byKey = () => !!bow?.key;
 export const signName = () => nameOf(app.tool.sign);
-export const signHint = () => (app.tool.sign === 'bogen' ? (from ? 'Bindebogen: jetzt die letzte Note anklicken.' : 'Bindebogen: erste Note anklicken, dann die letzte.') : t('{zeichen}: Note anklicken, noch einmal anklicken entfernt das Zeichen.', { zeichen: nameOf(app.tool.sign) }));
+export const signHint = () => (app.tool.sign === 'bogen' ? (pending() ? 'Bindebogen: jetzt die letzte Note anklicken.' : 'Bindebogen: erste Note anklicken, dann die letzte.') : t('{zeichen}: Note anklicken, noch einmal anklicken entfernt das Zeichen.', { zeichen: nameOf(app.tool.sign) }));
 
 /** Setzt oder entfernt das gewählte Zeichen an einer Note. */
 export function applySign(id, sign = app.tool.sign) {
   if (sign === 'bogen') {
-    if (!from || !S.findEvent(app.score, from)) { from = id; app.sel = { ids: [id], k: null }; emit('select'); return; }
-    const a = from; from = null;
-    app.sel = null;
-    if (a !== id && edit(s => (S.toggleSlur(s, a, id) ? undefined : false)) === false) say('Ein Bogen verbindet Noten im selben System.');
+    app.sel = bowAt(id) ? null : { ids: [id], k: null };
     emit('select');
     return;
   }
@@ -33,13 +41,11 @@ export function tie(ids, k = null) {
   let ok = false;
   if (edit(s => { for (const id of ids) if (S.toggleTie(s, id, k)) ok = true; return ok ? undefined : false; }) === false) say('Ein Haltebogen braucht direkt danach denselben Ton.');
 }
-/** Zeichen auf alles Markierte; bei Bögen zählt erste und letzte Note. */
+/** Zeichen auf alles Markierte. Den Bindebogen setzt slur() in eingabe.js. */
 export function applyToSelection(sign) {
   const ids = app.sel?.ids;
   if (!ids) return false;
-  if (sign === 'bogen') { if (ids.length < 2) { from = ids[0]; return false; } edit(s => (S.toggleSlur(s, ids[0], ids.at(-1)) ? undefined : false)); return true; }
   if (sign === 'halte') { tie(ids, app.sel.k); return true; }
   edit(s => { for (const id of ids) if (DYNS.some(d => d[0] === sign)) S.setDyn(s, id, sign); else S.toggleArt(s, id, sign); });
   return true;
 }
-export const resetSign = () => { from = null; };

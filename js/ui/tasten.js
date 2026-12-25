@@ -1,14 +1,18 @@
 // Tasten: die einzige Stelle, die entscheidet, welche Taste was auslöst.
 //
-//   Buchstaben     spielen Töne, solange die Klaviatur an ist, sonst sind sie stumm. M schaltet um.
+//   Buchstaben     spielen Töne, solange die Klaviatur an ist, sonst sind sie stumm.
 //   Alles andere   tut immer dasselbe, in jedem Reiter, mit und ohne Klaviatur. Es gilt der markierten
-//                  Note oder, wenn nichts markiert ist, der Marke (siehe eingabe.js).
+//                  Note oder, wenn nichts markiert ist, der Marke (siehe eingabe.js). Dazu gehört die untere
+//                  Reihe ab C, auf der kein Ton liegt: C Bindebogen, V Haltebogen, B Be, N Auflösung, M Klaviatur.
+//
+// Auf einer deutschen Tastatur geht alles ohne Umschalt. Was dort nur mit Umschalt zu haben ist (_ = ?), bekommt keine
+// Aufgabe oder geht auch ohne.
 //
 // Ändert sich hier etwas, gehört es auch in die Übersicht unten und in die Tabelle der beiden READMEs.
 
 import { app, on, step } from './app.js';
 import { $, closePopover, h, isMac, showDialog } from './dom.js';
-import { bind, cancel, copy, cut, go, paste, remove, rest, selectAll, sideways, sign, upDown, walk } from './eingabe.js';
+import { bind, cancel, copy, cut, go, paste, remove, rest, selectAll, sideways, sign, slur, upDown, walk } from './eingabe.js';
 import * as klaviatur from './klaviatur.js';
 import { setValue, toggleDot, toggleTool } from './werkzeug.js';
 import { halt, spieler, toggle as playOrStop } from './klangwerk.js';
@@ -16,11 +20,11 @@ import { pickFile, print, saveProject } from './ablage.js';
 import { start as startText } from './liedtext.js';
 
 const VALUES = [1, 2, 4, 8, 16, 32]; // Notenwerte auf den Ziffern 1 bis 6
-const ALTER = { '#': 1, '+': 1, '-': -1, '=': 0 };
+const ALTER = { '#': 1, '+': 1, '=': 1, b: -1, '-': -1, n: 0 }; // = ist auf englischen Tastaturen das + ohne Umschalt
 
 function down(e) {
   if (e.defaultPrevented || e.isComposing || !e.key || !app.score) return;
-  const el = e.target, k = e.key.toLowerCase(), big = e.shiftKey, done = fn => { e.preventDefault(); fn(); };
+  const el = e.target, k = e.key.toLowerCase(), big = e.shiftKey, done = fn => { e.preventDefault(); fn(); }, once = fn => done(() => { if (!e.repeat) fn(); });
   const field = el.closest?.('input:not([type=checkbox]):not([type=range]):not([type=radio]), textarea, select'), inBox = el.closest?.('.popover, dialog');
   const side = { arrowleft: -1, arrowright: 1 }[k], high = { arrowup: 1, arrowdown: -1 }[k];
 
@@ -45,24 +49,25 @@ function down(e) {
   // Buchstaben: Töne oder nichts
   klaviatur.notice(e);
   if (app.kb.on && klaviatur.mine(e)) return done(() => klaviatur.keydown(e));
-  if (k === 'm') return done(() => klaviatur.toggle());
-  if (klaviatur.mine(e) || /^\p{L}$/u.test(k)) return app.kb.on || e.repeat ? undefined : done(klaviatur.mute);
+  if (k === 'm') return once(() => klaviatur.toggle());
+  if (k === '?' || k === 'ß' || k === '/') return once(overview); // die Taste mit dem Fragezeichen, auch ohne Umschalt
+  if (klaviatur.mine(e) || (/^\p{L}$/u.test(k) && !'cvbn'.includes(k))) return app.kb.on ? undefined : once(klaviatur.mute);
 
   // Alles andere: mit und ohne Klaviatur dasselbe
-  if (k === '?') return done(overview);
   if (k === ' ') return el.closest('button, input, [role=button]') ? undefined : done(() => playOrStop());
   if (k === 'escape') return done(!$('popover').hidden ? closePopover : spieler.on ? halt : cancel);
   if (spieler.on) return;
   if (side) return done(() => sideways(side, big));
   if (high) return done(() => upDown(high, big ? 'oktave' : 'halbton'));
-  if (k === 'enter') return el.closest('button, a, summary, input') ? undefined : done(() => { if (!e.repeat) go(); });
+  if (k === 'enter') return el.closest('button, a, summary, input') ? undefined : once(go);
   if (k === 'delete' || k === 'backspace') return done(remove);
   if (/^[1-6]$/.test(k)) return done(() => setValue(VALUES[k - 1], app.sel ? 0 : app.tool.dots));
-  if (k === '0') return done(rest);
-  if (k === '.' || e.code === 'NumpadDecimal') return done(toggleDot);
-  if (k === ',') return done(() => toggleTool('trip'));
-  if (k in ALTER) return done(() => sign(ALTER[k]));
-  if (k === '_') return done(bind);
+  if (k === '0') return once(rest);
+  if (k === '.' || e.code === 'NumpadDecimal') return once(toggleDot);
+  if (k === ',') return once(() => toggleTool('trip'));
+  if (k in ALTER) return once(() => sign(ALTER[k]));
+  if (k === 'c') return once(slur);
+  if (k === 'v') return once(bind);
 }
 
 // ---------------------------------------------------------------- Übersicht
@@ -86,15 +91,16 @@ export function overview() {
   const more = [
     [['1', '–', '6'], 'Notenwert'], [[ctrl, '←', '→'], 'Note davor, danach markieren'],
     [['.', ','], 'punktiert, Triole'], [[ctrl, 'A'], 'alle markieren'],
-    [['#', '-', '='], 'Kreuz, Be, Auflösungszeichen'], [[ctrl, 'C', 'X', 'V'], 'kopieren, ausschneiden, einfügen'],
-    [['_'], 'an die nächste Note binden'], [[ctrl, 'Z'], 'rückgängig'],
-    [['Esc'], 'abbrechen, abwählen'], [[ctrl, 'S', 'O', 'P'], 'sichern, öffnen, drucken'],
-    [['Leertaste'], 'abspielen, anhalten'], [['?'], 'diese Übersicht'],
+    [['#', 'B', 'N'], 'Kreuz, Be, Auflösungszeichen'], [[ctrl, 'C', 'X', 'V'], 'kopieren, ausschneiden, einfügen'],
+    [['C'], 'Bindebogen beginnen, beenden'], [[ctrl, 'Z'], 'rückgängig'],
+    [['V'], 'Haltebogen zur nächsten Note'], [[ctrl, 'S', 'O', 'P'], 'sichern, öffnen, drucken'],
+    [['M'], 'Klaviatur an, aus'], [['Leertaste'], 'abspielen, anhalten'],
+    [['Esc'], 'abbrechen, abwählen'], [['?'], 'diese Übersicht'],
   ];
   const head = (...cells) => h('tr', {}, cells.map(([text, colspan]) => h('th', { colspan }, text)));
-  const letters = [[white, 'weiße Tasten'], [black, 'schwarze Tasten'], [octave, 'Oktave tiefer, höher'], [[shift, white[0]], 'Ton zum Akkord dazu'], [['M'], 'Klaviatur an, aus']];
+  const letters = [[white, 'weiße Tasten'], [black, 'schwarze Tasten'], [octave, 'Oktave tiefer, höher'], [[shift, white[0]], 'Ton zum Akkord dazu']];
   showDialog('Tasten', h('div', { class: 'uebersicht' },
-    h('p', {}, 'Buchstaben spielen Töne, solange die Klaviatur an ist. Alles andere geht immer gleich, mit und ohne sie. Es wirkt auf das, was auf dem Blatt blau ist: die Eingabemarke oder die markierte Note.'),
+    h('p', {}, 'Buchstaben spielen Töne, solange die Klaviatur an ist. Alles andere geht immer gleich, auch C, V, B, N und M, denn darauf liegt kein Ton. Es wirkt auf das, was auf dem Blatt blau ist: die Eingabemarke oder die markierte Note.'),
     h('table', {},
       h('tbody', {}, head(['Buchstaben', 3]), letters.map(([keys, does]) => h('tr', {}, h('td', { colspan: 2 }, caps(keys)), h('td', {}, does)))),
       h('tbody', {}, head(['Alles andere'], ['nichts markiert'], ['Note markiert']), rows.map(([keys, free, marked]) => h('tr', {}, h('td', {}, caps(keys)), h('td', {}, free), h('td', {}, marked))))),
