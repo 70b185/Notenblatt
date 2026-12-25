@@ -1,12 +1,12 @@
 // PDF-Datei aus der Zeichenliste des Notensatzes: A4, alles als Vektoren, Schriften eingebettet.
 
-import { GLYPHS } from '../engrave/glyphs.js';
+import { styleOf } from '../engrave/stile.js';
 import { FONTS } from '../engrave/fontdata.js';
 import { PAGE } from '../engrave/layout.js';
-import { textWidth } from '../engrave/pen.js';
 
 const MM = 72 / 25.4;
 const n = v => { const s = v.toFixed(4).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
+const m = v => { const s = v.toFixed(6).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
 const hex = (v, w = 4) => v.toString(16).padStart(w, '0').toUpperCase();
 
 /** Liest aus einer TrueType-Datei, was für die Einbettung nötig ist. */
@@ -43,13 +43,13 @@ const outlineOps = d => d.replace(/([MLCZ])([^MLCZ]*)/g, (_, c, a) => (c === 'Z'
  * Ergebnis: Uint8Array
  */
 export async function toPDF(layout, { title = '', author = '' } = {}, loadFont) {
-  const enc = new TextEncoder(), objs = [null];
+  const GLYPHS = styleOf(layout.style).glyphs, enc = new TextEncoder(), objs = [null];
   const add = body => objs.push(body) - 1;
   const stream = async (dict, bytes) => { const z = await deflate(bytes); return { dict: `<<${dict}${z ? '/Filter/FlateDecode' : ''}/Length ${(z || bytes).length}>>`, bytes: z || bytes }; };
 
   // benutzte Zeichen und Schriften
   const glyphs = new Set(), fonts = new Map();
-  const scan = items => { for (const it of items) { if (it[0] === 'g') glyphs.add(it[1]); if (it[0] === 'b') glyphs.add('brace'); if (it[0] === 't') { if (!fonts.has(it[4])) fonts.set(it[4], new Set()); for (const c of it[1]) fonts.get(it[4]).add(c.codePointAt(0)); } if (it[0] === '@') scan(it[4]); } };
+  const scan = items => { for (const it of items) { if (it[0] === 'g') glyphs.add(it[1]); if (it[0] === 't') { if (!fonts.has(it[4])) fonts.set(it[4], new Set()); for (const c of it[1]) fonts.get(it[4]).add(c.codePointAt(0)); } if (it[0] === '@') scan(it[4]); } };
   layout.pages.forEach(p => p.groups.forEach(g => scan(g.items)));
 
   const xref = new Map();
@@ -70,8 +70,7 @@ export async function toPDF(layout, { title = '', author = '' } = {}, loadFont) 
   const draw = items => {
     const o = [];
     for (const it of items) switch (it[0]) {
-      case 'g': o.push(`q ${n(it[4] * 0.004)} 0 0 ${n(-it[4] * 0.004)} ${n(it[2])} ${n(it[3])} cm/${it[1]} Do Q`); break;
-      case 'b': o.push(`q ${n(it[3] * 0.004)} 0 0 ${n(-it[3] * 0.004)} ${n(it[1])} ${n(it[2])} cm/brace Do Q`); break;
+      case 'g': { const k = it[4] * 0.004, r = ((it[5] || 0) * Math.PI) / 180, c = k * Math.cos(r), d = k * Math.sin(r); o.push(`q ${m(c)} ${m(d)} ${m(d)} ${m(-c)} ${n(it[2])} ${n(it[3])} cm/${it[1]} Do Q`); break; }
       case 'l': o.push(`${n(it[5])} w ${n(it[1])} ${n(it[2])} m ${n(it[3])} ${n(it[4])} l S`); break;
       case 'r': o.push(`${n(it[1])} ${n(it[2])} ${n(it[3])} ${n(it[4])} re f`); break;
       case 'o': { const [, x, y, r] = it, k = r * 0.5523; o.push(`${n(x + r)} ${n(y)} m ${n(x + r)} ${n(y + k)} ${n(x + k)} ${n(y + r)} ${n(x)} ${n(y + r)} c ${n(x - k)} ${n(y + r)} ${n(x - r)} ${n(y + k)} ${n(x - r)} ${n(y)} c ${n(x - r)} ${n(y - k)} ${n(x - k)} ${n(y - r)} ${n(x)} ${n(y - r)} c ${n(x + k)} ${n(y - r)} ${n(x + r)} ${n(y - k)} ${n(x + r)} ${n(y)} c f`); break; }
@@ -80,11 +79,11 @@ export async function toPDF(layout, { title = '', author = '' } = {}, loadFont) 
         const flush = () => { if (op) s += (op === 'Z' ? 'h ' : args.map(n).join(' ') + ' ' + { M: 'm', L: 'l', C: 'c' }[op] + ' '); args = []; };
         for (const v of it[1]) if (typeof v === 'string') { flush(); op = v; } else args.push(v);
         flush();
-        o.push(it[2] ? `${n(it[2])} w ${s}S` : s + 'f');
+        o.push(it[2] ? (it[3] ? `q 1 J ${n(it[2])} w ${s}S Q` : `${n(it[2])} w ${s}S`) : s + 'f');
         break;
       }
       case 't': {
-        const [, t, x, y, font, size, a] = it, F = info.get(font), w = textWidth(t, font, size), x0 = a === 'm' ? x - w / 2 : a === 'e' ? x - w : x;
+        const [, t, x, y, font, size, a] = it, F = info.get(font), w = [...t].reduce((sum, c) => sum + (FONTS[font].w[c] ?? 560), 0) * size / 1000, x0 = a === 'm' ? x - w / 2 : a === 'e' ? x - w : x;
         o.push(`BT/${F.id} ${n(size)} Tf 1 0 0 -1 ${n(x0)} ${n(y)} Tm<${[...t].map(c => hex(F.f.cmap.get(c.codePointAt(0)) ?? 0)).join('')}>Tj ET`);
         break;
       }

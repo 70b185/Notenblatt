@@ -7,7 +7,7 @@ import { measuresOf, newScore, newStaff, voltaAt } from '../model/score.js';
 import { meterOf, Q, valueTicks, WHOLE } from '../music/time.js';
 import { parseChord } from '../music/chords.js';
 import { fingering, voicings } from '../music/guitar.js';
-import { CLEFS, instrument } from '../music/instruments.js';
+import { CLEFS, instrument, RHYTHM_PITCH } from '../music/instruments.js';
 
 const STEP = 'CDEFGAB';
 const TYPE = { 1: 'whole', 2: 'half', 4: 'quarter', 8: 'eighth', 16: '16th', 32: '32nd', 64: '64th', 128: '128th' };
@@ -58,7 +58,7 @@ export function toMusicXML(score) {
         if (i === 0) o.push(`<divisions>${D(Q)}</divisions>`);
         if (i === 0 || k.key) o.push(`<key><fifths>${m.key.f}</fifths><mode>${m.key.mode === 'moll' ? 'minor' : 'major'}</mode></key>`);
         if (i === 0 || k.time) o.push(`<time${m.time.sym ? ` symbol="${m.time.sym === 'c' ? 'common' : 'cut'}"` : ''}><beats>${m.time.num}</beats><beat-type>${m.time.den}</beat-type></time>`);
-        if (i === 0) o.push(`<clef><sign>${clef.xml[0]}</sign><line>${clef.xml[1]}</line>${clef.xml[2] ? `<clef-octave-change>${clef.xml[2]}</clef-octave-change>` : ''}</clef>`);
+        if (i === 0) o.push(clef.one ? '<clef><sign>percussion</sign></clef><staff-details><staff-lines>1</staff-lines></staff-details>' : `<clef><sign>${clef.xml[0]}</sign><line>${clef.xml[1]}</line>${clef.xml[2] ? `<clef-octave-change>${clef.xml[2]}</clef-octave-change>` : ''}</clef>`);
         o.push('</attributes>');
       }
       const words = (w, sound = '', place = 'above') => o.push(`<direction placement="${place}"><direction-type><words font-weight="bold">${esc(w)}</words></direction-type>${sound ? `<sound ${sound}/>` : ''}</direction>`);
@@ -75,7 +75,7 @@ export function toMusicXML(score) {
       for (const it of parts[si][i].items) {
         while (chords.length && chords[0].t < it.t + it.d) { const c = chords.shift(); harmony(o, c, D(c.t - it.t)); }
         if (it.first && it.ev?.dyn) o.push(`<direction placement="below"><direction-type><dynamics><${it.ev.dyn}/></dynamics></direction-type></direction>`);
-        writeItem(o, it, D, st, slurIds);
+        writeItem(o, it, D, st, slurIds, clef.one && (score.page.heads === 'striche' ? 'slash' : 'normal'));
       }
       if (top) {
         if (k.tocoda) words('zur Coda', 'tocoda="1"');
@@ -117,7 +117,7 @@ function frame(f) {
   return `<frame><frame-strings>6</frame-strings><frame-frets>${Math.max(4, hi - first + 1)}</frame-frets>${first > 1 ? `<first-fret>${first}</first-fret>` : ''}${f.map((v, i) => (v < 0 ? '' : `<frame-note><string>${6 - i}</string><fret>${v}</fret>${v && hand?.fingers[i] ? `<fingering>${hand.fingers[i]}</fingering>` : ''}</frame-note>`)).join('')}</frame>`;
 }
 
-function writeItem(o, it, D, st, slurIds) {
+function writeItem(o, it, D, st, slurIds, rhythm) {
   const g = it.group, tail = [];
   tail.push('<voice>1</voice>');
   if (!it.full) tail.push(`<type>${TYPE[it.base]}</type>` + '<dot/>'.repeat(it.dots));
@@ -129,7 +129,7 @@ function writeItem(o, it, D, st, slurIds) {
     const list = it.beam.items, i = list.indexOf(it), lv = x => (x ? Math.log2(x.base) - 2 : 0);
     for (let n = 1; n <= lv(it); n++) { const b = lv(list[i - 1]) >= n, a = lv(list[i + 1]) >= n; beams += `<beam number="${n}">${b && a ? 'continue' : b ? 'end' : a ? 'begin' : i === 0 ? 'forward hook' : 'backward hook'}</beam>`; }
   }
-  it.heads.forEach((h, k) => {
+  (rhythm ? it.heads.slice(0, 1) : it.heads).forEach((h, k) => {
     const nota = [];
     if (h.tieIn) nota.push('<tied type="stop"/>');
     if (h.tieOut && h.tieOut !== 'offen') nota.push('<tied type="start"/>');
@@ -141,7 +141,7 @@ function writeItem(o, it, D, st, slurIds) {
       if (art.some(a => ART[a])) nota.push(`<articulations>${art.filter(a => ART[a]).map(a => `<${ART[a]}/>`).join('')}</articulations>`);
       if (art.includes('fermate')) nota.push('<fermata/>');
     }
-    o.push(`<note>${k ? '<chord/>' : ''}<pitch><step>${STEP[h.s]}</step>${h.a ? `<alter>${h.a}</alter>` : ''}<octave>${h.o}</octave></pitch><duration>${D(it.d)}</duration>${h.tieIn ? '<tie type="stop"/>' : ''}${h.tieOut && h.tieOut !== 'offen' ? '<tie type="start"/>' : ''}${tail.join('')}${h.acc !== undefined ? `<accidental${h.caution ? ' cautionary="yes" parentheses="yes"' : ''}>${ACC[h.acc]}</accidental>` : ''}${mod}${it.base > 1 ? `<stem>${it.up ? 'up' : 'down'}</stem>` : ''}${k ? '' : beams}${nota.length ? `<notations>${nota.join('')}</notations>` : ''}</note>`);
+    o.push(`<note>${k ? '<chord/>' : ''}${rhythm ? '<unpitched><display-step>B</display-step><display-octave>4</display-octave></unpitched>' : `<pitch><step>${STEP[h.s]}</step>${h.a ? `<alter>${h.a}</alter>` : ''}<octave>${h.o}</octave></pitch>`}<duration>${D(it.d)}</duration>${h.tieIn ? '<tie type="stop"/>' : ''}${h.tieOut && h.tieOut !== 'offen' ? '<tie type="start"/>' : ''}${tail.join('')}${h.acc !== undefined && !rhythm ? `<accidental${h.caution ? ' cautionary="yes" parentheses="yes"' : ''}>${ACC[h.acc]}</accidental>` : ''}${mod}${it.base > 1 ? `<stem>${it.up || rhythm ? 'up' : 'down'}</stem>` : ''}${rhythm === 'slash' ? '<notehead>slash</notehead>' : ''}${k ? '' : beams}${nota.length ? `<notations>${nota.join('')}</notations>` : ''}</note>`);
   });
 }
 
@@ -232,7 +232,7 @@ export function fromMusicXML(src) {
       for (const el of mx.kids) {
         if (el.name === 'attributes') {
           div = el.num('divisions', div) || div;
-          for (const c of el.all('clef')) { const st = stavesHere[(+c.attr.number || 1) - 1], x = [c.str('sign'), c.num('line'), c.num('clef-octave-change')]; const id = Object.keys(CLEFS).find(k => CLEFS[k].xml.join() === x.join()); if (st && id && !st.events.length) st.clef = id; }
+          for (const c of el.all('clef')) { const st = stavesHere[(+c.attr.number || 1) - 1], x = [c.str('sign'), c.num('line'), c.num('clef-octave-change')]; const id = x[0] === 'percussion' ? 'rhythmus' : Object.keys(CLEFS).find(k => CLEFS[k].xml.join() === x.join()); if (st && id && !st.events.length) { st.clef = id; if (id === 'rhythmus') st.inst = id; } }
         } else if (el.name === 'backup') pos -= el.num('duration');
         else if (el.name === 'forward') pos += el.num('duration');
         else if (el.name === 'direction') { const d = el.all('direction-type').map(x => x.get('dynamics')?.kids[0]?.name).find(Boolean); if (d) dyn[Math.max(0, (el.num('staff', 1) || 1) - 1)] = d; }
@@ -245,10 +245,10 @@ export function fromMusicXML(src) {
           const start = chord ? last : pos, d = el.num('duration');
           if (!chord) { last = pos; pos += d; }
           if (el.has('rest')) { closeRun(st, run, si, el, bars[i].t + T(start), T(d)); continue; }
-          if (el.has('unpitched')) { lost.schlagzeug++; continue; }
+          if (el.has('unpitched') && st.clef !== 'rhythmus') { lost.schlagzeug++; continue; }
           const t = bars[i].t + T(start), dt = T(d), px = el.get('pitch');
-          if (!px) continue;
-          const p = { s: STEP.indexOf(px.str('step')), a: Math.round(px.num('alter')), o: px.num('octave') };
+          if (!px && st.clef !== 'rhythmus') continue;
+          const p = px ? { s: STEP.indexOf(px.str('step')), a: Math.round(px.num('alter')), o: px.num('octave') } : { ...RHYTHM_PITCH };
           if (el.all('tie').some(x => x.attr.type === 'start')) p.tie = true;
           const old = st.events.findLast(e => e.t === t);
           if (old) { if (old.d === dt) { if (!old.p.some(q => q.s === p.s && q.o === p.o)) old.p.push(p); } else lost.stimmen++; continue; }

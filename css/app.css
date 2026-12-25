@@ -6,6 +6,10 @@
 @font-face { font-family: "Fira Sans NB"; src: url(../assets/fonts/FiraSans-Medium.woff2) format("woff2"); font-weight: 500; font-display: block; }
 @font-face { font-family: "Fira Sans NB"; src: url(../assets/fonts/FiraSans-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
 
+@font-face { font-family: "Jazz NB"; src: url(../assets/fonts/NB-Jazz.woff2) format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Hand NB"; src: url(../assets/fonts/NB-Hand.woff2) format("woff2"); font-weight: 500; font-display: block; }
+@font-face { font-family: "Hand NB"; src: url(../assets/fonts/NB-HandBold.woff2) format("woff2"); font-weight: 700; font-display: block; }
+
 :root {
   color-scheme: light;
   --gelb: #ffd21f; --auf-gelb: #000; --gelb-tief: #eab800;
@@ -45,7 +49,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .wahl button[aria-checked=true] { background: var(--text); color: var(--tafel); }
 .kopf .wahl button[aria-checked=true] { background: #000; color: var(--gelb); }
 .tempo { display: flex; align-items: center; gap: 5px; font-weight: 500; white-space: nowrap; }
-.tempo input { width: 62px; height: 36px; border: 1.5px solid #000; border-radius: 4px; background: none; padding: 0 4px 0 8px; color: #000; color-scheme: light; font-weight: 500; }
+.kopf .tempo input { width: 62px; height: 36px; border: 1.5px solid #000; border-radius: 4px; background: #fff; padding: 0 4px 0 8px; color: #000; color-scheme: light; font-weight: 500; }
 .tempo span { display: inline-flex; align-items: center; gap: 4px; }
 .ablage { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 .nackt { border: 0; background: none; border-radius: 4px; min-height: 40px; padding: 0 10px; font-weight: 500; }
@@ -116,6 +120,12 @@ input[type=range] { width: 100%; accent-color: var(--text); height: 28px; margin
 .system .weg { grid-area: 1 / 2 / 3 / 3; border: 0; background: none; font-size: 20px; border-radius: 4px; }
 .system .weg:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
 
+.stile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stile button { border: 1px solid var(--rand); border-radius: 4px; background: none; padding: 0 0 6px; font-weight: 500; overflow: hidden; }
+.stile span { display: block; background: var(--papier); color: var(--tinte); margin-bottom: 6px; border-bottom: 1px solid var(--linie); }
+.stile svg { display: block; width: 100%; height: 64px; fill: currentColor; } .stile svg text { white-space: pre; }
+.stile button[aria-checked=true] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); background: var(--gelb); color: #000; }
+
 /* ---- Akkordfolge */
 .stufen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .stufen .chip { padding: 3px 4px; font-weight: 500; font-size: 16px; min-height: 46px; }
@@ -156,7 +166,9 @@ details { border-top: 1px solid var(--linie); border-bottom: 1px solid var(--lin
 .blatt .ueber { pointer-events: none; }
 .blatt .geist { color: var(--blau); }
 .blatt .geist.fremd { opacity: .55; }
-.blatt .marke-t { fill: var(--blau); }
+.blatt .vor { color: var(--blau); opacity: .75; }
+.blatt .marke-t { fill: var(--blau); } .blatt .marke-t.ziel { opacity: .4; }
+.blatt .lineal { fill: none; stroke: var(--blau); } .blatt .teile { stroke-width: .13; opacity: .6; } .blatt .dauer { stroke-width: .42; } .blatt .dauer.vor { opacity: .4; } .blatt .ende { stroke-width: .24; }
 .mit-geist .eingabe { display: none; }
 .blatt .platzhalter { cursor: text; }
 .blatt .zone { fill: var(--blau); opacity: .1; }
@@ -164,10 +176,38 @@ details { border-top: 1px solid var(--linie); border-bottom: 1px solid var(--lin
 .modus-noten .blatt.frei { cursor: none; }
 .hinweis { position: sticky; left: 0; top: 0; z-index: 2; margin: 0; padding: 10px 16px; background: var(--tafel); border-bottom: 1px solid var(--linie); display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
 
+/* ---- Klaviatur */
+.klavier { grid-area: klavier; flex: none; container-type: inline-size; border-top: 1px solid var(--linie); }
+.klavier { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; padding: 10px 16px 12px; }
+.tasten { position: relative; flex: 1 1 340px; max-width: 600px; height: 112px; display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); touch-action: none; -webkit-user-select: none; user-select: none; }
+.tasten button { border: 1px solid #000; padding: 0 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; touch-action: none; cursor: pointer; }
+.tasten b { font-weight: 500; font-size: 17px; line-height: 1.2; }
+.tasten i { font: italic 15px/1.2 "Old Standard NB", serif; min-height: 18px; }
+.tasten .weiss { grid-row: 1; background: var(--papier); color: #000; margin-right: -1px; border-radius: 0 0 5px 5px; }
+.tasten .weiss i { color: #55534d; }
+.tasten .schwarz { position: absolute; top: 0; width: 5.9%; height: 60%; margin-left: -2.95%; background: #000; color: #fff; border-radius: 0 0 4px 4px; z-index: 1; }
+.tasten .ton { box-shadow: inset 0 -5px var(--blau); } .tasten .schwarz.ton { box-shadow: inset 0 -5px #5b8dff; }
+.tasten .passt::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-bottom: 3px; }
+.tasten .gedrueckt { background: var(--gelb); color: #000; } .tasten .gedrueckt i { color: #000; }
+.tasten :disabled { opacity: .3; }
+.tasten.hinweisen { animation: hinweisen .5s; } @keyframes hinweisen { 30% { outline: 4px solid var(--gelb); outline-offset: 1px; } }
+.hebel { display: grid; grid-template-columns: auto auto auto; gap: 8px 18px; align-items: center; }
+.paar { display: grid; grid-template-columns: 42px minmax(62px, 1fr) 42px; align-items: center; text-align: center; }
+.kappe { border: 1px solid var(--rand); border-radius: 4px; background: var(--feld); height: 40px; padding: 0; font-weight: 500; display: grid; place-items: center; }
+.kappe:hover { border-color: var(--text); } .kappe:disabled { opacity: .35; border-color: var(--rand); cursor: default; }
+.kappe svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.okt { font: italic 19px/1 "Old Standard NB", serif; }
+.rasterwahl { display: flex; align-items: center; gap: 10px; } .rasterwahl .wahl { border-width: 1px; flex: 1; } .rasterwahl .wahl button { min-height: 36px; padding: 4px 9px; flex: 1; } .rasterwahl .wahl button + button { border-left-width: 1px; } .matt { opacity: .45; }
+.enter { grid-area: 1 / 3 / 3 / 4; align-self: stretch; min-width: 96px; padding: 0 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.enter b { font-weight: 600; font-size: 17px; } .enter small { font-size: 13px; opacity: .8; }
+@container (max-width: 960px) { .rasterwahl .name { display: none; } }
+@container (max-width: 520px) { .hebel { gap: 8px 10px; width: 100%; } .paar { grid-template-columns: 38px minmax(54px, 1fr) 38px; } .rasterwahl .wahl button { padding: 4px 5px; } .enter { min-width: 76px; } }
+
 /* ---- Fuß */
 .fuss { grid-area: fuss; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--linie); min-height: 42px; padding: 0 8px 0 16px; }
 .status { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status b { font-weight: 600; }
+.ansicht { border: 1px solid var(--rand); border-radius: 4px; background: none; min-height: 32px; padding: 0 10px; font-weight: 500; white-space: nowrap; display: flex; align-items: center; } .ansicht svg { margin-right: 8px; fill: currentColor; } #klaviatur { margin-right: -6px; } .ansicht[aria-pressed=true] { background: var(--gelb); color: #000; border-color: #000; }
 .pruef { border: 0; background: none; min-height: 40px; padding: 0 8px; font-weight: 500; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
 .pruef::before { content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--rand); }
 .pruef.gut::before { border-color: var(--text); background: var(--text); } .pruef.hinweis::before { border-color: var(--rot); background: none; } .pruef.fehler::before { border-color: var(--rot); background: var(--rot); }
@@ -192,27 +232,27 @@ details { border-top: 1px solid var(--linie); border-bottom: 1px solid var(--lin
 dialog { border: 1.5px solid var(--text); border-radius: 6px; background: var(--tafel); color: var(--text); padding: 22px 24px; max-width: min(440px, calc(100vw - 32px)); box-shadow: var(--schatten); }
 dialog::backdrop { background: #0007; }
 dialog h2 { font: 700 23px/1.2 "Old Standard NB", serif; margin: 0 0 8px; } dialog p { margin: 0 0 12px; }
-.meldung { position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%); z-index: 30; background: #000; color: #fff; padding: 11px 16px; border-radius: 4px; max-width: calc(100vw - 32px); box-shadow: var(--schatten); }
+.meldung { position: fixed; left: 50%; bottom: calc(62px + var(--klavier, 0px)); transform: translateX(-50%); z-index: 30; background: #000; color: #fff; padding: 11px 16px; border-radius: 4px; max-width: calc(100vw - 32px); box-shadow: var(--schatten); }
 #druckbogen { display: none; }
 #zeichen-vorrat { position: absolute; }
 
 /* ---- schmale Fenster: Seitenleiste legt sich über das Blatt */
 @media (max-width: 1080px) {
-  body, body.zu { grid-template: "kopf" auto "register" auto "leiste" auto "pult" minmax(0, 1fr) "fuss" auto / minmax(0, 1fr); }
-  .links, .rechts { display: contents; }
-  body.zu .register { flex-direction: row; border-bottom: 1px solid var(--linie); } body.zu .register button { writing-mode: horizontal-tb; width: auto; }
-  .register button, body.zu .register button { flex: 0 1 auto; padding: 0 14px; min-height: 42px; }
+  body, body.zu { grid-template: "kopf kopf" auto "register modi" auto "werkzeug werkzeug" auto "pult pult" minmax(0, 1fr) "klavier klavier" auto "fuss fuss" auto / auto minmax(0, 1fr); }
+  .links, .rechts, .leiste { display: contents; }
+  body.zu .register { flex-direction: row; border-bottom: 1px solid var(--linie); }
+  .register button, body.zu .register button { writing-mode: horizontal-tb; width: auto; flex: 0 1 auto; padding: 0 11px; min-height: 44px; }
+  .modi { grid-area: modi; border-bottom: 1px solid var(--linie); border-left: 1px solid var(--linie); min-height: 44px; }
+  .werkzeug { grid-area: werkzeug; border-left: 0; margin: 0; border-bottom: 1px solid var(--linie); }
   .tafel { grid-area: pult; z-index: 5; width: min(360px, 100%); box-shadow: var(--schatten); border-right: 1px solid var(--linie); }
 }
-@media (max-width: 860px) {
-  .kopf { flex-wrap: wrap; padding: 7px 12px; } .spiel { gap: 8px; } .breit { display: none; }
-  .modi { width: 100%; border: 0; border-bottom: 1px solid var(--linie); } .modi button { min-height: 42px; }
-  .werkzeug { width: 100%; }
-}
+@media (max-width: 860px) { .breit, .was { display: none; } .kopf { padding: 7px 12px; } }
 @media (max-width: 620px) {
-  .marke { font-size: 21px; } .was { display: none; } .ablage { gap: 0; } .nackt { padding: 0 8px; } .icon { padding: 0; width: 38px; }
-  .kopf { gap: 4px 10px; } .seiten { padding: 12px; } .status { font-size: 14px; } .zoom #zoom { display: none; }
-  .register button, body.zu .register button { flex: 1; padding: 0 6px; }
+  body, body.zu { grid-template: "kopf" auto "register" auto "modi" auto "werkzeug" auto "pult" minmax(0, 1fr) "klavier" auto "fuss" auto / minmax(0, 1fr); }
+  .register button, body.zu .register button { flex: 1; padding: 0 6px; min-height: 40px; } .modi { border-left: 0; padding: 0; min-height: 40px; } .modi button { flex: 1; }
+  .marke { font-size: 21px; } .kopf { gap: 8px; } .spiel { gap: 7px; } .nackt { padding: 0 7px; } .icon { padding: 0; width: 36px; }
+  .seiten { padding: 12px; } .status, .lang { display: none; } .fuss { justify-content: space-between; } .klavier { padding: 8px 12px 10px; } .zoom #zoom { display: none; }
 }
+@media (max-width: 480px) { .kopf .tempo { display: none; } .fuss { gap: 8px; padding-left: 12px; } #klaviatur { margin: 0; } .pruef { font-size: 0; } }
 @media (pointer: coarse) { input[type=text], input[type=number], select, textarea { font-size: 16px; height: 42px; } .wz { min-width: 44px; height: 44px; } textarea { height: auto; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

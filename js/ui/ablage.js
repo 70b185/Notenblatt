@@ -38,7 +38,7 @@ export async function savePDF() {
   catch { say('Das PDF ließ sich nicht erzeugen. Ist die Seite vollständig geladen?'); return false; }
 }
 
-function fillPrint() { $('druckbogen').innerHTML = layout(app.score).pages.map(p => `<svg viewBox="0 0 210 297">${pageBody(p)}</svg>`).join(''); }
+function fillPrint() { const L = layout(app.score); $('druckbogen').innerHTML = L.pages.map(p => `<svg viewBox="0 0 210 297">${pageBody(p, L.style)}</svg>`).join(''); }
 export async function print() {
   if (hosted) { if (await savePDF()) say('Direkt drucken geht in dieser Ansicht nicht. Das PDF hat genau A4: öffnen und drucken.', 7000); return; }
   fillPrint();

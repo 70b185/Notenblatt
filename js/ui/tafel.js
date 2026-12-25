@@ -9,6 +9,7 @@ import { keyFields, row, tempoFields, timeFields } from './felder.js';
 import { drawFolge } from './folge.js';
 import { reveal } from './blatt.js';
 import { klang } from './klangwerk.js';
+import { styleChoice } from './stilwahl.js';
 
 let quiet = false, along = false;
 /** Änderung aus einem Textfeld: Blatt neu setzen, Seitenleiste in Ruhe lassen. */
@@ -27,6 +28,11 @@ function stueck() {
   return [
     h('h2', {}, 'Titel'),
     text('f-title', 'Titel', 'title', 'Name des Stücks'), text('f-subtitle', 'Untertitel', 'subtitle'), text('f-composer', 'Musik', 'composer', 'rechts oben'), text('f-lyricist', 'Text', 'lyricist', 'links oben'), text('f-copyright', 'Fußzeile', 'copyright', 'z. B. © 2026'),
+    h('h2', {}, 'Stil'),
+    styleChoice(pg.style, v => page({ style: v })),
+    h('div', { class: 'reihe', style: 'margin-top:10px' }, h('span', { class: 'name' }, 'Ansicht'), h('div', { class: 'wahl', role: 'radiogroup', 'aria-label': 'Ansicht' }, [['noten', 'Noten'], ['rhythmus', 'Rhythmus']].map(([v, t]) => h('button', { type: 'button', role: 'radio', id: 'f-view-' + v, title: v === 'noten' ? 'Fünf Linien mit Tonhöhen' : 'Eine Linie, nur der Rhythmus', 'aria-checked': String(pg.view === v), onclick: () => page({ view: v }) }, t)))),
+    pg.view === 'rhythmus' || s.staves.some(st => st.clef === 'rhythmus') ? sel('f-heads', 'Notenköpfe', [['koepfe', 'normal'], ['striche', 'Schrägstriche']], pg.heads, v => page({ heads: v })) : null,
+    check('f-count', 'Zählzeiten unter den Noten', pg.count, v => page({ count: v })),
     h('h2', {}, 'Tempo'),
     tempoFields(s.tempo, v => edit(x => { x.tempo = v; }), { ids: true }),
     h('div', { class: 'reihe ganz' }, h('span', { class: 'name' }, 'Swing'), h('div', { class: 'wahl', role: 'radiogroup' }, [[50, 'gerade'], [58, 'leicht'], [66, 'Swing'], [74, 'hart']].map(([v, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(s.swing.amount === v), onclick: () => swing({ amount: v }) }, t)))),
@@ -41,12 +47,16 @@ function stueck() {
     sel('f-pickup', 'Auftakt', [[0, 'keiner'], ...picks], s.pickup, v => edit(x => S.setPickup(x, +v))),
     h('h2', {}, 'Instrumente'),
     ...s.staves.map((st, i) => h('div', { class: 'system' },
-      h('select', { id: 'f-inst-' + i, 'aria-label': `Instrument, System ${i + 1}`, onchange: e => edit(x => { const y = x.staves[i], was = instrument(y.inst).clef; y.inst = e.target.value; if (y.clef === was) y.clef = instrument(y.inst).clef; }) }, opts(INSTRUMENTS.map(n => [n.id, n.name]), st.inst)),
-      h('select', { id: 'f-clef-' + i, 'aria-label': `Schlüssel, System ${i + 1}`, onchange: e => edit(x => { x.staves[i].clef = e.target.value; }) }, opts(Object.entries(CLEFS).map(([k, c]) => [k, c.name]), st.clef)),
+      h('select', { id: 'f-inst-' + i, 'aria-label': `Instrument, System ${i + 1}`, onchange: e => edit(x => { const y = x.staves[i], was = instrument(y.inst).clef; y.inst = e.target.value; if (y.clef === was || y.inst === 'rhythmus' || was === 'rhythmus') y.clef = instrument(y.inst).clef; }) }, opts(INSTRUMENTS.map(n => [n.id, n.name]), st.inst)),
+      h('select', { id: 'f-clef-' + i, 'aria-label': `Schlüssel, System ${i + 1}`, onchange: e => edit(x => { x.staves[i].clef = e.target.value; }) }, opts(Object.entries(CLEFS).filter(([k]) => (k === 'rhythmus') === (st.inst === 'rhythmus')).map(([k, c]) => [k, c.name]), st.clef)),
       s.staves.length > 1 ? h('button', { type: 'button', class: 'weg', 'aria-label': `System ${i + 1} entfernen`, title: 'System entfernen', onclick: () => { edit(x => { x.staves.splice(i, 1); }); say('System entfernt. Strg+Z holt es zurück.'); } }, '×') : null)),
     s.staves.length < 6 ? h('div', { class: 'knoepfe' },
       s.staves.length === 1 && ['klavier', 'orgel'].includes(s.staves[0].inst) ? h('button', { type: 'button', class: 'knopf', onclick: () => edit(x => { x.staves.push(S.newStaff(x, x.staves[0].inst, 'bass')); }) }, 'Linke Hand dazu') : null,
-      h('button', { type: 'button', class: 'knopf', onclick: () => edit(x => { x.staves.push(S.newStaff(x, 'klavier')); }) }, 'System dazu')) : null,
+      h('button', { type: 'button', class: 'knopf', onclick: () => edit(x => { // zweites Klaviersystem: linke Hand; eine Rhythmuszeile bleibt unten
+        const has = c => x.staves.some(s => s.inst === 'klavier' && s.clef === c), at = x.staves.at(-1).clef === 'rhythmus' ? x.staves.length - 1 : x.staves.length;
+        x.staves.splice(at, 0, S.newStaff(x, 'klavier', has('violin') && !has('bass') ? 'bass' : null));
+      }) }, 'System dazu'),
+      s.staves.some(st => st.clef === 'rhythmus') ? null : h('button', { type: 'button', class: 'knopf', title: 'Eine Linie unter den Noten. Die Akkorde werden in diesem Rhythmus geschlagen.', onclick: () => edit(x => { x.staves.push(S.newStaff(x, 'rhythmus')); }) }, 'Rhythmuszeile dazu')) : null,
     h('h2', {}, 'Akkorde auf dem Blatt'),
     check('f-symbols', 'Akkordsymbole zeigen', pg.symbols, v => page({ symbols: v })),
     sel('f-grips', 'Griffbilder', [['ueber', 'über den Noten'], ['anfang', 'gesammelt am Anfang'], ['aus', 'keine']], pg.grips, v => page({ grips: v })),

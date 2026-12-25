@@ -3,14 +3,16 @@
 import { app, edit, emit, on, openPanel, select, selectChord } from './app.js';
 import { $, clamp, say } from './dom.js';
 import { itemsSVG, pageBody } from '../engrave/svg.js';
+import { styleOf } from '../engrave/stile.js';
 import { Pen, glyphWidth, anchor } from '../engrave/pen.js';
 import { headGlyph } from '../engrave/layout.js';
 import * as S from '../model/score.js';
 import { beatLabel, meterOf, valueName, valueTicks, WHOLE } from '../music/time.js';
 import { dia, fromDia, midi, mod, pitchNameDE } from '../music/pitch.js';
 import { chordName, parseChord, roleOf } from '../music/chords.js';
-import { CLEFS } from '../music/instruments.js';
+import { CLEFS, RHYTHM_PITCH } from '../music/instruments.js';
 import { barName } from '../model/check.js';
+import { stops } from '../model/raster.js';
 import { hearChord, hearEvent, hearPitch, spieler } from './klangwerk.js';
 import { openChord } from './akkordfenster.js';
 import { applyBar, barHint } from './taktzeichen.js';
@@ -18,12 +20,13 @@ import { applySign, signHint } from './zeichen.js';
 
 const HALF = 0.59; // halbe Kopfbreite
 let index = new Map(), host, pult;
+const touch = matchMedia('(pointer: coarse)').matches;
 
 // ---------------------------------------------------------------- Zeichnen
 
 export function init() {
   host = $('seiten'); pult = $('pult');
-  on('score', render);
+  on('score', render); on('blatt', render); on('marke', fixed);
   on('select', paint);
   on('mode', () => { document.body.className = document.body.className.replace(/\bmodus-\w+/g, '').trim() + ' modus-' + app.mode; hover = null; layer('maus'); fixed(); });
   on('check', fixed);
@@ -35,38 +38,73 @@ export function init() {
   pointer();
 }
 
+let viewKind = '';
+const bodies = []; // zuletzt gezeichneter Inhalt je Seite
 function render() {
   const L = app.L;
   while (host.children.length < L.pages.length) host.insertAdjacentHTML('beforeend', `<svg class="blatt" viewBox="0 0 210 297" data-seite="${host.children.length}" role="img" aria-label="Seite ${host.children.length + 1}"><g class="inhalt"></g><g class="ueber fest"></g><g class="ueber maus"></g><g class="ueber lauf"></g></svg>`);
   while (host.children.length > L.pages.length) host.lastElementChild.remove();
-  L.pages.forEach((p, i) => { host.children[i].firstElementChild.innerHTML = pageBody(p); });
+  bodies.length = L.pages.length;
+  L.pages.forEach((p, i) => { const body = pageBody(p, L.style); if (body !== bodies[i]) host.children[i].firstElementChild.innerHTML = bodies[i] = body; }); // nur geänderte Seiten
   index = new Map();
   L.systems.forEach((sys, s) => sys.bars.forEach(b => L.parts.forEach((bars, si) => bars[b.i].items.forEach(it => { if (it.ev) { if (!index.has(it.ev.id)) index.set(it.ev.id, []); index.get(it.ev.id).push({ s, sys, si, it, b }); } }))));
-  lit.clear();
+  host.querySelectorAll('.klingt').forEach(e => e.classList.remove('klingt')); lit.clear();
+  const kind = L.oneLine.join();
+  if (kind !== viewKind) { viewKind = kind; idle(); }
   hover = null; layer('maus'); // die Vorschau gilt erst wieder, wenn sich der Zeiger bewegt
   size();
   paint();
 }
 
 const REAL = 210 * (96 / 25.4); // Breite in Originalgröße
-export const sheetWidth = () => (app.prefs.zoom ? REAL * app.prefs.zoom : clamp(pult.clientWidth - 44, 860, 1180));
+/** Ohne eigene Zoomstufe: ganzes Blatt, wenn genug Platz ist, sonst nur der Notenspiegel ohne Ränder. */
+export function sheetWidth() {
+  if (app.prefs.zoom) return REAL * app.prefs.zoom;
+  const page = pult.clientWidth - 44, m = app.score.page.margin;
+  return page >= 860 ? Math.min(page, 1180) : clamp(((pult.clientWidth - 20) * 210) / (212 - 2 * m), 700, 860);
+}
 function size() {
   const w = Math.round(sheetWidth());
   for (const s of host.children) if (s.style.width !== w + 'px') { s.style.width = w + 'px'; s.style.height = Math.round((w * 297) / 210) + 'px'; }
   $('zoom').textContent = Math.round((w / REAL) * 100) + ' %';
-  if (!app.prefs.zoom && w > pult.clientWidth && !pult.dataset.gerueckt) { pult.scrollLeft = (pult.scrollWidth - pult.clientWidth) / 2; pult.dataset.gerueckt = 1; }
+  // passt das Blatt nicht ganz hinein, beginnt die Ansicht am Notenspiegel statt am Papierrand
+  if (w > pult.clientWidth - 30 && pult.dataset.breite !== String(w)) { pult.dataset.breite = w; pult.scrollLeft = host.firstElementChild.offsetLeft + ((app.score.page.margin - 1) * w) / 210 - 6; }
 }
 
 /** Füllt eine Ebene über dem Blatt; parts: Seite → SVG-Text */
-function layer(name, parts = {}) { if (name === 'maus') host.classList.toggle('mit-geist', app.mode === 'noten' && Object.keys(parts).length > 0); for (const s of host.children) { const g = s.querySelector('.' + name), t = parts[s.dataset.seite] || ''; if (g.dataset.leer !== '1' || t) { g.innerHTML = t; g.dataset.leer = t ? '0' : '1'; } } }
+function layer(name, parts = {}) { if (name === 'maus') host.classList.toggle('mit-geist', app.mode === 'noten' && Object.keys(parts).length > 0); for (const s of host.children) { const g = s.querySelector('.ueber.' + name), t = parts[s.dataset.seite] || ''; if (g.dataset.leer !== '1' || t) { g.innerHTML = t; g.dataset.leer = t ? '0' : '1'; } } }
 const inStaff = (sys, si, body) => `<g transform="translate(${sys.x} ${sys.staves[si]}) scale(${sys.sp})">${body}</g>`;
 
 /** Farbe für Markiertes, dazu Eingabemarke und Rotstift. */
 function paint() {
   host.querySelectorAll('.an').forEach(e => e.classList.remove('an'));
+  host.querySelectorAll('.inhalt .vor').forEach(e => e.classList.remove('vor'));
   if (app.sel) for (const id of app.sel.ids) host.querySelectorAll(`.inhalt [data-e="${CSS.escape(id)}"]`).forEach(g => { (app.sel.k !== null && g.classList.contains('note') ? g.querySelectorAll(`[data-h="${app.sel.k}"]`) : [g]).forEach(x => x.classList.add('an')); });
+  if (app.trial) host.querySelectorAll(`.inhalt [data-e="${CSS.escape(app.trial.id)}"]`).forEach(g => g.classList.add('vor'));
   if (app.chord) host.querySelectorAll(`.inhalt [data-c="${CSS.escape(app.chord)}"]`).forEach(g => g.classList.add('an'));
   fixed();
+}
+
+/** Eingabemarke: Dreieck und Strich durch das System */
+const caret = (x, si, cls = 'eingabe') => { const h = app.L.oneLine[si] ? 4.7 : 6.6; return `<path class="marke-t ${cls}" d="M${(x + HALF - 0.55).toFixed(3)}-2.1h1.1l-.47.75v${h}h-.16v-${h}z"/>`; };
+
+/** Klaviatur: unter der Zeile ein Lineal mit den Rasterpositionen des Taktes und der Länge der Note. */
+function ruler(add) {
+  const { trial, sel, L } = app, f = sel?.ids.length === 1 ? S.findEvent(app.score, sel.ids[0]) : trial && S.findEvent(trial.score, trial.id);
+  const si = f ? f.si : app.cursor.si, t = f ? f.ev.t : app.cursor.t, w = where(t);
+  if (!w || w.sys.staves[si] === undefined) return;
+  const y = (L.oneLine[si] ? 4.5 : 6) - (app.score.page.count && si === L.oneLine.length - 1 ? 0.75 : 0), beats = meterOf(w.m.time).beats.map(b => b + w.m.origin);
+  let ticks = '';
+  for (const p of stops(app.score.staves[si], w.m, { raster: app.prefs.raster, trip: app.tool.trip && !sel, base: app.tool.base })) { const k = beats.includes(p) ? 0.5 : 0.28; ticks += `M${(colX(w.b, w.m, p) + HALF).toFixed(3)} ${y - k}v${2 * k}`; }
+  add(w.sys.page, inStaff(w.sys, si, `<path class="lineal teile" d="${ticks}"/>`));
+  if (!f) { add(w.sys.page, inStaff(w.sys, si, caret(w.x, si))); return; }
+  const end = t + f.ev.d;
+  for (const sys of L.systems) for (const b of sys.bars) {
+    const m = L.measures[b.i], a = Math.max(t, m.t), z = Math.min(end, m.t + m.len);
+    if (z <= a) continue;
+    const x0 = a === t ? colX(b, m, a) + HALF : b.left, x1 = z < end ? b.x2 : z === m.t + m.len ? b.x1 - 0.1 : colX(b, m, z) + HALF - 0.45;
+    add(sys.page, inStaff(sys, si, `<path class="lineal dauer${sel ? '' : ' vor'}" d="M${x0.toFixed(3)} ${y}H${Math.max(x0 + 0.3, x1).toFixed(3)}"/>${z === end && sel ? `<path class="lineal ende" d="M${Math.max(x0 + 0.3, x1).toFixed(3)} ${y - 0.62}v1.24"/>` : ''}`));
+  }
 }
 
 const RING = 'M-1 .1C-1.12-.85-.35-1.16.2-1.08 1-1 1.2-.3 1.04.28.86.95.1 1.16-.42 1.02-.98.86-1.16.3-1-.3-.86-.78-.4-1.1.12-1.14';
@@ -81,9 +119,10 @@ function fixed() {
   const L = app.L, out = {};
   if (!L) return;
   const add = (page, s) => { out[page] = (out[page] || '') + s; };
-  if (app.mode === 'noten' && !spieler.on) {
+  if (app.kb.on) { if (!spieler.on) ruler(add); }
+  else if (app.mode === 'noten' && !spieler.on) {
     const c = where(app.cursor.t);
-    if (c && c.sys.staves[app.cursor.si] !== undefined) add(c.sys.page, inStaff(c.sys, app.cursor.si, `<path class="marke-t eingabe" d="M${c.x + HALF - 0.55}-2.1h1.1l-.47.75v6.6h-.16v-6.6z"/>`));
+    if (c && c.sys.staves[app.cursor.si] !== undefined) add(c.sys.page, inStaff(c.sys, app.cursor.si, caret(c.x, app.cursor.si)));
   }
   const open = app.open && app.panel === 'pruefung';
   const seen = new Set();
@@ -141,6 +180,7 @@ function headAt(l) {
   let best = null;
   for (const b of l.sys.bars) for (const it of app.L.parts[l.si][b.i].items) {
     if (it.kind !== 'note') continue;
+    if (app.L.oneLine[l.si]) { const dx = Math.abs(l.lx - it.x - it.hw / 2); if (dx < it.hw * 0.75 && Math.abs(l.ly - 2) < 3.2 && (!best || dx < best.d)) best = { d: dx, it, k: 0, one: true }; continue; }
     for (const hd of it.heads) { const dx = Math.abs(l.lx - (it.x + hd.x + it.hw / 2)), dy = Math.abs(l.ly - hd.y); if (dx < it.hw * 0.62 && dy < 0.5 && (!best || dx + dy < best.d)) best = { d: dx + dy, it, k: hd.k }; }
   }
   return best;
@@ -184,8 +224,34 @@ function nearestSpot(l) {
   return best;
 }
 
+/** Rasterposition, die dem Zeiger am nächsten liegt (Klaviatur) */
+function nearestStop(l) {
+  if (l.head || l.ly < -5 || l.ly > 10) return null;
+  let best = null;
+  for (const t of stops(app.score.staves[l.si], l.m, { raster: app.prefs.raster, trip: app.tool.trip, base: app.tool.base })) { const d = Math.abs(colX(l.b, l.m, t) + HALF - l.lx); if (!best || d < best.d) best = { t, d }; }
+  return best.t;
+}
+
+/** Tonhöhe für eine Note, die nur als Rhythmus gesetzt wird: nächster Akkordton, sonst wie die Note davor. */
+function rhythmPitch(si, t) {
+  const st = app.score.staves[si];
+  if (st.clef === 'rhythmus') return { ...RHYTHM_PITCH };
+  const before = st.events.filter(e => e.p.length && e.t < t).at(-1), ref = before ? before.p.at(-1) : fromDia(CLEFS[st.clef].topDia - 4), ch = parseChord(S.chordAt(app.score, t)?.c || '');
+  if (!ch.ok || ch.nc) return before ? { s: ref.s, a: ref.a, o: ref.o } : { ...ref, a: S.alterAt(app.score, st, app.L.measures, t, ref.s, ref.o) };
+  let best = null;
+  for (let d = dia(ref) - 4; d <= dia(ref) + 4; d++) { const q = fromDia(d), tone = ch.tones.find(x => x.s === q.s); if (tone && (!best || Math.abs(d - dia(ref)) < Math.abs(dia(best) - dia(ref)))) best = { ...q, a: tone.a }; }
+  return best || ref;
+}
+
 /** Was der Klick an dieser Stelle setzen würde. */
 function planNote(l) {
+  if (l && !l.head && app.L.oneLine[l.si]) {
+    if (l.ly < -4 || l.ly > 8) return null;
+    const c = nearestSpot(l);
+    if (!c || (c.kind === 'dazu' && !app.tool.rest)) return null;
+    const p = rhythmPitch(l.si, c.t);
+    return { ...c, si: l.si, sys: l.sys, b: l.b, m: l.m, clef: l.clef, p, now: p.a, rest: app.tool.rest, one: true };
+  }
   if (!l || l.head || l.ly < -6.6 || l.ly > 10.6) return null;
   const c = nearestSpot(l), { tool, score } = app;
   if (!c) return null;
@@ -201,27 +267,29 @@ function planNote(l) {
 let hover = null;
 const REST = { 1: 'restWhole', 2: 'restHalf', 4: 'restQuarter', 8: 'rest8th', 16: 'rest16th', 32: 'rest32nd', 64: 'rest64th' };
 function ghost(c) {
-  const pen = new Pen(), { tool } = app, add = c.kind === 'dazu' && !c.rest, base = add ? c.it.base : tool.base, dots = add ? 0 : tool.dots, hw = glyphWidth(headGlyph(base)), x = c.x - hw / 2, y = (c.clef.topDia - dia(c.p)) / 2;
+  const pen = new Pen(), { tool } = app, add = c.kind === 'dazu' && !c.rest, base = add ? c.it.base : tool.base, dots = add ? 0 : tool.dots, head = headGlyph(base, c.one && app.L.slash), hw = glyphWidth(head), x = c.x - Math.min(hw, 1.3) / 2, y = c.one ? 2 : (c.clef.topDia - dia(c.p)) / 2;
   const chord = parseChord(S.chordAt(app.score, c.t)?.c || ''), role = chord.ok && !chord.nc ? roleOf(chord, midi(c.p)) : null;
   let hints = '';
-  if (tool.hints && chord.ok && !chord.nc && !c.rest) for (let d = c.clef.topDia - 11; d <= c.clef.topDia + 3; d++) { const q = fromDia(d); if (chord.tones.some(t => t.s === q.s)) hints += `<circle cx="${(x - 0.75).toFixed(2)}" cy="${(c.clef.topDia - d) / 2}" r=".17"/>`; }
-  if (c.rest) pen.glyph(REST[base], x, base === 1 ? 1 : 2);
+  if (tool.hints && chord.ok && !chord.nc && !c.rest && !c.one) for (let d = c.clef.topDia - 11; d <= c.clef.topDia + 3; d++) { const q = fromDia(d); if (chord.tones.some(t => t.s === q.s)) hints += `<circle cx="${(x - 0.75).toFixed(2)}" cy="${(c.clef.topDia - d) / 2}" r=".17"/>`; }
+  if (c.rest) pen.glyph(REST[base], x, base === 1 && !c.one ? 1 : 2);
   else {
     if (y >= 5) for (let k = 5; k <= y; k++) pen.line(x - 0.36, k, x + hw + 0.36, k, 0.16);
     if (y <= -1) for (let k = -1; k >= y; k--) pen.line(x - 0.36, k, x + hw + 0.36, k, 0.16);
-    pen.glyph(headGlyph(base), x, y);
+    pen.glyph(head, x, y);
     if (c.p.a !== c.now) { const n = { '-2': 'accidentalDoubleFlat', '-1': 'accidentalFlat', 0: 'accidentalNatural', 1: 'accidentalSharp', 2: 'accidentalDoubleSharp' }[c.p.a]; pen.glyph(n, x - glyphWidth(n) - 0.2, y); }
     for (let i = 0; i < dots; i++) pen.glyph('augmentationDot', x + hw + 0.35 + i * 0.5, Number.isInteger(y) ? y - 0.5 : y);
     if (base > 1 && !add) {
-      const up = y > 2, sx = x + (up ? hw - 0.06 : 0.06); let tip = up ? Math.min(y - 3.5, 2) : Math.max(y + 3.5, 2);
-      if (base >= 8) { const f = { 8: 'flag8th', 16: 'flag16th', 32: 'flag32nd', 64: 'flag64th' }[base] + (up ? 'Up' : 'Down'); pen.glyph(f, sx - 0.06, tip); tip -= anchor(f, up ? 'stemUpNW' : 'stemDownSW')[1]; }
-      pen.line(sx, up ? y - 0.17 : y + 0.17, sx, tip, 0.12);
+      const st = styleOf(app.L.style), up = y > 2 || c.one, d = up ? 1 : -1, [ax, ay] = anchor(head, up ? 'stemUpSE' : 'stemDownNW'), sx = x + (up ? ax - st.stem / 2 : st.stem / 2), n = Math.log2(base) - 2;
+      let tip = up ? Math.min(y - 3.5, 2) : Math.max(y + 3.5, 2);
+      if (n > 0 && st.straight) for (let i = 0; i < n; i++) { const fy = tip + d * i * st.step; pen.path(['M', sx, fy, 'L', sx + 1, fy + d * 0.92, 'L', sx + 1, fy + d * (0.92 + st.beam), 'L', sx, fy + d * (st.beam + 0.08), 'Z']); }
+      else if (n > 0) { const f = { 8: 'flag8th', 16: 'flag16th', 32: 'flag32nd', 64: 'flag64th' }[base] + (up ? 'Up' : 'Down'); pen.glyph(f, sx - st.stem / 2, tip); tip -= anchor(f, up ? 'stemUpNW' : 'stemDownSW')[1]; }
+      pen.line(sx, y - ay, sx, tip, st.stem);
     }
     if (tool.trip && !add) pen.glyph('tuplet3', x + 0.25, y > 2 ? Math.min(y - 3.5, 2) - 0.4 : -1);
   }
-  const name = c.rest ? '' : pitchNameDE(c.p), w = name.length * 1.05 + 0.7, ly = y - 1.9;
+  const name = c.rest || c.one ? '' : pitchNameDE(c.p), w = name.length * 1.05 + 0.7, ly = y - 1.9;
   const tag = name ? `<g transform="translate(${x + hw + 1.1} ${ly})"><rect y="-1.45" width="${w}" height="2" rx=".3" fill="var(--papier)" opacity=".92"/><text x=".35" font-family="Fira Sans NB" font-weight="600" font-size="1.75">${name}</text></g>` : '';
-  layer('maus', { [c.sys.page]: inStaff(c.sys, c.si, `<g class="geist${tool.hints && chord.ok && !chord.nc && !role && !c.rest ? ' fremd' : ''}">${hints}${itemsSVG(pen.out)}${tag}</g>`) });
+  layer('maus', { [c.sys.page]: inStaff(c.sys, c.si, `<g class="geist${tool.hints && chord.ok && !chord.nc && !role && !c.rest && !c.one ? ' fremd' : ''}">${hints}${itemsSVG(pen.out, styleOf(app.L.style).id)}${tag}</g>`) });
   status(describe(c, chord, role));
 }
 function describe(c, chord, role) {
@@ -234,8 +302,8 @@ function describe(c, chord, role) {
   if (!group && end > c.m.t + c.m.len) extra.push('wird über den Taktstrich gebunden');
   if (over && !tool.insert) extra.push(over === 1 ? 'ersetzt eine Note' : `ersetzt ${over} Noten`);
   if (over && tool.insert) extra.push('schiebt die folgenden Noten weiter');
-  if (chord.ok && !chord.nc && !c.rest) extra.push(role ? `${role} von ${chordName(chord, score.page.naming)}` : `kein Ton von ${chordName(chord, score.page.naming)}`);
-  return [c.rest ? 'Pause' : pitchNameDE(c.p), `${v}. ${at}${extra.length ? '. ' + extra.join(', ') : ''}`];
+  if (chord.ok && !chord.nc && !c.rest && !c.one) extra.push(role ? `${role} von ${chordName(chord, score.page.naming)}` : `kein Ton von ${chordName(chord, score.page.naming)}`);
+  return [c.rest ? 'Pause' : c.one ? 'Schlag' : pitchNameDE(c.p), `${v}. ${at}${extra.length ? '. ' + extra.join(', ') : ''}`];
 }
 export function status(t) {
   const o = $('status');
@@ -243,13 +311,14 @@ export function status(t) {
 }
 function idle() {
   const { score, sel, mode, chord } = app;
+  if (app.kb.on && mode === 'noten' && !chord) return status(app.kb.text());
   if (sel) {
     const f = S.findEvent(score, sel.ids[0]), m = S.measureAt(app.L.measures, f.ev.t);
     if (sel.ids.length > 1) return status([`${sel.ids.length} Noten markiert`, 'Pfeiltasten verschieben, Entf löscht, Strg+C kopiert.']);
     return status([(sel.k === null ? f.ev.p : [f.ev.p[sel.k]]).map(pitchNameDE).join(' ') || 'Pause', `markiert. ${barName(m)}, Zählzeit ${beatLabel(meterOf(m.time), f.ev.t - m.origin)}. Notenwert oder Vorzeichen anklicken, um sie zu ändern.`]);
   }
   if (chord) return status('Akkord markiert. Entf löscht ihn.');
-  status({ noten: 'Notenwert wählen und auf die Zeile klicken. Mit der Tastatur: C D E F G A H setzt Noten, 1 bis 6 wählt den Wert.', akkorde: 'Auf eine Zählzeit klicken, um dort einen Akkord zu setzen.', zeichen: signHint(), takte: barHint() }[mode]);
+  status({ noten: app.L.oneLine[app.cursor.si] ? (touch ? 'Notenwert wählen und auf die Linie tippen.' : 'Notenwert wählen und auf die Linie klicken. Mit der Tastatur: Eingabetaste setzt einen Schlag, 0 eine Pause, 1 bis 6 wählt den Wert.') : touch ? 'Notenwert wählen und auf die Zeile tippen. Gedrückt halten zeigt eine Vorschau, dann verschieben.' : 'Notenwert wählen und auf die Zeile klicken. Mit der Tastatur: C D E F G A H setzt Noten, 1 bis 6 wählt den Wert.', akkorde: 'Auf eine Zählzeit klicken, um dort einen Akkord zu setzen.', zeichen: signHint(), takte: barHint() }[mode]);
 }
 
 function zone(l) { // Akkord- und Taktmodus: Fläche unter dem Zeiger
@@ -279,7 +348,13 @@ function show(e) {
   if (chordEl && app.mode !== 'takte') { layer('maus'); const c = app.score.chords.find(x => x.id === chordEl.dataset.c); return status([chordName(parseChord(c?.c || ''), app.score.page.naming), 'anklicken zum Anhören und Ändern.']); }
   if (app.mode === 'noten') {
     const on = headAt(l);
-    if (on && !app.tool.rest) { layer('maus'); const p = on.it.ev.p[on.k]; return status([pitchNameDE(p), 'anklicken zum Anhören und Markieren, ziehen zum Verschieben.']); }
+    if (on && on.it.ev.id !== app.trial?.id && !app.tool.rest) { layer('maus'); const p = on.it.ev.p[on.k]; return status(on.one ? ['Schlag', 'anklicken zum Anhören und Markieren.'] : [pitchNameDE(p), 'anklicken zum Anhören und Markieren, ziehen zum Verschieben.']); }
+    if (app.kb.on) { // hier verlegt ein Klick nur die Eingabestelle, den Ton gibt die Klaviatur
+      const t = nearestStop(l);
+      if (t === null) { layer('maus'); return idle(); }
+      layer('maus', { [l.sys.page]: inStaff(l.sys, l.si, caret(colX(l.b, l.m, t), l.si, 'ziel')) });
+      return status([`${barName(l.m)}, Zählzeit ${beatLabel(meterOf(l.m.time), t - l.m.origin)}`, 'anklicken, um hier weiterzuspielen.']);
+    }
     hover = planNote(l);
     if (!hover) { layer('maus'); return idle(); }
     blatt?.classList.add('frei');
@@ -316,8 +391,8 @@ function pointer() {
     moved = false;
     down = { x: e.clientX, y: e.clientY, l, type: e.pointerType, held: false };
     if (!l) return;
-    const on = app.mode === 'noten' && !app.tool.rest && !e.target.closest('[data-c]') && headAt(l);
-    if (on && e.pointerType !== 'touch') { down.drag = { id: on.it.ev.id, k: on.k, dia: on.it.heads.find(x => x.k === on.k).dia, clef: l.clef, sys: l.sys, si: l.si, rect: l.svg.getBoundingClientRect() }; host.setPointerCapture(e.pointerId); }
+    const at = app.mode === 'noten' && !app.tool.rest && !e.target.closest('[data-c]') && headAt(l), on = at && at.it.ev.id !== app.trial?.id ? at : null;
+    if (on && !on.one && e.pointerType !== 'touch') { down.drag = { id: on.it.ev.id, k: on.k, dia: on.it.heads.find(x => x.k === on.k).dia, clef: l.clef, sys: l.sys, si: l.si, rect: l.svg.getBoundingClientRect() }; host.setPointerCapture(e.pointerId); }
     if (e.pointerType === 'touch') { clearTimeout(hold); hold = setTimeout(() => { if (down) { down.held = true; show(e); navigator.vibrate?.(8); } }, 230); }
   });
   // Nach kurzem Halten folgt die Vorschau dem Finger, das Blatt scrollt dann nicht mit
@@ -370,15 +445,17 @@ function click(e) {
   if (!l) return select(null);
   if (app.mode === 'noten') {
     const on = headAt(l);
+    if (on && on.it.ev.id === app.trial?.id) return;
     if (on && !app.tool.rest) {
       const id = on.it.ev.id;
       if (e.shiftKey && app.sel) return selectRange(app.sel.ids[0], id);
-      select([id], on.it.ev.p.length > 1 ? on.k : null);
+      select([id], on.it.ev.p.length > 1 && !on.one ? on.k : null);
       app.cursor = { si: l.si, t: on.it.ev.t };
       fixed(); idle();
-      hearEvent(id, on.it.ev.p.length > 1 ? on.k : null);
+      hearEvent(id, on.it.ev.p.length > 1 && !on.one ? on.k : null);
       return;
     }
+    if (app.kb.on) { const t = nearestStop(l); layer('maus'); if (t !== null) app.kb.jump(l.si, t); return; }
     const c = planNote(l);
     if (!c) return select(null);
     put(c);
@@ -420,7 +497,8 @@ function placed(id, si, rest, stay = false) {
   if (!rest && app.prefs.vorspielen) hearEvent(id);
   reveal(app.cursor.t);
   const m = S.measureAt(app.L.measures, f.ev.t);
-  status([rest ? 'Pause' : f.ev.p.map(pitchNameDE).join(' '), `gesetzt in ${barName(m)}, Zählzeit ${beatLabel(meterOf(m.time), f.ev.t - m.origin)}.${rest ? '' : ' Pfeil auf und ab ändern die Höhe.'}`]);
+  const one = app.L.oneLine[si];
+  status([rest ? 'Pause' : one ? 'Schlag' : f.ev.p.map(pitchNameDE).join(' '), `gesetzt in ${barName(m)}, Zählzeit ${beatLabel(meterOf(m.time), f.ev.t - m.origin)}.${rest || one ? '' : ' Pfeil auf und ab ändern die Höhe.'}`]);
 }
 
 // ---------------------------------------------------------------- Tastatur-Aktionen
@@ -448,6 +526,8 @@ export function typeNote(step, { stack = false, alter = null } = {}) {
   write([p]);
 }
 export function typeRest() { write([]); }
+/** Setzt eine Note, deren Höhe sich von selbst ergibt (Rhythmusansicht). */
+export function typeBeat() { write([rhythmPitch(app.cursor.si, app.cursor.t)]); }
 function write(ps) {
   const { cursor, tool } = app;
   let id;
@@ -458,6 +538,7 @@ function write(ps) {
   placed(id, cursor.si, !ps.length);
 }
 export function nudge(steps, how = 'stufe') {
+  if (app.score.page.view === 'rhythmus') return say('In der Rhythmusansicht sind die Tonhöhen ausgeblendet. In der Notenansicht lassen sie sich ändern.');
   const ids = app.sel?.ids || (app.last ? [app.last] : []), k = app.sel?.k ?? null;
   if (!ids.length) return;
   const r = edit(s => { let any = false; for (const id of ids) if (S.movePitch(s, id, ids.length === 1 ? k : null, steps, how)) any = true; return any ? undefined : false; }, { merge: 'hoehe' + ids.join() });

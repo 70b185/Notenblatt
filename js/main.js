@@ -1,7 +1,8 @@
 // Start: alles verbinden, letztes Stück laden, Tastatur.
 
 import { glyphDefs } from './engrave/svg.js';
-import { app, emit, load, loadPrefs, on, openPanel, restore, runCheck, saveNow, savePrefs, select, step } from './ui/app.js';
+import { STYLES } from './engrave/stile.js';
+import { app, edit, emit, load, loadPrefs, on, openPanel, restore, runCheck, saveNow, savePrefs, select, step } from './ui/app.js';
 import { $, clamp, closePopover, h, narrow } from './ui/dom.js';
 import * as blatt from './ui/blatt.js';
 import * as werkzeug from './ui/werkzeug.js';
@@ -9,15 +10,17 @@ import * as tafel from './ui/tafel.js';
 import * as kopf from './ui/kopf.js';
 import * as ablage from './ui/ablage.js';
 import * as klangwerk from './ui/klangwerk.js';
+import * as klaviatur from './ui/klaviatur.js';
 import { applyToSelection, tie } from './ui/zeichen.js';
 import { EXAMPLES } from './model/beispiele.js';
 
-document.querySelector('#zeichen-vorrat defs').innerHTML = glyphDefs();
+document.querySelector('#zeichen-vorrat defs').innerHTML = Object.keys(STYLES).map(s => glyphDefs(s)).join('');
 loadPrefs();
-blatt.init(); werkzeug.init(); tafel.init(); kopf.init(); ablage.init(); klangwerk.init();
+blatt.init(); werkzeug.init(); tafel.init(); kopf.init(); ablage.init(); klangwerk.init(); klaviatur.init();
 
 const old = restore();
 app.open = !narrow();
+on('score', () => $('ansicht').setAttribute('aria-pressed', String(app.score.page.view === 'rhythmus')));
 load(old || EXAMPLES[0].make());
 emit('mode'); emit('panel');
 runCheck();
@@ -39,6 +42,7 @@ const zoom = f => { app.prefs.zoom = clamp((blatt.sheetWidth() / (210 * 96 / 25.
 on('zoom', zoom);
 $('kleiner').addEventListener('click', () => zoom(1 / 1.15)); $('groesser').addEventListener('click', () => zoom(1.15));
 $('zoom').addEventListener('click', () => { app.prefs.zoom = 0; savePrefs(); emit('panel'); });
+$('ansicht').addEventListener('click', () => edit(s => { s.page.view = s.page.view === 'rhythmus' ? 'noten' : 'rhythmus'; }));
 addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
 // Knöpfe nehmen dem Blatt beim Klicken nicht den Tastaturfokus weg
@@ -65,12 +69,16 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (field || inBox || e.altKey) return;
+  if (k.startsWith('arrow') && el.matches?.('[type=range]')) return;
+  if (app.kb.on && klaviatur.keydown(e)) return;
+  if (k === 'm') return done(() => klaviatur.toggle());
   if (k === ' ') { if (el.closest('button, input, [role=button]')) return; return done(() => klangwerk.toggle()); }
   if (k === 'escape') { closePopover(); if (klangwerk.spieler.on) return klangwerk.halt(); app.tool.rest = false; app.tool.alter = null; app.tool.trip = false; select(null); emit('tool'); return blatt.idle(); }
   if (k === 'delete' || k === 'backspace') return done(blatt.remove);
   if (app.mode !== 'noten' || klangwerk.spieler.on) return;
   if (k === 'arrowup' || k === 'arrowdown') return done(() => blatt.nudge(k === 'arrowup' ? 1 : -1, e.shiftKey ? 'halbton' : 'stufe'));
   if (k === 'arrowleft' || k === 'arrowright') return done(() => blatt.walk(k === 'arrowright' ? 1 : -1, e.shiftKey));
+  if (k === 'enter' && !el.closest('button, a, summary')) return done(blatt.typeBeat);
   if (k in STEP) return done(() => blatt.typeNote(STEP[k], { stack: e.shiftKey, alter: k === 'b' ? -1 : k === 'h' ? 0 : null }));
   if (/^[1-6]$/.test(k)) return done(() => werkzeug.setValue([1, 2, 4, 8, 16, 32][k - 1], app.sel ? 0 : app.tool.dots));
   if (k === '0') return done(blatt.typeRest);
@@ -82,3 +90,4 @@ document.addEventListener('keydown', e => {
   if (k === 'l' && (app.sel || app.last)) return done(() => tie(app.sel?.ids || [app.last], app.sel?.k ?? null));
   if (k === 's' && app.sel?.ids.length > 1) return done(() => applyToSelection('bogen'));
 });
+document.addEventListener('keyup', klaviatur.keyup);

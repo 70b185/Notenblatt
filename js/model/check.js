@@ -10,7 +10,7 @@ import { chordName, parseChord } from '../music/chords.js';
 import { compareGrip, playable } from '../music/guitar.js';
 import { CLEFS, instrument } from '../music/instruments.js';
 import { notate } from '../engrave/notate.js';
-import { findEvent, measureAt, measuresOf, movePitch, nextEvent, setAlter, setKey, setMark } from './score.js';
+import { contentEnd, findEvent, measureAt, measuresOf, movePitch, nextEvent, setAlter, setKey, setMark } from './score.js';
 
 const MAX = 40;
 export const barName = m => (m.num === 0 ? 'Auftakt' : 'Takt ' + m.num);
@@ -22,11 +22,12 @@ export const barName = m => (m.num === 0 ? 'Auftakt' : 'Takt ' + m.num);
 export function check(score, { crowded = [] } = {}) {
   const out = [], ms = measuresOf(score);
   const add = (level, text, at = {}, fix = null) => { if (out.length < MAX) out.push({ level, text, ...at, fix }); };
-  const sounding = score.staves.some(s => s.events.some(e => e.p.length));
+  const pitched = score.staves.filter(s => !CLEFS[s.clef].one);
+  const sounding = pitched.some(s => s.events.some(e => e.p.length));
 
   bars(score, ms, add);
   form(ms, add);
-  score.staves.forEach((st, si) => notes(score, ms, st, si, add));
+  score.staves.forEach((st, si) => { if (!CLEFS[st.clef].one) notes(score, ms, st, si, add); });
   chords(score, ms, add);
   if (sounding) {
     keyFits(score, ms, add);
@@ -36,7 +37,7 @@ export function check(score, { crowded = [] } = {}) {
   const m0 = meterOf(score.time);
   if (score.swing.amount > 50 && score.swing.unit === 8 && m0.compound) add('tipp', `Swing-Achtel wirken in ${score.time.num}/${score.time.den} nicht: Dort bilden je drei Achtel einen Schlag. Für Swing nimm 4/4 oder stelle auf Sechzehntel um.`, { go: 'swing' });
   for (const i of crowded) add('hinweis', `${barName(ms[i])} ist zu voll für eine Zeile. Kleinere Notengröße wählen.`, { bar: i, go: 'staff' });
-  if ((sounding || score.chords.length) && !score.title.trim()) add('tipp', 'Das Stück hat noch keinen Titel.', { go: 'title' });
+  if (contentEnd(score) > 3 * m0.len && !score.title.trim()) add('tipp', 'Das Stück hat noch keinen Titel.', { go: 'title' });
   const rank = { fehler: 0, hinweis: 1, tipp: 2 };
   return out.sort((a, b) => rank[a.level] - rank[b.level] || (a.bar ?? 1e9) - (b.bar ?? 1e9));
 }
@@ -103,8 +104,8 @@ function chords(score, ms, add) {
       if (extra.length || missing.length) add('hinweis', `${barName(m)}: Der eigene Griff passt nicht zu ${chordName(ch, naming)}: ${[extra.length ? 'fremder Ton ' + extra.map(pcName).join(', ') : '', missing.length ? 'es fehlt ' + missing.map(t => nameDE(t)).join(', ') : ''].filter(Boolean).join('; ')}.`, at, { label: 'Üblichen Griff nehmen', run: s => { const x = s.chords.find(o => o.id === c.id); if (x) delete x.grip; } });
     }
     // lange Melodietöne, die einen Halbton über einem Akkordton liegen
-    const end = score.chords[i + 1]?.t ?? Infinity, st = score.staves[0], beat = meterOf(m.time).felt;
-    for (const e of st.events) {
+    const end = score.chords[i + 1]?.t ?? Infinity, st = score.staves.find(x => !CLEFS[x.clef].one), beat = meterOf(m.time).felt;
+    for (const e of st?.events || []) {
       if (e.t < c.t || e.t >= end || e.d < beat) continue;
       const mm = measureAt(ms, e.t);
       if (!meterOf(mm.time).beats.includes(e.t - mm.origin)) continue;
@@ -114,7 +115,7 @@ function chords(score, ms, add) {
       if (ch.pcs.has(pc) || pc === ch.bassPc) continue;
       const low = ch.tones.find(t => mod(pc - t.pc, 12) === 1);
       if (!low || (ch.shape.seventh === 10 && low.deg === 1)) continue;
-      add('tipp', `${barName(mm)}: Das ${pitchNameDE(p)} reibt sich mit ${chordName(ch, naming)}, es liegt einen Halbton über ${nameDE(low)}. Wenn das so klingen soll, ist alles gut.`, { bar: mm.i, si: 0, ev: e.id, k: e.p.length - 1 });
+      add('tipp', `${barName(mm)}: Das ${pitchNameDE(p)} reibt sich mit ${chordName(ch, naming)}, es liegt einen Halbton über ${nameDE(low)}. Wenn das so klingen soll, ist alles gut.`, { bar: mm.i, si: score.staves.indexOf(st), ev: e.id, k: e.p.length - 1 });
       break;
     }
   });
@@ -152,7 +153,7 @@ function keyFits(score, ms, add) {
   if (Object.values(score.marks).some(m => m.key)) return;
   const count = new Map();
   let total = 0;
-  for (const st of score.staves) for (const e of st.events) for (const p of e.p) { const f = fifthIndex(p); count.set(f, (count.get(f) || 0) + 1); total++; }
+  for (const st of score.staves) if (!CLEFS[st.clef].one) for (const e of st.events) for (const p of e.p) { const f = fifthIndex(p); count.set(f, (count.get(f) || 0) + 1); total++; }
   if (total < 12) return;
   const needs = f => { let n = 0; for (const [q, c] of count) if (q < f - 1 || q > f + 5) n += c; return n; };
   const now = needs(score.key.f);
@@ -169,6 +170,7 @@ function ending(score, ms, add) {
   const used = i => score.staves.some(s => s.events.some(e => e.p.length && e.t < ms[i].t + ms[i].len && e.t + e.d > ms[i].t)) || score.chords.some(c => c.t >= ms[i].t && c.t < ms[i].t + ms[i].len) || Object.keys(ms[i].mark).some(k => k !== 'brk');
   while (last > 0 && !used(last)) last--;
   const empty = ms.length - 1 - last;
+  if (empty > 0 && last < 3 && score.bars === 4) return; // ein neues Blatt darf noch leere Takte haben
   if (empty > 0) add('tipp', empty === 1 ? 'Am Ende steht ein leerer Takt, der mitgedruckt wird.' : `Am Ende stehen ${empty} leere Takte, die mitgedruckt werden.`, { bar: last + 1 }, { label: empty === 1 ? 'Leeren Takt entfernen' : 'Leere Takte entfernen', run: s => { s.bars = Math.max(1, last + 1 - (s.pickup ? 1 : 0)); for (const st of s.staves) st.events = st.events.filter(e => e.p.length || e.t < ms[last].t + ms[last].len); } });
   else if (score.pickup) {
     const m = ms[last], cut = m.full - score.pickup;

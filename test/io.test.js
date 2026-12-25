@@ -94,3 +94,18 @@ test('PDF: A4, Schriften eingebettet, Verweise stimmen', async () => {
   assert.equal(pdf.slice(start, start + 4), 'xref');
   [...pdf.slice(start).matchAll(/^(\d{10}) 00000 n/gm)].forEach((m, i) => assert.ok(pdf.slice(+m[1]).startsWith(`${i + 1} 0 obj`)));
 });
+
+test('Rhythmuszeile: MusicXML hin und zurück, Datei behält Ansicht und Stil', () => {
+  const s = S.newScore({ title: 'Schlag', bars: 2 });
+  s.staves.push(S.newStaff(s, 'rhythmus'));
+  write(s, 0, '1 C5 | 1 D5'); write(s, 1, '4 B4 8 B4 B4 r B4 4 B4 | 2 B4~ 8 B4 B4 4 r');
+  writeChords(s, 'Am | G');
+  Object.assign(s.page, { style: 'jazz', view: 'rhythmus', heads: 'striche', count: true });
+  const { score, notes } = fromMusicXML(toMusicXML(s));
+  assert.deepEqual(notes, []);
+  assert.equal(score.staves[1].clef, 'rhythmus');
+  assert.equal(score.staves[1].inst, 'rhythmus');
+  assert.deepEqual(score.staves[1].events.filter(e => e.p.length).map(e => [e.t, e.d]), s.staves[1].events.filter(e => e.p.length).map(e => [e.t, e.d]));
+  assert.deepEqual(fromFile(toFile(s)).page, s.page);
+  assert.equal(fromFile(toFile(s).replace('"jazz"', '"<x>"')).page.style, 'klassisch');
+});

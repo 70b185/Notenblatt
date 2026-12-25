@@ -144,10 +144,23 @@ export function beatLabel(meter, t) {
     if (rest === 2 * meter.unit) return i + 1 + ' (3. Achtel)'.replace('Achtel', eighthName(meter.unit));
   }
   if (rest * 4 === span) return i + 1 + 'e';
-  if (rest * 4 === 3 * span) return i + 1 + 'a';
+  if (rest * 4 === 3 * span) return i + 1 + '+e';
   return i + 1 + ' und ' + Math.round((rest / span) * 100) / 100;
 }
 const eighthName = u => VALUE_NAMES[WHOLE / u] || 'Teil';
+
+/** Zählzeiten eines Taktes: 1 e + e, in Triolen 1 ta te. quiet: Schlag ohne neue Note. */
+export function countLabels(m, items) {
+  const mt = meterOf(m.time), u = mt.compound ? mt.unit : mt.felt, off = m.t - m.origin, out = new Map();
+  for (const it of items) {
+    if (it.kind !== 'note' || !it.first || it.heads.some(h => h.tieIn)) continue;
+    const t = it.t - m.origin, k = Math.floor(t / u), f = (t - k * u) / u, eq = x => Math.abs(f - x) < 1e-6;
+    const label = eq(0) ? String(k + 1) : eq(0.5) ? '+' : eq(0.25) || eq(0.75) ? 'e' : eq(1 / 3) ? 'ta' : eq(2 / 3) ? 'te' : '';
+    if (label) out.set(it.t, { t: it.t, label, quiet: false });
+  }
+  for (let t = 0; t < mt.len; t += u) if (t >= off && t < off + m.len && !out.has(t + m.origin)) out.set(t + m.origin, { t: t + m.origin, label: String(Math.round(t / u) + 1), quiet: true });
+  return [...out.values()].sort((a, b) => a.t - b.t);
+}
 
 /** Swing: verschiebt die zweite Hälfte jedes Paares. amount = Anteil der ersten Note in Prozent. */
 export function swingTicks(t, amount, unit) {

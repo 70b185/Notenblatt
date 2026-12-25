@@ -8,7 +8,10 @@ export const CLEFS = {
   bass8: { name: 'Bassschlüssel, klingt 1 Oktave tiefer', glyph: 'fClef8vb', y: 1, topDia: 19, xml: ['F', 4, -1] },
   alt: { name: 'Altschlüssel', glyph: 'cClef', y: 2, topDia: 32, xml: ['C', 3, 0] },
   tenor: { name: 'Tenorschlüssel', glyph: 'cClef', y: 1, topDia: 30, xml: ['C', 4, 0] },
+  rhythmus: { name: 'Rhythmus auf einer Linie', glyph: 'unpitchedPercussionClef1', y: 2, topDia: 38, one: true, xml: ['percussion', 0, 0] },
 };
+/** Ton, der auf einer Rhythmuslinie gespeichert wird */
+export const RHYTHM_PITCH = { s: 6, a: 0, o: 4 };
 
 /** lo/hi: klingender Tonumfang (MIDI), poly: gleichzeitig spielbare Töne, gm: Klang in MIDI-Dateien. */
 export const INSTRUMENTS = [
@@ -24,6 +27,7 @@ export const INSTRUMENTS = [
   { id: 'geige', name: 'Geige', sound: 'strings', clef: 'violin', lo: 55, hi: 103, poly: 2, gm: 40 },
   { id: 'cello', name: 'Cello', sound: 'strings', clef: 'bass', lo: 36, hi: 84, poly: 2, gm: 42 },
   { id: 'bass', name: 'Bass', sound: 'bass', clef: 'bass8', lo: 28, hi: 67, poly: 2, gm: 33 },
+  { id: 'rhythmus', name: 'Rhythmus, Schlagmuster', sound: 'wood', clef: 'rhythmus', lo: 0, hi: 127, poly: 1, gm: 115 },
   { id: 'orgel', name: 'Orgel', sound: 'organ', clef: 'violin', lo: 36, hi: 96, poly: 10, gm: 19 },
 ];
 export const instrument = id => INSTRUMENTS.find(i => i.id === id) || INSTRUMENTS[0];

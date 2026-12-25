@@ -86,6 +86,12 @@ export class Klang {
       const o = c.createOscillator(); o.frequency.value = midi > 80 ? 1760 : 1175; o.connect(g); g.connect(this.bus.klick);
       g.gain.setValueAtTime(v * 0.9, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.06);
       o.start(t); o.stop(end = t + 0.07); nodes.push(o);
+    } else if (sound === 'wood') { // Holzblock
+      const o = c.createOscillator(), o2 = c.createOscillator(), g2 = c.createGain(), f = midi > 70 ? 920 : 640;
+      o.type = 'sine'; o.frequency.setValueAtTime(f * 1.25, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.02); o2.type = 'triangle'; o2.frequency.value = f * 2.7; g2.gain.value = 0.3;
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(this.bus[bus]);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 1.3, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.13);
+      end = t + 0.15; for (const x of [o, o2]) { x.start(t); x.stop(end); nodes.push(x); }
     } else if (sound === 'piano' && this.samples.size) {
       let best = null; for (const m of this.samples.keys()) if (best === null || Math.abs(m - midi) < Math.abs(best - midi)) best = m;
       const { buf, off } = this.samples.get(best), s = c.createBufferSource(), lp = c.createBiquadFilter();
@@ -152,6 +158,22 @@ export class Klang {
     const t = this.ctx.currentTime;
     for (const v of this.live) { try { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, fade / 3); v.nodes.forEach(n => { try { n.stop(t + fade); } catch { /* schon aus */ } }); } catch { /* egal */ } }
     this.live.clear();
+  }
+
+  /** Taste drücken: klingt, bis release() kommt. */
+  press(midi, { sound = 'piano', vel = 0.62, part = 'melodie' } = {}) {
+    const key = { up: false, voice: null, at: 0, ready: null };
+    const start = () => { key.at = this.ctx.currentTime; key.voice = this.note({ midi, vel, sound, part }, key.at + 0.004, 9); if (key.up) this.release(key); };
+    if (this.ctx?.state === 'running') start(); else key.ready = this.wake().then(start);
+    return key;
+  }
+  /** Taste loslassen. Auch ein kurzer Tipp klingt lang genug, um ihn zu erkennen. */
+  release(key) {
+    key.up = true;
+    if (!key.voice || key.done) return;
+    key.done = true;
+    const t = Math.max(this.ctx.currentTime, key.at + 0.24), { g, nodes } = key.voice;
+    try { if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t); else g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.07); for (const n of nodes) n.stop(t + 0.5); } catch { /* schon verklungen */ }
   }
 
   /** Kurzes Vorspielen: ein oder mehrere Töne sofort, strum = Abstand zwischen den Tönen. */

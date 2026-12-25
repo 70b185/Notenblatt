@@ -2,7 +2,8 @@
 
 import { layout } from '../engrave/layout.js';
 import { check } from '../model/check.js';
-import { findEvent, needsMore, newScore } from '../model/score.js';
+import { findEvent, measuresOf, needsMore, newScore } from '../model/score.js';
+import { meterOf } from '../music/time.js';
 import { toFile, fromFile } from '../io/datei.js';
 
 const store = {
@@ -13,6 +14,8 @@ const store = {
 export const app = {
   score: null,
   L: null, // Ergebnis des Notensatzes
+  trial: null, // vorläufige Fassung mit einer Note, die noch nicht gesetzt ist: { score, id }
+  kb: { on: false, oct: 4, ps: null }, // Klaviatur: an, Oktave des tiefsten C, gespielte Töne
   undo: [], redo: [], merge: null,
   mode: 'noten', // noten | akkorde | zeichen | takte
   tool: { base: 4, dots: 0, trip: false, alter: null, rest: false, insert: false, hints: true, sign: 'staccato', bar: 'start', times: 2, jump: 'dc' },
@@ -22,7 +25,7 @@ export const app = {
   last: null, // zuletzt gesetzte Note
   panel: 'stueck', open: true,
   found: [], // Befunde der Prüfung
-  prefs: { zoom: 0, begleitung: 'schlagen', klang: 'guitar', klick: false, vorzaehler: false, schleife: false, was: 'alles', vorspielen: true, laut: { melodie: 1, akkorde: 0.8 } },
+  prefs: { zoom: 0, begleitung: 'schlagen', klang: 'guitar', klick: false, vorzaehler: false, schleife: false, klopfen: false, was: 'alles', vorspielen: true, raster: 8, laut: { melodie: 1, akkorde: 0.8 } },
 };
 
 const hooks = {};
@@ -42,9 +45,11 @@ export function edit(fn, { merge = null } = {}) {
 export function step(back) {
   const from = back ? app.undo : app.redo, to = back ? app.redo : app.undo;
   if (!from.length) return;
-  to.push(app.score);
+  const was = app.score;
+  to.push(was);
   app.merge = null;
   show(from.pop());
+  emit('step', { from: was, to: app.score });
 }
 /** Ersetzt das ganze Stück (Neu, Öffnen, Beispiel). */
 export function load(score, { keepUndo = false } = {}) {
@@ -54,6 +59,19 @@ export function load(score, { keepUndo = false } = {}) {
   emit('load');
 }
 
+/** Setzt das Blatt neu, ohne das Stück zu ändern. trial: vorläufige Fassung, die statt seiner zu sehen ist. */
+export function relayout(trial = null) {
+  const score = trial?.score || app.score;
+  app.trial = trial;
+  app.L = layout(score, { extra: extraBars(score), editor: true });
+  emit('blatt');
+}
+/** Leere Takte zum Weiterschreiben: einer, sobald der letzte benutzt ist, und so viele, wie die Eingabemarke braucht. */
+function extraBars(score) {
+  const last = measuresOf(score).at(-1), end = last.t + last.len, len = meterOf(last.time).len;
+  return Math.max(needsMore(score) ? 1 : 0, app.kb.on ? Math.floor((app.cursor.t - end) / len) + 1 : 0);
+}
+
 let checkTimer = 0, saveTimer = 0;
 function show(score) {
   app.score = score;
@@ -61,7 +79,8 @@ function show(score) {
   if (app.chord && !score.chords.some(c => c.id === app.chord)) app.chord = null;
   if (app.last && !findEvent(score, app.last)) app.last = null;
   if (app.cursor.si >= score.staves.length) app.cursor = { si: 0, t: app.cursor.t };
-  app.L = layout(score, { extra: needsMore(score) ? 1 : 0, editor: true });
+  app.trial = null;
+  app.L = layout(score, { extra: extraBars(score), editor: true });
   emit('score');
   clearTimeout(checkTimer);
   checkTimer = setTimeout(runCheck, 160);
@@ -85,7 +104,8 @@ export function loadPrefs() {
     pick('begleitung', v => ['halten', 'schlagen', 'zupfen'].includes(v));
     pick('klang', v => ['guitar', 'piano'].includes(v));
     pick('was', v => ['alles', 'melodie', 'akkorde'].includes(v));
-    for (const k of ['klick', 'vorzaehler', 'schleife', 'vorspielen']) pick(k, v => typeof v === 'boolean');
+    pick('raster', v => [4, 8, 16, 32].includes(v));
+    for (const k of ['klick', 'vorzaehler', 'schleife', 'klopfen', 'vorspielen']) pick(k, v => typeof v === 'boolean');
     for (const k of ['melodie', 'akkorde']) if (typeof p.laut?.[k] === 'number') d.laut[k] = Math.min(1.5, Math.max(0, p.laut[k]));
     if (typeof p.tool?.insert === 'boolean') app.tool.insert = p.tool.insert;
     if (typeof p.tool?.hints === 'boolean') app.tool.hints = p.tool.hints;

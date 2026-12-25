@@ -10,8 +10,8 @@
 // score.marks: { Taktindex: { time, key, tempo, start, end, volta, … } }
 
 import { Q, WHOLE, valueTicks, meterOf } from '../music/time.js';
-import { dia, fromDia, keyAlter, midi, nearestSemis, SEMI, transpose } from '../music/pitch.js';
-import { transposeCode } from '../music/chords.js';
+import { dia, fromDia, fromFifth, keyAlter, midi, mod, nearestSemis, respell, SEMI, transpose } from '../music/pitch.js';
+import { parseChord, transposeCode } from '../music/chords.js';
 import { instrument } from '../music/instruments.js';
 
 export const FORMAT = 'notenblatt';
@@ -34,7 +34,7 @@ export function newScore(over = {}) {
     key: { f: 0, mode: 'dur' },
     pickup: 0, bars: 4,
     staves: [], chords: [], marks: {},
-    page: { staff: 7, perLine: 4, margin: 14, numbers: 'zeile', symbols: true, grips: 'ueber', fingers: false, naming: 'int', cautions: true },
+    page: { staff: 7, perLine: 4, margin: 14, numbers: 'zeile', symbols: true, grips: 'ueber', fingers: false, naming: 'int', cautions: true, style: 'klassisch', view: 'noten', heads: 'koepfe', count: false },
   };
   Object.assign(s, over);
   if (!s.staves.length) s.staves = [newStaff(s)];
@@ -151,24 +151,45 @@ const bare = p => { const q = { s: p.s, a: p.a, o: p.o }; if (p.tie) q.tie = tru
 /**
  * Setzt eine Note, einen Akkord oder (pitches leer) eine Pause.
  * at: { t, group? }; group = neue N-tole { t, d, n, m }, in die die Note fällt.
+ * value: { base, dots } oder { ticks } für eine freie, schon umgerechnete Dauer
  */
 export function place(score, si, at, value, pitches, { insert = false } = {}) {
   const staff = score.staves[si];
   let group = tupletAt(staff, at.t);
-  let d = valueTicks(value.base, value.dots);
+  let d = value.ticks ?? valueTicks(value.base, value.dots);
   if (!group && at.group) {
     if (insert) push(staff, at.group.t, at.group.d);
     group = { id: newId(score), t: at.group.t, d: at.group.d, n: at.group.n, m: at.group.m };
     cut(staff, group.t, group.t + group.d);
     staff.tuplets.push(group);
   }
-  if (group) d = Math.min((d * group.m) / group.n, group.t + group.d - at.t);
+  if (group) d = Math.min(value.ticks ?? (d * group.m) / group.n, group.t + group.d - at.t);
   else if (insert) push(staff, at.t, d);
   cut(staff, at.t, at.t + d, group);
   const ev = { id: newId(score), t: at.t, d, p: pitches.map(bare).sort(byHeight) };
   staff.events.push(ev);
   tidy(staff);
   return ev;
+}
+
+/** Die Notenzeile ohne eine bestimmte Note, für relength(). */
+export const staffWithout = (staff, id) => structuredClone({ events: staff.events.filter(e => e.id !== id), tuplets: staff.tuplets, slurs: staff.slurs });
+
+/**
+ * Gibt einer Note eine neue Dauer. before: die Zeile, wie sie ohne diese Note aussieht. So kommen
+ * überdeckte Noten zurück, wenn die Note wieder kürzer wird.
+ */
+export function relength(score, id, before, at, ticks, { insert = false } = {}) {
+  const f = findEvent(score, id);
+  if (!f) return;
+  const { si, staff, ev } = f, mine = staff.slurs.filter(s => s.a === id || s.b === id);
+  Object.assign(staff, structuredClone(before));
+  const next = place(score, si, at, { ticks }, ev.p.map(p => ({ ...p, tie: false })), { insert });
+  next.id = id;
+  if (ev.art) next.art = ev.art;
+  if (ev.dyn) next.dyn = ev.dyn;
+  staff.slurs = [...staff.slurs.filter(s => !mine.some(x => x.id === s.id)), ...mine];
+  tidy(staff);
 }
 
 /** Fügt einem Akkord einen Ton hinzu. Auf derselben Zeile ersetzt er das Vorzeichen. */
@@ -239,14 +260,14 @@ function tieChain(staff, ei, pitch) {
 export function movePitch(score, id, k, steps, how = 'stufe') {
   const f = findEvent(score, id);
   if (!f) return null;
-  const { staff, ev, ei } = f, ms = measuresOf(score), key = measureAt(ms, ev.t).key;
+  const { staff, ev, ei } = f, ms = measuresOf(score);
   const pick = k === null || k === undefined ? ev.p.slice() : [ev.p[k]];
   const moved = [];
   for (const p of pick) {
     if (!p) continue;
     let q;
     if (how === 'oktave') q = { ...p, o: p.o + steps };
-    else if (how === 'halbton') q = spell(midi(p) + steps, key, steps);
+    else if (how === 'halbton') q = spellAt(score, ev.t, midi(p) + steps);
     else { q = fromDia(dia(p) + steps); q.a = alterAt(score, staff, ms, ev.t, q.s, q.o); }
     if (midi(q) < 12 || midi(q) > 115) return null;
     moved.push([p, q]);
@@ -258,17 +279,34 @@ export function movePitch(score, id, k, steps, how = 'stufe') {
   return ev;
 }
 
-/** Schreibt eine Taste passend zur Tonart. dir: Bewegungsrichtung für leiterfremde Töne. */
-export function spell(m, key, dir = 1) {
-  let best = null;
-  for (let s = 0; s < 7; s++) for (let a = -1; a <= 1; a++) {
-    const o = (m - a - SEMI[s]) / 12 - 1;
-    if (!Number.isInteger(o)) continue;
-    const inKey = keyAlter(key.f, s) === a;
-    const cost = inKey ? 0 : a === 0 ? 1 : (a > 0) === (key.f ? key.f > 0 || (dir > 0 && key.f > -3) : dir >= 0) ? 2 : 3;
-    if (!best || cost < best.cost) best = { cost, p: { s, a, o } };
+/**
+ * Schreibt eine Taste (MIDI-Nummer) so, wie sie an der Stelle t am ehesten gemeint ist: als Ton des
+ * Akkords, dann als Ton der Tonart (in Moll auch der Leitton). Leiterfremde weiße Tasten bleiben ohne
+ * Vorzeichen, schwarze bekommen das übliche: in C-Dur Cis, Es, Fis, Gis, B, in a-Moll Dis statt Es.
+ */
+export function spellAt(score, t, m) {
+  const ch = parseChord(chordAt(score, t)?.c || ''), at = ({ s, a }) => ({ s, a, o: (m - a - SEMI[s]) / 12 - 1 });
+  const same = ({ s, a }) => mod(SEMI[s] + a - m, 12) === 0;
+  const tone = ch.ok && !ch.nc && ch.tones.find(x => Math.abs(x.a) < 2 && same(x));
+  if (tone) return at(tone);
+  const key = measureAt(measuresOf(score), t).key, moll = key.mode === 'moll', scale = [0, 1, 2, 3, 4, 5, 6].map(s => ({ s, a: keyAlter(key.f, s) }));
+  if (moll) scale.push(fromFifth(key.f + 8));
+  const own = scale.find(x => Math.abs(x.a) < 2 && same(x)), white = SEMI.indexOf(mod(m, 12));
+  if (own) return at(own);
+  if (white >= 0) return at({ s: white, a: 0 });
+  const from = key.f - (moll ? 2 : 3);
+  for (let i = from; ; i++) if (same(fromFifth(i))) return at(fromFifth(i));
+}
+/** Schreibt schwarze Tasten als Kreuz (1) oder Be (−1). false: Es gibt nichts umzuschreiben. */
+export function respellAs(pitches, sign) {
+  let any = false;
+  for (const p of pitches) {
+    if (!p.a || Math.sign(p.a) === sign) continue;
+    const q = respell(p, 12 * sign);
+    if (!q || Math.abs(q.a) !== 1 || pitches.some(x => x !== p && dia(x) === dia(q))) continue;
+    Object.assign(p, q); any = true;
   }
-  return best.p;
+  return any;
 }
 
 export function setAlter(score, id, k, a) {

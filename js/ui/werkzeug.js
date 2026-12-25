@@ -3,9 +3,11 @@
 import { app, edit, emit, on, savePrefs, setMode } from './app.js';
 import { $, glyphIcon, h, keyHint, penIcon, svgIcon } from './dom.js';
 import * as S from '../model/score.js';
-import { valueName, WHOLE } from '../music/time.js';
-import { hearChord, hearEvent } from './klangwerk.js';
+import { valueName, valueTicks, WHOLE } from '../music/time.js';
+import { midi } from '../music/pitch.js';
+import { hearChord, hearEvent, hearMidi } from './klangwerk.js';
 import { nudge, remove, typeRest } from './blatt.js';
+import { alterTone, rest, setLength } from './klaviatur.js';
 import { applyToSelection, DYNS, resetSign, SIGNS, tie } from './zeichen.js';
 import { JUMPS } from './taktzeichen.js';
 
@@ -25,11 +27,13 @@ function current() {
   return { base: 0, dots: 0, ev: f.ev };
 }
 export function setValue(base, dots) {
+  if (setLength(valueTicks(base, dots))) { Object.assign(app.tool, { base, dots }); return emit('tool'); }
   if (app.sel) { edit(s => { for (const id of app.sel.ids) S.setValue(s, id, { base, dots }, { insert: app.tool.insert }); }); hearEvent(app.sel.ids[0]); }
   Object.assign(app.tool, { base, dots });
   emit('tool');
 }
 export function setAlter(a) {
+  if (app.kb.on && !app.sel) return alterTone(a);
   if (app.sel) { edit(s => { for (const id of app.sel.ids) S.setAlter(s, id, app.sel.ids.length === 1 ? app.sel.k : null, a); }); hearEvent(app.sel.ids[0], app.sel.k); return; }
   app.tool.alter = app.tool.alter === a ? null : a;
   emit('tool');
@@ -37,29 +41,36 @@ export function setAlter(a) {
 export function toggleDot() { const c = current(); setValue(c.base || app.tool.base, c.dots ? 0 : 1); }
 export function toggleTool(k) { app.tool[k] = !app.tool[k]; if (k === 'insert' || k === 'hints') savePrefs(); emit('tool'); }
 export function listen() {
+  if (app.kb.ps && !app.sel) return hearMidi(app.kb.ps.map(midi), app.cursor.si);
   if (app.sel) return hearEvent(app.sel.ids[0], app.sel.k);
   if (app.chord) { const c = app.score.chords.find(x => x.id === app.chord); return hearChord(c.c, c.grip); }
   if (app.last) hearEvent(app.last);
 }
 
 function notes() {
-  const c = current(), t = app.tool, some = app.sel || app.last;
+  const c = current(), t = app.tool, some = app.sel || app.last, tone = app.sel || (!app.kb.on && app.last), pg = app.score.page, rhythm = pg.view === 'rhythmus', setPage = o => edit(s => { Object.assign(s.page, o); });
   const alters = new Set(app.sel ? app.sel.ids.flatMap(id => { const p = S.findEvent(app.score, id).ev.p; return (app.sel.k === null ? p : [p[app.sel.k]]).map(x => x.a); }) : [t.alter]);
   return [
     ...VALUES.map(([b, g], i) => btn(valueName({ base: b, dots: 0 }), G(g, b === 1 ? 7 : 6.2), () => setValue(b, app.sel ? 0 : t.dots), { on: c.base === b && !t.rest, key: String(i + 1) })),
     btn('Punktiert', penIcon(p => { p.glyph('noteheadBlack', 0, 0); p.glyph('augmentationDot', 1.6, 0, 1.25); }, [-0.2, -0.8, 2.6, 1.6], 8), toggleDot, { on: c.dots > 0, key: '.' }),
     btn('Triole: drei Noten in der Zeit von zwei', penIcon(p => { p.glyph('tuplet3', 0.1, 0.75, 1); p.line(-1.3, 0, -0.35, 0, 0.16); p.line(1.55, 0, 2.5, 0, 0.16); p.line(-1.3, 0, -1.3, 0.8, 0.16); p.line(2.5, 0, 2.5, 0.8, 0.16); }, [-1.5, -1, 4.2, 2], 7), () => toggleTool('trip'), { on: t.trip, key: 'T' }),
     gap(),
-    ...[[-1, 'Be', 'accidentalFlat', '-'], [0, 'Auflösungszeichen', 'accidentalNatural', 'N'], [1, 'Kreuz', 'accidentalSharp', '+']].map(([a, n, g, k]) => btn(n, G(g, 8), () => setAlter(a), { on: a === 0 && !app.sel ? t.alter === 0 : alters.has(a) && (a !== 0 || t.alter === 0), key: k })),
-    btn('Doppel-Be', G('accidentalDoubleFlat', 7), () => setAlter(-2), { on: alters.has(-2) }), btn('Doppelkreuz', G('accidentalDoubleSharp', 8), () => setAlter(2), { on: alters.has(2) }),
+    ...(rhythm ? [
+      ...[['koepfe', 'Runde Notenköpfe', 'noteheadBlack'], ['striche', 'Schrägstriche statt Notenköpfe', 'noteheadSlashHorizontalEnds']].map(([v, l, g]) => btn(l, G(g, 11), () => setPage({ heads: v }), { on: pg.heads === v })),
+      btn('Zählzeiten unter die Noten schreiben', '', () => setPage({ count: !pg.count }), { on: pg.count, word: 'Zählzeiten' }),
+      btn('Beim Abspielen klopfen statt Töne spielen', '', () => { app.prefs.klopfen = !app.prefs.klopfen; savePrefs(); emit('tool'); }, { on: app.prefs.klopfen, word: 'Klopfen' }),
+    ] : [
+      ...[[-1, 'Be', 'accidentalFlat', '-'], [0, 'Auflösungszeichen', 'accidentalNatural', 'N'], [1, 'Kreuz', 'accidentalSharp', '+']].map(([a, n, g, k]) => btn(n, G(g, 8), () => setAlter(a), { on: a === 0 && !app.sel ? t.alter === 0 : alters.has(a) && (a !== 0 || t.alter === 0), key: k })),
+      btn('Doppel-Be', G('accidentalDoubleFlat', 7), () => setAlter(-2), { on: alters.has(-2) }), btn('Doppelkreuz', G('accidentalDoubleSharp', 8), () => setAlter(2), { on: alters.has(2) }),
+    ]),
     gap(),
-    btn('Pause: der nächste Klick setzt eine Pause', G('restQuarter', 7), () => toggleTool('rest'), { on: t.rest, key: '0' }),
+    btn(app.kb.on ? 'Pause an dieser Stelle' : 'Pause: der nächste Klick setzt eine Pause', G('restQuarter', 7), () => (app.kb.on ? rest() : toggleTool('rest')), { on: t.rest, key: '0' }),
     btn('Haltebogen zum selben Ton', penIcon(p => { p.glyph('noteheadBlack', 0, 0); p.glyph('noteheadBlack', 3, 0); p.path(['M', 0.7, 0.8, 'C', 1.6, 1.9, 2.6, 1.9, 3.500, 0.8, 'C', 2.6, 1.6, 1.6, 1.6, 0.7, 0.8, 'Z']); }, [-0.1, -0.7, 4.5, 2.5], 6.2), () => tie(app.sel?.ids || [app.last], app.sel?.k ?? null), { off: !some, key: 'L' }),
     gap(),
     btn('Einschieben: neue Noten schieben die folgenden weiter, statt sie zu ersetzen', '', () => toggleTool('insert'), { on: t.insert, word: 'Einschieben' }),
     gap(),
-    btn('Ton höher', line(ARROW.up), () => nudge(1), { off: !some, key: 'Pfeil auf' }), btn('Ton tiefer', line(ARROW.down), () => nudge(-1), { off: !some, key: 'Pfeil ab' }),
-    btn('Anhören', line(ARROW.ear), listen, { off: !some && !app.chord }), btn('Löschen', line(ARROW.bin), remove, { off: !some && !app.chord, key: 'Entf' }),
+    ...(rhythm ? [] : [btn('Ton höher', line(ARROW.up), () => nudge(1), { off: !tone, key: 'Pfeil auf' }), btn('Ton tiefer', line(ARROW.down), () => nudge(-1), { off: !tone, key: 'Pfeil ab' })]),
+    btn('Anhören', line(ARROW.ear), listen, { off: !some && !app.chord && !app.kb.ps }), btn('Löschen', line(ARROW.bin), remove, { off: !some && !app.chord, key: 'Entf' }),
   ];
 }
 

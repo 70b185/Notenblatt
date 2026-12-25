@@ -1,6 +1,6 @@
 // Kleine Helfer für die Oberfläche: Elemente bauen, Notenzeichen als Symbole.
 
-import { Pen, glyphBox } from '../engrave/pen.js';
+import { Pen, glyphBox, inStyle } from '../engrave/pen.js';
 import { itemsSVG } from '../engrave/svg.js';
 
 export const $ = id => document.getElementById(id);
@@ -22,13 +22,13 @@ export function h(tag, attrs = {}, ...kids) {
 
 /** Notenzeichen aus Bravura, sp = Pixel je Zwischenraum. */
 export function glyphIcon(name, sp = 5.6, pad = 0) {
-  const [x0, y0, x1, y1] = glyphBox(name), w = x1 - x0 + 2 * pad, hh = y1 - y0 + 2 * pad;
+  const [x0, y0, x1, y1] = inStyle('klassisch', () => glyphBox(name)), w = x1 - x0 + 2 * pad, hh = y1 - y0 + 2 * pad;
   return `<svg width="${(w * sp).toFixed(1)}" height="${(hh * sp).toFixed(1)}" viewBox="${x0 - pad} ${y0 - pad} ${w} ${hh}" aria-hidden="true"><use href="#z-${name}"/></svg>`;
 }
 /** Zeichnung mit der Feder des Notensatzes. box: [x, y, Breite, Höhe] in Zwischenräumen */
 export function penIcon(draw, box, sp = 5.6) {
   const pen = new Pen();
-  draw(pen);
+  inStyle('klassisch', () => draw(pen));
   return `<svg width="${box[2] * sp}" height="${box[3] * sp}" viewBox="${box.join(' ')}" aria-hidden="true">${itemsSVG(pen.out)}</svg>`;
 }
 export const svgIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;

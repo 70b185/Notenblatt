@@ -13,16 +13,17 @@ const LOUD = { ppp: 0.2, pp: 0.3, p: 0.42, mp: 0.54, mf: 0.66, f: 0.8, ff: 0.92,
 
 /**
  * opts: { melodie, akkorde, begleitung: 'halten'|'schlagen'|'zupfen', klang: 'guitar'|'piano',
- *         klick, vorzaehler, from (Takt), to (Takt, einschließlich) }
+ *         klick, vorzaehler, klopfen (Melodie als Rhythmus), from (Takt), to (Takt, einschließlich) }
+ * Steht im Stück eine Rhythmuszeile, schlägt die Begleitung deren Rhythmus.
  * Ergebnis: { notes, bars, total }; Zeiten in Sekunden (at, dur) und Ticks (tick, len).
  */
 export function ablauf(score, opts = {}) {
-  const o = { melodie: true, akkorde: true, begleitung: 'schlagen', klang: 'guitar', klick: false, vorzaehler: false, ...opts };
+  const o = { melodie: true, akkorde: true, begleitung: 'schlagen', klang: 'guitar', klick: false, vorzaehler: false, klopfen: false, ...opts };
   const ms = measuresOf(score);
   let order = playOrder(ms);
   if (o.from !== undefined) { const k = order.indexOf(o.from); order = k >= 0 ? order.slice(k) : [o.from]; }
   if (o.to !== undefined) order = order.slice(0, Math.max(1, order.lastIndexOf(o.to) + 1));
-  const notes = [], bars = [];
+  const notes = [], bars = [], strum = score.staves.findIndex(st => st.clef === 'rhythmus' && st.events.some(e => e.p.length)), useStrum = o.akkorde && strum >= 0 && score.chords.length > 0;
   let sec = 0, tick = 0, voicing = null, prev = null;
   const loud = score.staves.map(() => LOUD.mf);
   const slurred = score.staves.map(st => { const set = new Set(); for (const s of st.slurs) { const i = st.events.findIndex(e => e.id === s.a), j = st.events.findIndex(e => e.id === s.b); for (let k = i; k < j; k++) set.add(st.events[k].id); } return set; });
@@ -49,21 +50,22 @@ export function ablauf(score, opts = {}) {
       st.events.forEach((e, ei) => {
         if (e.t < m.t || e.t >= m.t + m.len) return;
         if (e.dyn && LOUD[e.dyn]) loud[si] = LOUD[e.dyn];
-        if (!o.melodie || !e.p.length) return;
+        if (!e.p.length || (si === strum && useStrum) || !o.melodie) return;
         const local = e.t - m.t, plain = !!tupletAt(st, e.t), art = e.art || [];
         let vel = loud[si] * (e.dyn === 'sfz' ? 1.35 : 1) * (art.includes('akzent') ? 1.2 : 1) * (art.includes('marcato') ? 1.28 : 1) * (mt.beats[0] === local + off ? 1.06 : 1);
-        for (const p of e.p) {
+        const knock = o.klopfen || st.clef === 'rhythmus';
+        for (const p of knock ? e.p.slice(0, 1) : e.p) {
           if (isHeld(st, ei, p) && !(local === 0 && prev !== i - 1)) continue;
           const len = soundLen(st, ei, p), inBar = Math.min(len, m.len - local);
           let end = at(local + inBar, plain) + (len - inBar) * spt;
           let dur = end - at(local, plain);
           dur *= art.includes('staccato') ? 0.5 : art.includes('marcato') ? 0.8 : art.includes('tenuto') || slurred[si].has(e.id) ? 1 : inst.sound === 'piano' || inst.sound === 'guitar' ? 0.96 : 0.9;
-          notes.push({ at: at(local, plain), dur, tick: tick + bend(local, plain), len: Math.max(1, len * (art.includes('staccato') ? 0.5 : 0.95)), midi: midi(p), vel: Math.min(1, vel), sound: inst.sound, gm: inst.gm, part: si, ev: e.id });
+          notes.push({ at: at(local, plain), dur, tick: tick + bend(local, plain), len: Math.max(1, len * (art.includes('staccato') ? 0.5 : 0.95)), midi: knock ? 76 : midi(p), vel: Math.min(1, vel), sound: knock ? 'wood' : inst.sound, gm: inst.gm, part: si, ev: e.id });
         }
       });
     });
 
-    if (o.akkorde) voicing = comp(score, m, mt, o, { at, bend, tick, spt }, notes, voicing, ms);
+    if (o.akkorde) voicing = comp(score, m, mt, o, { at, bend, tick, spt, prev }, notes, voicing, useStrum ? score.staves[strum] : null);
     if (o.klick) for (const b of mt.beats) if (b >= off && b - off < m.len) notes.push({ at: at(b - off, true), dur: 0.05, midi: b === 0 ? 88 : 76, vel: b === 0 ? 0.6 : 0.4, sound: 'click', part: 'klick' });
 
     const end = at(m.len, true);
@@ -90,7 +92,7 @@ function soundLen(st, ei, p) {
 }
 
 /** Begleitung eines Taktes aus den Akkordsymbolen. */
-function comp(score, m, mt, o, clock, notes, prev, ms) {
+function comp(score, m, mt, o, clock, notes, prev, pattern) {
   const end = m.t + m.len, off = m.t - m.origin;
   let cur = null;
   for (const c of score.chords) if (c.t <= m.t) cur = c;
@@ -108,6 +110,16 @@ function comp(score, m, mt, o, clock, notes, prev, ms) {
       const seq = up ? list.slice().reverse() : list, gap = guitar ? (o.begleitung === 'halten' ? 0.028 : 0.011) : 0;
       seq.forEach((n, i) => { const x = clock.at(t) + i * gap; notes.push({ at: x, dur: Math.max(0.1, clock.at(until) - x), tick: clock.tick + clock.bend(t) + Math.round((i * gap) / clock.spt), len: Math.max(1, until - t), midi: n, vel: vel * (guitar && i === 0 ? 1 : 0.92), sound: o.klang, gm: guitar ? 24 : 0, part: 'akkorde', chord: s.c.id }); });
     };
+    if (pattern) { // Rhythmus aus der eigenen Zeile: auf den Schlag abwärts, dazwischen aufwärts
+      pattern.events.forEach((e, ei) => {
+        const t = e.t - m.t;
+        if (!e.p.length || t < a || t >= b || isHeld(pattern, ei, e.p[0])) return;
+        const on = mt.beats.some(x => x - off === t), art = e.art || [], first = notes.length;
+        hit(t, Math.min(t + soundLen(pattern, ei, e.p[0]) * (art.includes('staccato') ? 0.4 : 1), m.len), on ? tones : tones.slice(1), (on ? 0.46 : 0.38) * (art.includes('akzent') || art.includes('marcato') ? 1.35 : 1), !on);
+        for (const x of notes.slice(first)) x.ev = e.id;
+      });
+      continue;
+    }
     if (o.begleitung === 'halten') { hit(a, b, tones, 0.5); continue; }
     const beats = mt.beats.map(t => t - off).filter(t => t >= a && t < b);
     if (!beats.includes(a)) beats.unshift(a);

@@ -1,26 +1,44 @@
 #!/usr/bin/env python3
 """Erzeugt die Bestandteile, die Notenblatt aus freien Quellen übernimmt.
 
-Aufruf:  python3 tools/build-assets.py <bravura-redist> <old-standard-dir> <fira-dir> <piano-mp3-dir>
+Aufruf:  python3 tools/build-assets.py <quellen-ordner>
 
-  js/engrave/glyphs.js     Umrisse und Maße der Notenzeichen (aus Bravura, SIL OFL 1.1)
+Der Ordner enthält die ausgepackten Quellen (siehe QUELLEN unten):
+  Bravura von github.com/steinbergmedia/bravura, die übrigen Notenschriften aus den npm-Paketen
+  @vexflow-fonts/*, die Textschriften aus @expo-google-fonts/*, das Klavier aus
+  @audio-samples/piano-mp3-velocity8.
+
+Ergebnis:
+  js/engrave/zeichen/*.js  Umrisse und Maße der Notenzeichen, eine Datei je Stil
   js/engrave/fontdata.js   Zeichenbreiten der Textschriften, damit der Satz ohne Browser rechnen kann
-  assets/fonts/*           Lateinische Teilmengen von Old Standard und Fira Sans (SIL OFL 1.1)
-  assets/piano/*.mp3       Gekürzte Aufnahmen des Salamander Grand Piano (CC BY 3.0, Alexander Holm)
+  assets/fonts/*           lateinische Teilmengen der Textschriften
+  assets/piano/*.mp3       gekürzte Klavieraufnahmen
+Lizenzen: siehe lizenzen/README.md
 """
 import json, os, subprocess, sys
-from fontTools.ttLib import TTFont
+from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.cu2quPen import Cu2QuPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont, newTable
 from fontTools.pens.basePen import BasePen
 from fontTools import subset
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+QUELLEN = {
+    'klassisch': ('bravura/repo/redist/otf/Bravura.otf', 'bravura/repo/redist/Bravura.json', 'Bravura, © Steinberg Media Technologies GmbH'),
+    'modern': ('vf/sebastian/package/sebastian.otf', 'vf/sebastian/package/metadata.json', 'Sebastian, © Florian Kretlow und Ben Byram-Wigfield'),
+    'jazz': ('vf/musejazz/package/musejazz.otf', 'vf/musejazz/package/metadata.json', 'MuseJazz, © Torsten Hämmerle und Abraham Lee'),
+    'skizze': ('vf/petaluma/package/petaluma.otf', 'vf/petaluma/package/metadata.json', 'Petaluma, © Steinberg Media Technologies GmbH'),
+}
+
 GLYPHS = {
     'brace': 0xE000, 'repeatDot': 0xE044, 'segno': 0xE047, 'coda': 0xE048,
-    'gClef': 0xE050, 'gClef8vb': 0xE052, 'cClef': 0xE05C, 'fClef': 0xE062, 'fClef8vb': 0xE064,
+    'gClef': 0xE050, 'gClef8vb': 0xE052, 'cClef': 0xE05C, 'unpitchedPercussionClef1': 0xE069, 'fClef': 0xE062, 'fClef8vb': 0xE064,
     **{f'timeSig{i}': 0xE080 + i for i in range(10)},
     'timeSigCommon': 0xE08A, 'timeSigCutCommon': 0xE08B, 'timeSigPlus': 0xE08C,
     'noteheadWhole': 0xE0A2, 'noteheadHalf': 0xE0A3, 'noteheadBlack': 0xE0A4,
+    'noteheadSlashHorizontalEnds': 0xE101, 'noteheadSlashWhiteWhole': 0xE102, 'noteheadSlashWhiteHalf': 0xE103,
     'augmentationDot': 0xE1E7,
     'flag8thUp': 0xE240, 'flag8thDown': 0xE241, 'flag16thUp': 0xE242, 'flag16thDown': 0xE243,
     'flag32ndUp': 0xE244, 'flag32ndDown': 0xE245, 'flag64thUp': 0xE246, 'flag64thDown': 0xE247,
@@ -39,7 +57,7 @@ GLYPHS = {
     **{f'tuplet{i}': 0xE880 + i for i in range(10)},
     'metNoteWhole': 0xECA2, 'metNoteHalfUp': 0xECA3, 'metNoteQuarterUp': 0xECA5,
     'metNote8thUp': 0xECA7, 'metNote16thUp': 0xECA9,
-    'metNote32ndUp': 0xECAB, 'metNote64thUp': 0xECAD, 'metAugmentationDot': 0xECB7,
+    'metNote32ndUp': 0xECAB, 'metAugmentationDot': 0xECB7,
 }
 
 
@@ -68,32 +86,35 @@ class PathPen(BasePen):
         pass
 
 
-def build_glyphs(redist):
-    font = TTFont(os.path.join(redist, 'otf', 'Bravura.otf'))
-    cmap, gs, hmtx = font.getBestCmap(), font.getGlyphSet(), font['hmtx']
-    meta = json.load(open(os.path.join(redist, 'Bravura.json')))
+def build_glyphs(src, style):
+    otf, metafile, credit = QUELLEN[style]
+    font = TTFont(os.path.join(src, otf))
+    cmap, gs, hmtx, k = font.getBestCmap(), font.getGlyphSet(), font['hmtx'], 1000 / font['head'].unitsPerEm
+    meta = json.load(open(os.path.join(src, metafile)))
+    anchors = meta.get('glyphsWithAnchors', {})
     out = {}
     for name, cp in GLYPHS.items():
         gname = cmap[cp]
-        pen = PathPen(gs)
+        pen, box = PathPen(gs), BoundsPen(gs)
         gs[gname].draw(pen)
-        bb = meta['glyphBBoxes'].get(name)
-        assert bb, name
-        rec = {'w': hmtx[gname][0], 'b': [round(v * 250) for v in (*bb['bBoxSW'], *bb['bBoxNE'])], 'd': ''.join(pen.out)}
-        an = meta['glyphsWithAnchors'].get(name) or {}
-        keep = {k: [round(v * 250) for v in an[k]] for k in ('stemUpSE', 'stemDownNW', 'stemUpNW', 'stemDownSW') if k in an}
+        gs[gname].draw(box)
+        x0, y0, x1, y1 = box.bounds
+        rec = {'w': round(max(hmtx[gname][0], x1) * k), 'b': [round(v * k) for v in (x0, y0, x1, y1)], 'd': ''.join(pen.out)}
+        an = anchors.get(name) or {}
+        keep = {a: [round(v * 250) for v in an[a]] for a in ('stemUpSE', 'stemDownNW', 'stemUpNW', 'stemDownSW') if a in an}
         if keep:
             rec['a'] = keep
         out[name] = rec
-    lines = ',\n'.join(f'  {k}: {json.dumps(v, separators=(",", ":"))}' for k, v in out.items())
-    with open(os.path.join(ROOT, 'js/engrave/glyphs.js'), 'w') as f:
+    os.makedirs(f'{ROOT}/js/engrave/zeichen', exist_ok=True)
+    lines = ',\n'.join(f'  {n}: {json.dumps(v, separators=(",", ":"))}' for n, v in out.items())
+    with open(f'{ROOT}/js/engrave/zeichen/{style}.js', 'w') as f:
         f.write('// Erzeugt von tools/build-assets.py. Nicht von Hand ändern.\n'
-                '// Umrisse der Notenzeichen aus der Schrift Bravura, © Steinberg Media Technologies GmbH,\n'
-                '// SIL Open Font License 1.1 (siehe lizenzen/OFL-Bravura.txt).\n'
+                f'// Umrisse der Notenzeichen aus der Schrift {credit},\n'
+                '// SIL Open Font License 1.1 (siehe lizenzen/).\n'
                 '// Einheit: 250 = ein Zwischenraum im Notensystem; y zeigt nach oben.\n'
                 '// w = Breite, b = Rahmen [x0, y0, x1, y1], d = Umriss, a = Ansatzpunkte für den Hals.\n'
-                'export const GLYPHS = {\n' + lines + '\n};\n')
-    print('glyphs.js', len(out), 'Zeichen')
+                'export default {\n' + lines + '\n};\n')
+    print('Notenzeichen', style, len(out), os.path.getsize(f'{ROOT}/js/engrave/zeichen/{style}.js') // 1024, 'KB')
 
 
 LATIN = (list(range(0x20, 0x7F)) + list(range(0xA0, 0x180)) + [0x1E9E] +
@@ -101,45 +122,76 @@ LATIN = (list(range(0x20, 0x7F)) + list(range(0xA0, 0x180)) + [0x1E9E] +
           0x2039, 0x203A, 0x20AC, 0x2116, 0x2122, 0x2212, 0x00D7, 0x2190, 0x2192, 0x266D, 0x266E, 0x266F])
 
 
-def sub(src, dst, flavor=None, hint=False):
+def to_truetype(font):
+    """Wandelt CFF-Umrisse in TrueType-Umrisse um, weil der PDF-Export nur solche einbettet."""
+    if 'glyf' in font:
+        return
+    order, gs, upm = font.getGlyphOrder(), font.getGlyphSet(), font['head'].unitsPerEm
+    glyphs = {}
+    for n in order:
+        pen = TTGlyphPen(gs)
+        gs[n].draw(Cu2QuPen(pen, upm / 1000, reverse_direction=True))
+        glyphs[n] = pen.glyph()
+    font['loca'] = newTable('loca')
+    font['glyf'] = glyf = newTable('glyf')
+    glyf.glyphOrder, glyf.glyphs = order, glyphs
+    del font['CFF ']
+    glyf.compile(font)
+    maxp = font['maxp']
+    maxp.tableVersion = 0x00010000
+    for k in ('maxTwilightPoints', 'maxStorage', 'maxFunctionDefs', 'maxInstructionDefs', 'maxStackElements', 'maxSizeOfInstructions', 'maxComponentElements'):
+        setattr(maxp, k, 0)
+    maxp.maxZones = 1
+    font['post'].formatType = 2.0
+    font['post'].extraNames, font['post'].mapping = [], {}
+    font.sfntVersion = '\x00\x01\x00\x00'
+
+
+def sub(src, dst, flavor, family):
     font = TTFont(src)
+    to_truetype(font)
     opt = subset.Options()
-    opt.flavor = flavor
-    opt.hinting = hint
+    opt.hinting = False
     opt.layout_features = ['kern', 'liga', 'lnum', 'tnum', 'mark', 'mkmk', 'ccmp', 'locl']
     opt.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
     opt.notdef_outline = True
     s = subset.Subsetter(opt)
     s.populate(unicodes=LATIN)
     s.subset(font)
+    for rec in font['name'].names:  # veränderte Fassung, eigener Name (OFL)
+        if rec.nameID in (1, 3, 4, 6, 16):
+            rec.string = family.replace(' ', '') if rec.nameID == 6 else family
     font.flavor = flavor
     font.save(dst)
-    return font
 
 
-def build_fonts(old, fira):
+def build_fonts(src):
     faces = {
-        'serif': (f'{old}/400Regular/OldStandardTT_400Regular.ttf', 'OldStandard-Regular'),
-        'serifItalic': (f'{old}/400Regular_Italic/OldStandardTT_400Regular_Italic.ttf', 'OldStandard-Italic'),
-        'serifBold': (f'{old}/700Bold/OldStandardTT_700Bold.ttf', 'OldStandard-Bold'),
-        'sans': (f'{fira}/400Regular/FiraSans_400Regular.ttf', 'FiraSans-Regular'),
-        'sansMedium': (f'{fira}/500Medium/FiraSans_500Medium.ttf', 'FiraSans-Medium'),
-        'sansSemi': (f'{fira}/600SemiBold/FiraSans_600SemiBold.ttf', 'FiraSans-SemiBold'),
+        'serif': ('oldstd/package/400Regular/OldStandardTT_400Regular.ttf', 'OldStandard-Regular'),
+        'serifItalic': ('oldstd/package/400Regular_Italic/OldStandardTT_400Regular_Italic.ttf', 'OldStandard-Italic'),
+        'serifBold': ('oldstd/package/700Bold/OldStandardTT_700Bold.ttf', 'OldStandard-Bold'),
+        'sans': ('fira/package/400Regular/FiraSans_400Regular.ttf', 'FiraSans-Regular'),
+        'sansMedium': ('fira/package/500Medium/FiraSans_500Medium.ttf', 'FiraSans-Medium'),
+        'sansSemi': ('fira/package/600SemiBold/FiraSans_600SemiBold.ttf', 'FiraSans-SemiBold'),
+        'jazz': ('vf/musejazztext/package/musejazztext.otf', 'NB-Jazz'),
+        'hand': ('hand/caveat/package/500Medium/Caveat_500Medium.ttf', 'NB-Hand'),
+        'handBold': ('hand/caveat/package/700Bold/Caveat_700Bold.ttf', 'NB-HandBold'),
     }
     data = {}
-    for key, (src, name) in faces.items():
+    for key, (path, name) in faces.items():
         ttf = f'{ROOT}/assets/fonts/{name}.ttf'
-        sub(src, ttf)
-        sub(src, f'{ROOT}/assets/fonts/{name}.woff2', 'woff2')
+        sub(f'{src}/{path}', ttf, None, name)
+        sub(f'{src}/{path}', ttf.replace('.ttf', '.woff2'), 'woff2', name)
         f = TTFont(ttf)
         upm, cmap, hmtx = f['head'].unitsPerEm, f.getBestCmap(), f['hmtx']
-        os2 = f['OS/2']
+        gs, box = f.getGlyphSet(), BoundsPen(f.getGlyphSet())
+        gs[cmap[ord('H')]].draw(box)
         data[key] = {
-            'file': name, 'cap': round(getattr(os2, 'sCapHeight', 0.7 * upm) / upm, 3),
-            'asc': round(f['hhea'].ascent / upm, 3), 'desc': round(f['hhea'].descent / upm, 3),
+            'file': name, 'cap': round(box.bounds[3] / upm, 3),
             'w': {chr(c): round(hmtx[g][0] * 1000 / upm) for c, g in sorted(cmap.items())},
         }
-        print(name, os.path.getsize(ttf) // 1024, 'KB ttf,', os.path.getsize(ttf.replace('.ttf', '.woff2')) // 1024, 'KB woff2')
+        missing = [c for c in 'ÄÖÜäöüßéèàçñ„“–’' if ord(c) not in cmap]
+        print(name, os.path.getsize(ttf) // 1024, 'KB ttf,', os.path.getsize(ttf.replace('.ttf', '.woff2')) // 1024, 'KB woff2', 'fehlt: ' + ''.join(missing) if missing else '')
     with open(f'{ROOT}/js/engrave/fontdata.js', 'w') as f:
         f.write('// Erzeugt von tools/build-assets.py. Nicht von Hand ändern.\n'
                 '// Breiten in Tausendstel der Schriftgröße; cap = Versalhöhe.\n'
@@ -159,14 +211,16 @@ def build_piano(src):
         dur = 7.0 if midi < 48 else 6.0 if midi < 60 else 5.0 if midi < 72 else 3.6 if midi < 84 else 2.4
         out = f'{ROOT}/assets/piano/{midi}.mp3'
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{src}/{n}{octv}v8.mp3', '-t', str(dur),
-                        '-af', f'afade=t=out:st={dur - 1.2}:d=1.2:curve=qsin', '-ac', '1', '-ar', '44100',
-                        '-map_metadata', '-1', '-codec:a', 'libmp3lame', '-b:a', '64k', out], check=True)
+                        '-af', f'afade=t=out:st={dur - 1.2}:d=1.2:curve=qsin', '-ac', '2', '-ar', '44100',  # stereo: in Mono löschen sich die beiden Mikrofone aus
+                        '-map_metadata', '-1', '-codec:a', 'libmp3lame', '-b:a', '96k', out], check=True, stdin=subprocess.DEVNULL)
     total = sum(os.path.getsize(f'{ROOT}/assets/piano/{f}') for f in os.listdir(f'{ROOT}/assets/piano'))
     print('Klavier:', len(names), 'Töne,', total // 1024, 'KB')
 
 
 if __name__ == '__main__':
-    redist, old, fira, piano = sys.argv[1:5]
-    build_glyphs(redist)
-    build_fonts(old, fira)
-    build_piano(piano)
+    quellen = sys.argv[1]
+    for stil in QUELLEN:
+        build_glyphs(quellen, stil)
+    build_fonts(quellen)
+    if '--ohne-klavier' not in sys.argv:
+        build_piano(f'{quellen}/piano/package/audio')

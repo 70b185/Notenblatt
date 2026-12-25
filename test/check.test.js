@@ -72,8 +72,9 @@ test('Form: fehlende Gegenstücke', () => {
   assert.equal(texts(s), '');
 });
 test('Leere Takte am Ende, Auftakt und Schlusstakt', () => {
-  const s = make({ bars: 4 }, '1 C4');
-  assert.match(texts(s), /3 leere Takte/);
+  assert.equal(texts(make({ bars: 4 }, '1 C4')), '', 'ein begonnenes Blatt ist kein Fehler');
+  const s = make({ bars: 6 }, '1 C4');
+  assert.match(texts(s), /5 leere Takte/);
   fixAll(s);
   assert.equal(S.measuresOf(s).length, 1);
   const a = S.newScore({ title: 'x', bars: 1 });
@@ -84,7 +85,7 @@ test('Leere Takte am Ende, Auftakt und Schlusstakt', () => {
   assert.equal(texts(a), '');
 });
 test('Kein Titel, zu schnelle Noten, volle Zeile', () => {
-  const s = make({ title: '', tempo: { bpm: 220, base: 4, dots: 0 } }, '64 C4 D4 E4 F4 G4 A4 B4 C5');
+  const s = make({ title: '', tempo: { bpm: 220, base: 4, dots: 0 } }, '64 C4 D4 E4 F4 G4 A4 B4 C5 2 C5 | 1 C5 C5 C5');
   assert.match(texts(s), /noch keinen Titel/);
   assert.match(texts(s), /Millisekunden/);
   assert.match(texts(s, { crowded: [0] }), /zu voll/);
@@ -126,4 +127,17 @@ test('Ablauf: Begleitung klingt nach dem Akkord', () => {
     }
   }
   assert.equal(ablauf(s, { akkorde: false }).notes.length, 0);
+});
+test('Rhythmuszeile gibt der Begleitung das Schlagmuster', () => {
+  const s = S.newScore({ title: 'x', bars: 1, tempo: { bpm: 60, base: 4, dots: 0 } });
+  s.staves.push(S.newStaff(s, 'rhythmus'));
+  write(s, 1, '4 B4 8 B4 B4 4 r 8 r B4');
+  assert.deepEqual([...new Set(ablauf(s).notes.map(n => n.sound))], ['wood'], 'ohne Akkorde klopft sie');
+  S.setChord(s, 0, 'Am');
+  const a = ablauf(s, { klang: 'piano' }).notes;
+  assert.deepEqual([...new Set(a.map(n => Math.round(n.at * 1e6) / 1e6))], [0, 1, 1.5, 3.5]);
+  assert.ok(a.every(n => [9, 0, 4].includes(n.midi % 12)));
+  assert.equal(texts(s), '', 'keine Meldungen über Tonhöhen');
+  write(s, 0, '4 C5 D5 2 E5');
+  assert.ok(ablauf(s, { klopfen: true, akkorde: false }).notes.every(n => n.sound === 'wood'));
 });

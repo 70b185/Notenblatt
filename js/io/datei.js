@@ -7,6 +7,7 @@ import { FORMAT, VERSION, newScore, newStaff, MAX_BARS } from '../model/score.js
 import { CLEFS, INSTRUMENTS } from '../music/instruments.js';
 import { meterOf } from '../music/time.js';
 import { parseChord } from '../music/chords.js';
+import { STYLES } from '../engrave/stile.js';
 
 export const EXT = '.notenblatt.json';
 export const toFile = score => JSON.stringify({ ...score, format: FORMAT, version: VERSION }, null, 1);
@@ -52,13 +53,15 @@ export function clean(raw) {
   s.page = {
     ...s.page, staff: num(p.staff, 4, 12, 7), perLine: int(p.perLine, 0, 12, 4), margin: num(p.margin, 6, 30, 14), numbers: one(p.numbers, ['zeile', 'jeder', 'aus'], 'zeile'),
     symbols: p.symbols !== false, grips: one(p.grips, ['ueber', 'anfang', 'aus'], 'ueber'), fingers: p.fingers === true, naming: one(p.naming, ['int', 'de'], 'int'), cautions: p.cautions !== false,
+    style: one(p.style, Object.keys(STYLES), 'klassisch'), view: one(p.view, ['noten', 'rhythmus'], 'noten'), heads: one(p.heads, ['koepfe', 'striche'], 'koepfe'), count: p.count === true,
   };
   const ids = new Set();
   let n = 0;
   const id = v => { const x = typeof v === 'string' && /^\w{1,24}$/.test(v) && !ids.has(v) ? v : 'x' + ++n; ids.add(x); return x; };
   s.staves = arr(raw.staves).slice(0, 8).map(st => {
     const inst = INSTRUMENTS.some(i => i.id === st?.inst) ? st.inst : 'klavier';
-    const out = { id: id(st?.id), inst, clef: CLEFS[st?.clef] ? st.clef : INSTRUMENTS.find(i => i.id === inst).clef, events: [], tuplets: [], slurs: [] };
+    if (inst === 'rhythmus' || st?.clef === 'rhythmus') st = { ...st, clef: 'rhythmus' };
+    const out = { id: id(st?.id), inst: st?.clef === 'rhythmus' ? 'rhythmus' : inst, clef: CLEFS[st?.clef] ? st.clef : INSTRUMENTS.find(i => i.id === inst).clef, events: [], tuplets: [], slurs: [] };
     let end = 0;
     for (const e of arr(st?.events).filter(e => e && Number.isInteger(e.t) && Number.isInteger(e.d) && e.t >= 0 && e.d > 0 && e.t + e.d < MAX_T).sort((a, b) => a.t - b.t)) {
       if (e.t < end) continue; // Überlappung
