@@ -329,10 +329,11 @@ export function status(t) {
   const o = $('status');
   if (Array.isArray(t)) { const b = document.createElement('b'); b.textContent = cap(words(t[0])); o.replaceChildren(b, ' ' + words(t[1])); } else o.textContent = cap(words(t || ''));
 }
-/** Antwort auf eine Taste, die hier nichts bewirkt. Ist die Fußzeile zu schmal dafür, als Meldung. */
+/** Antwort auf eine Taste, die hier nichts bewirkt. Passt sie nicht ganz in die Fußzeile, dazu als Meldung. */
 export function explain(t) {
+  const line = $('status');
   status(t);
-  if ($('status').offsetWidth < 330) say([t].flat().map(words).join(' '));
+  if (!line.offsetWidth || line.scrollWidth > line.clientWidth) say([t].flat().map(words).join(' '), 5200);
 }
 /** Fußzeile, wenn der Zeiger nicht auf dem Blatt ist: was die Tasten tun, sonst was ein Klick täte. */
 function idle() {
