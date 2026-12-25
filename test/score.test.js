@@ -140,6 +140,30 @@ test('Töne verschieben: Stufe, Halbton, Oktave', () => {
   assert.equal(S.findEvent(sc, e.id).ev.p[0].o, 3);
 });
 
+test('Mehrere Noten verschieben: Übergebundene rücken nur ein Mal', () => {
+  const sc = S.newScore(), a = put(sc, 0, V(4), 'G4').id, b = put(sc, Q, V(4), 'G4').id, c = put(sc, 2 * Q, V(4), 'C5').id, done = new Set();
+  S.toggleTie(sc, a, null);
+  for (const id of [a, b, c]) assert.ok(S.movePitch(sc, id, null, 1, 'oktave', done));
+  assert.deepEqual(sc.staves[0].events.map(e => e.p[0].o), [5, 5, 6]);
+  assert.equal(sc.staves[0].events[0].p[0].tie, true);
+});
+
+test('Vorzeichen: Schwarze Tasten werden umgeschrieben, alles andere ändert sich auf seiner Zeile', () => {
+  const show = p => 'CDEFGAB'[p.s] + ({ '-1': 'b', 0: '', 1: '#' })[p.a] + p.o;
+  const to = (a, ...names) => { const ps = names.map(x => P(x)), now = new Map(S.withAlter([{ all: ps, pick: ps }], a)); return ps.map(p => show(now.get(p) || p)).join(' '); };
+  assert.deepEqual([to(1, 'F4'), to(-1, 'F4'), to(0, 'F#4'), to(1, 'F#4')], ['F#4', 'Fb4', 'F4', 'F#4']);
+  assert.deepEqual([to(-1, 'G#4'), to(1, 'Ab4'), to(-1, 'A#4'), to(1, 'Db5')], ['Ab4', 'G#4', 'Bb4', 'C#5']); // gleicher Klang
+  assert.deepEqual([to(-1, 'B#4'), to(-1, 'E#4'), to(1, 'Cb5')], ['Bb4', 'Eb4', 'C#5']); // klingen als weiße Taste: nichts umzuschreiben
+  assert.equal(to(1, 'C4', 'E4', 'G4', 'Bb4'), 'C4 E4 G4 A#4'); // im Akkord nur die schwarze Taste
+  assert.equal(to(1, 'C4', 'E4', 'G4'), 'C#4 E#4 G#4');
+  assert.equal(to(-1, 'F#4', 'G4'), 'F#4 G4'); // auf der G-Zeile sitzt schon ein Ton
+  assert.equal(to(-1, 'F#4', 'G#4', 'A#4'), 'Gb4 Ab4 Bb4'); assert.equal(to(1, 'Gb4', 'Ab4', 'Bb4'), 'F#4 G#4 A#4');
+  const sc = S.newScore(), a = put(sc, 0, V(4), 'G#4').id, b = put(sc, Q, V(4), 'G#4').id, c = put(sc, 2 * Q, V(4), 'C5').id;
+  S.toggleTie(sc, a, null);
+  S.setAlter(sc, [b, c], null, -1);
+  assert.deepEqual(sc.staves[0].events.map(e => show(e.p[0]) + (e.p[0].tie ? '~' : '')), ['Ab4~', 'Ab4', 'C5']);
+});
+
 test('Taktart ändern: Noten fließen neu, Akkorde ohne Melodie behalten ihren Takt', () => {
   const sc = S.newScore();
   for (let i = 0; i < 8; i++) put(sc, i * Q, V(4), 'C4');

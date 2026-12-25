@@ -6,12 +6,12 @@ import { cap, t } from '../sprache.js';
 
 export const $ = id => document.getElementById(id);
 
-const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 /** Übersetzt einen festen Text und nennt die Tasten so, wie sie auf diesem Rechner heißen. */
 export function words(x) {
   if (typeof x !== 'string') return x;
   const s = t(x);
-  return isMac ? s.replace(/\b(Strg|Ctrl)\+/g, '⌘').replace(/\b(Umschalt|Shift)\+/g, '⇧') : s;
+  return isMac ? s.replace(/\b(Strg|Ctrl)\+/g, '⌘').replace(/\b(Umschalt|Shift)\+/g, '⇧').replace(/\b(Entf|Del)\b/g, '⌫') : s;
 }
 const SPOKEN = new Set(['title', 'aria-label', 'placeholder']);
 
@@ -45,6 +45,9 @@ export const svgIcon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const narrow = () => matchMedia('(max-width: 1080px)').matches;
+
+/** Lässt ein Element kurz aufleuchten: Hier geht es weiter. */
+export function wink(e) { e.classList.remove('hinweisen'); void e.offsetWidth; e.classList.add('hinweisen'); }
 
 let timer = 0;
 /** Kurze Meldung am unteren Rand. */
@@ -98,4 +101,5 @@ export function showDialog(title, ...content) {
   const d = $('dialog');
   d.replaceChildren(h('h2', {}, title), ...content, h('div', { class: 'knoepfe' }, h('button', { type: 'button', class: 'knopf voll', autofocus: true, onclick: () => d.close() }, 'Schließen')));
   d.showModal();
+  d.scrollTop = 0; // der Knopf unten hat den Fokus, zu lesen ist von oben
 }

@@ -39,6 +39,7 @@ export function openAt(id, v = app.tool.verse, { end = false, sound = true } = {
   fresh = !end;
   reveal(f.ev.t);
   if (sound && app.prefs.vorspielen) hearEvent(id);
+  emit('marke'); // sie verschwindet, solange das Feld offen ist
   hint();
 }
 export function close(focus = true) {
@@ -46,6 +47,7 @@ export function close(focus = true) {
   cur = null; field.hidden = true;
   document.querySelectorAll('.silbe.weg').forEach(e => e.classList.remove('weg'));
   if (focus) $('pult').focus({ preventScroll: true });
+  emit('marke');
   status(lyricHint());
 }
 /** Legt das Feld genau über die gedruckte Silbe. */
@@ -114,9 +116,10 @@ function keys(e) {
 /** Für Knöpfe in der Werkzeugleiste: Trenner eintippen */
 export function insert(ch) { if (!cur) return say('Zuerst eine Note anklicken.'); field.value += ch; typed(); }
 export const active = () => cur;
-/** Eingabetaste ohne Maus: bei der markierten Note anfangen, sonst bei der ersten ohne Silbe. */
+/** Eingabetaste ohne Maus: bei der markierten Note oder der an der Marke anfangen, sonst bei der ersten ohne Silbe. */
 export function start() {
-  const st = app.score.staves[textStaff()], list = singable(st), e = list.find(x => app.sel?.ids.includes(x.id)) || list.find(x => !x.ly?.[app.tool.verse]) || list[0];
+  const si = textStaff(), st = app.score.staves[si], list = singable(st), here = si === app.cursor.si && st.events.find(x => x.p.length && x.t === app.cursor.t);
+  const e = list.find(x => app.sel?.ids.includes(x.id)) || here || list.find(x => !x.ly?.[app.tool.verse]) || list[0];
   if (e) openAt(e.id); else say('Es gibt noch keine Noten. Den Text kannst du links unter „Liedtext“ schon schreiben.');
 }
 const hint = () => status(lyricHint());

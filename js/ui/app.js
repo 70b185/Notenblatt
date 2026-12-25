@@ -16,14 +16,14 @@ export const app = {
   score: null,
   L: null, // Ergebnis des Notensatzes
   trial: null, // vorläufige Fassung mit einer Note, die noch nicht gesetzt ist: { score, id }
-  kb: { on: false, oct: 4, ps: null }, // Klaviatur: an, Oktave des tiefsten C, gespielte Töne
+  kb: { on: false, oct: 4, ps: null }, // Klaviatur: an, Oktave des tiefsten C, gespielte und noch nicht gesetzte Töne
   undo: [], redo: [], merge: null,
   mode: 'noten', // noten | akkorde | text | zeichen | takte
   tool: { base: 4, dots: 0, trip: false, alter: null, rest: false, insert: false, hints: true, sign: 'staccato', bar: 'start', times: 2, jump: 'dc', verse: 0, sung: undefined },
   sel: null, // { ids: [Ereignis…], k: Ton im Akkord oder null }
   chord: null, // markiertes Akkordsymbol
-  cursor: { si: 0, t: 0 }, // hier setzt die Tastatur die nächste Note
-  last: null, // zuletzt gesetzte Note
+  cursor: { si: 0, t: 0 }, // Eingabemarke: Notenzeile und Zeit
+  last: null, // eben gesetzte oder verlassene Note oder Pause, bis sich die Marke bewegt
   panel: 'stueck', open: true,
   found: [], // Befunde der Prüfung
   prefs: { zoom: 0, begleitung: 'schlagen', klang: 'guitar', klick: false, vorzaehler: false, schleife: false, klopfen: false, was: 'alles', vorspielen: true, raster: 8, sprache: null, laut: { melodie: 1, akkorde: 0.8 } }, // sprache null: wie der Browser
@@ -33,11 +33,13 @@ const hooks = {};
 export const on = (name, fn) => { (hooks[name] ||= []).push(fn); };
 export const emit = (name, data) => { for (const fn of hooks[name] || []) fn(data); };
 
+const places = new WeakMap(); // Fassung des Stücks → wo die Eingabemarke stand, als sie zuletzt zu sehen war
 /** Ändert das Stück. fn bekommt eine Kopie; false = nichts ändern. merge fasst Schritte zusammen. */
 export function edit(fn, { merge = null } = {}) {
   const next = structuredClone(app.score), r = fn(next);
   if (r === false) return false;
   next.staves.forEach(flow);
+  places.set(app.score, app.cursor);
   if (!(merge && merge === app.merge)) { app.undo.push(app.score); if (app.undo.length > 200) app.undo.shift(); }
   app.merge = merge;
   app.redo = [];
@@ -47,15 +49,17 @@ export function edit(fn, { merge = null } = {}) {
 export function step(back) {
   const from = back ? app.undo : app.redo, to = back ? app.redo : app.undo;
   if (!from.length) return;
-  const was = app.score;
-  to.push(was);
+  const was = app.cursor, score = from.pop();
+  places.set(app.score, was);
+  to.push(app.score);
   app.merge = null;
-  show(from.pop());
-  emit('step', { from: was, to: app.score });
+  app.cursor = places.get(score) || was;
+  show(score);
+  emit('step', app.cursor !== was); // true: Die Marke ist mit zurückgewandert
 }
 /** Ersetzt das ganze Stück (Neu, Öffnen, Beispiel). */
 export function load(score, { keepUndo = false } = {}) {
-  if (keepUndo && app.score) { app.undo.push(app.score); app.redo = []; } else { app.undo = []; app.redo = []; }
+  if (keepUndo && app.score) { places.set(app.score, app.cursor); app.undo.push(app.score); app.redo = []; } else { app.undo = []; app.redo = []; }
   Object.assign(app, { sel: null, chord: null, last: null, merge: null, cursor: { si: 0, t: Math.max(score.pickup, ...score.staves[0].events.map(e => e.t + e.d)) } });
   show(score);
   emit('load');
@@ -68,10 +72,10 @@ export function relayout(trial = null) {
   app.L = layout(score, { extra: extraBars(score), editor: true });
   emit('blatt');
 }
-/** Leere Takte zum Weiterschreiben: einer, sobald der letzte benutzt ist, und so viele, wie die Eingabemarke braucht. */
+/** Leere Takte zum Weiterschreiben: einer, sobald der letzte benutzt ist, und so viele, wie die Marke braucht. */
 function extraBars(score) {
   const last = measuresOf(score).at(-1), end = last.t + last.len, len = meterOf(last.time).len;
-  return Math.max(needsMore(score) ? 1 : 0, app.kb.on ? Math.floor((app.cursor.t - end) / len) + 1 : 0);
+  return Math.max(needsMore(score) ? 1 : 0, Math.floor((app.cursor.t - end) / len) + 1);
 }
 
 let checkTimer = 0, saveTimer = 0;

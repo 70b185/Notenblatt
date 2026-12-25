@@ -194,7 +194,7 @@ input[type=text].silbenfeld:focus-visible { outline: none; }
 .tasten .passt::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-bottom: 3px; }
 .tasten .gedrueckt { background: var(--gelb); color: #000; } .tasten .gedrueckt i { color: #000; }
 .tasten :disabled { opacity: .3; }
-.tasten.hinweisen { animation: hinweisen .5s; } @keyframes hinweisen { 30% { outline: 4px solid var(--gelb); outline-offset: 1px; } }
+.hinweisen { animation: hinweisen .5s; } @keyframes hinweisen { 30% { outline: 4px solid var(--gelb); outline-offset: 1px; } }
 .hebel { display: grid; grid-template-columns: auto auto auto; gap: 7px 18px; align-items: center; }
 .paar { display: grid; grid-template-columns: 42px minmax(62px, 1fr) 42px; align-items: center; text-align: center; }
 .kappe { border: 1px solid var(--rand); border-radius: 4px; background: var(--feld); height: 40px; padding: 0; font-weight: 500; display: grid; place-items: center; }
@@ -215,7 +215,7 @@ input[type=text].silbenfeld:focus-visible { outline: none; }
 .fuss { grid-area: fuss; display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--linie); min-height: 42px; padding: 0 8px 0 16px; }
 .status { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status b { font-weight: 600; }
-.ansicht { border: 1px solid var(--rand); border-radius: 4px; background: none; min-height: 32px; padding: 0 10px; font-weight: 500; white-space: nowrap; display: flex; align-items: center; } .ansicht svg { margin-right: 8px; fill: currentColor; } #klaviatur { margin-right: -6px; } .ansicht[aria-pressed=true] { background: var(--gelb); color: #000; border-color: #000; }
+.ansicht { border: 1px solid var(--rand); border-radius: 4px; background: none; min-height: 32px; padding: 0 10px; font-weight: 500; white-space: nowrap; display: flex; align-items: center; } .ansicht svg { margin-right: 8px; fill: currentColor; } #klaviatur, #hilfe { margin-right: -8px; } #hilfe { min-width: 32px; padding: 0; justify-content: center; } .ansicht[aria-pressed=true] { background: var(--gelb); color: #000; border-color: #000; }
 .pruef { border: 0; background: none; min-height: 40px; padding: 0 8px; font-weight: 500; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
 .pruef::before { content: ""; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--rand); }
 .pruef.gut::before { border-color: var(--text); background: var(--text); } .pruef.hinweis::before { border-color: var(--rot); background: none; } .pruef.fehler::before { border-color: var(--rot); background: var(--rot); }
@@ -240,6 +240,15 @@ input[type=text].silbenfeld:focus-visible { outline: none; }
 dialog { border: 1.5px solid var(--text); border-radius: 6px; background: var(--tafel); color: var(--text); padding: 22px 24px; max-width: min(440px, calc(100vw - 32px)); box-shadow: var(--schatten); }
 dialog::backdrop { background: #0007; } dialog a { color: inherit; text-underline-offset: 3px; }
 dialog h2 { font: 700 23px/1.2 "Old Standard NB", serif; margin: 0 0 8px; } dialog p { margin: 0 0 12px; }
+/* Tastenübersicht */
+dialog:has(.uebersicht) { max-width: min(730px, calc(100vw - 24px)); }
+.uebersicht p { margin: 0 0 4px; } .uebersicht dl + p { margin: 0 0 14px; }
+.uebersicht dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 28px; margin: 0 0 12px; line-height: 1.3; }
+.uebersicht dl div { display: grid; grid-template-columns: 120px 1fr; align-items: baseline; padding: 1px 0 2px; border-bottom: 1px solid var(--linie); } .uebersicht dd { margin: 0; }
+.uebersicht table { border-collapse: collapse; width: 100%; margin: 0 0 12px; line-height: 1.3; }
+.uebersicht th { text-align: left; font-weight: 600; padding: 9px 14px 3px 0; border-bottom: 1px solid var(--rand); }
+.uebersicht td { padding: 1px 14px 2px 0; border-bottom: 1px solid var(--linie); vertical-align: baseline; }
+kbd { display: inline-block; box-sizing: border-box; min-width: 24px; margin: 1px 4px 1px 0; padding: 0 6px; border: 1px solid var(--rand); border-radius: 4px; background: var(--feld); font: inherit; font-size: 14.5px; font-weight: 500; text-align: center; white-space: nowrap; }
 .meldung { position: fixed; left: 50%; bottom: calc(62px + var(--klavier, 0px)); transform: translateX(-50%); z-index: 30; background: #000; color: #fff; padding: 11px 16px; border-radius: 4px; max-width: calc(100vw - 32px); box-shadow: var(--schatten); }
 #druckbogen { display: none; }
 #zeichen-vorrat { position: absolute; }
@@ -261,7 +270,7 @@ dialog h2 { font: 700 23px/1.2 "Old Standard NB", serif; margin: 0 0 8px; } dial
   body, body.zu { grid-template: "kopf" auto "register" auto "modi" auto "werkzeug" auto "pult" minmax(0, 1fr) "klavier" auto "fuss" auto / minmax(0, 1fr); }
   .register button, body.zu .register button { flex: 1; padding: 0 6px; min-height: 40px; } .modi { border-left: 0; padding: 0; min-height: 40px; } .modi button { flex: 1; }
   .marke { font-size: 21px; } .kopf { gap: 8px; } .spiel { gap: 7px; } .nackt { padding: 0 7px; } .icon { padding: 0; width: 36px; }
-  .seiten { padding: 12px; } .status, .lang { display: none; } .fuss { justify-content: space-between; } .klavier { padding: 8px 12px 10px; } .zoom #zoom { display: none; }
+  .seiten { padding: 12px; } .status, .lang, #hilfe { display: none; } .fuss { justify-content: space-between; } .klavier { padding: 8px 12px 10px; } .zoom #zoom { display: none; }
 }
 @media (max-width: 398px) { .kopf { gap: 5px; padding: 7px 9px; } .marke { font-size: 18.5px; } .spiel { gap: 4px; } .ablage { gap: 0; } .kopf .nackt { padding: 0 5px; } .kopf .icon { width: 31px; padding: 0; } .kopf .sprache { margin: 0; } .kopf .sprache button { padding: 7px 5px; } }
 @media (max-width: 480px) { .kopf .tempo { display: none; } .fuss { gap: 8px; padding-left: 12px; } #klaviatur { margin: 0; } .pruef { font-size: 0; } }

@@ -261,15 +261,17 @@ function tieChain(staff, ei, pitch) {
   return out;
 }
 
-/** Verschiebt Töne. how: 'stufe' (in der Tonart), 'halbton', 'oktave'. k = einzelner Ton oder null für alle. */
-export function movePitch(score, id, k, steps, how = 'stufe') {
+/**
+ * Verschiebt Töne. how: 'stufe' (in der Tonart), 'halbton', 'oktave'. k = einzelner Ton oder null für alle.
+ * done: schon verschobene Töne, wenn mehrere Noten nacheinander drankommen. Übergebundene rücken gemeinsam, aber nur ein Mal.
+ */
+export function movePitch(score, id, k, steps, how = 'stufe', done = new Set()) {
   const f = findEvent(score, id);
   if (!f) return null;
   const { staff, ev, ei } = f, ms = measuresOf(score);
-  const pick = k === null || k === undefined ? ev.p.slice() : [ev.p[k]];
+  const pick = (k === null || k === undefined ? ev.p : [ev.p[k]]).filter(p => p && !done.has(p));
   const moved = [];
   for (const p of pick) {
-    if (!p) continue;
     let q;
     if (how === 'oktave') q = { ...p, o: p.o + steps };
     else if (how === 'halbton') q = spellAt(score, ev.t, midi(p) + steps);
@@ -279,7 +281,7 @@ export function movePitch(score, id, k, steps, how = 'stufe') {
   }
   const rest = ev.p.filter(p => !pick.includes(p));
   if (moved.some(([, q]) => rest.some(r => dia(r) === dia(q)))) return null;
-  for (const [p, q] of moved) for (const x of tieChain(staff, ei, p)) { x.s = q.s; x.a = q.a; x.o = q.o; }
+  for (const [p, q] of moved) for (const x of tieChain(staff, ei, p)) { x.s = q.s; x.a = q.a; x.o = q.o; done.add(x); }
   for (const e of staff.events) e.p.sort(byHeight);
   return ev;
 }
@@ -302,23 +304,27 @@ export function spellAt(score, t, m) {
   const from = key.f - (moll ? 2 : 3);
   for (let i = from; ; i++) if (same(fromFifth(i))) return at(fromFifth(i));
 }
-/** Schreibt schwarze Tasten als Kreuz (1) oder Be (−1). false: Es gibt nichts umzuschreiben. */
-export function respellAs(pitches, sign) {
-  let any = false;
-  for (const p of pitches) {
-    if (!p.a || Math.sign(p.a) === sign) continue;
-    const q = respell(p, 12 * sign);
-    if (!q || Math.abs(q.a) !== 1 || pitches.some(x => x !== p && dia(x) === dia(q))) continue;
-    Object.assign(p, q); any = true;
-  }
-  return any;
+/**
+ * Kreuz, Be oder Auflösungszeichen für mehrere Töne. Schwarze Tasten, die gerade das Gegenzeichen tragen, werden
+ * umgeschrieben und klingen weiter gleich: Gis mit Be wird As. Ist keine dabei, bekommt jeder Ton das Zeichen auf
+ * seiner Zeile. So lässt sich ein Akkord umschreiben, ohne dass seine übrigen Töne wandern.
+ * chords: je Note { all: alle ihre Töne, pick: die gemeinten }. Ergebnis: [[Ton, neue Schreibweise] …]
+ */
+export function withAlter(chords, a) {
+  const turn = p => { const q = Math.abs(a) === 1 && p.a === -a ? respell(p, 12 * a) : null; return q && Math.abs(q.a) === 1 ? q : null; };
+  const picked = chords.flatMap(({ all, pick }) => pick.map(p => ({ p, q: turn(p), all }))), black = picked.filter(x => x.q), out = new Map();
+  if (!black.length) return picked.map(({ p }) => [p, { ...p, a }]);
+  black.sort((x, y) => a * (dia(x.p) - dia(y.p))); // Be rückt nach oben, Kreuz nach unten: so wird die Nachbarzeile rechtzeitig frei
+  for (const { p, q, all } of black) if (!all.some(x => x !== p && dia(out.get(x) || x) === dia(q))) out.set(p, q); // zwei auf einer Zeile gehen nicht
+  return [...out];
 }
-
-export function setAlter(score, id, k, a) {
-  const f = findEvent(score, id);
-  if (!f) return;
-  const pick = k === null || k === undefined ? f.ev.p.slice() : [f.ev.p[k]];
-  for (const p of pick) for (const x of tieChain(f.staff, f.ei, p)) x.a = a;
+/** Vorzeichen für einen Ton (k) oder alle Töne der Noten ids, übergebundene Nachbarn gehen mit. */
+export function setAlter(score, ids, k, a) {
+  const notes = ids.map(id => findEvent(score, id)).filter(Boolean).map(f => ({ ...f, all: f.ev.p, pick: k === null ? f.ev.p : [f.ev.p[k]] }));
+  for (const [p, { s, a: alter, o }] of withAlter(notes, a)) {
+    const { staff, ei } = notes.find(n => n.all.includes(p));
+    for (const x of tieChain(staff, ei, p)) Object.assign(x, { s, a: alter, o });
+  }
 }
 
 export const nextEvent = (staff, ei) => { const e = staff.events[ei], n = staff.events[ei + 1]; return n && n.t === e.t + e.d ? n : null; };

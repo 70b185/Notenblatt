@@ -8,7 +8,7 @@ import { Pen, glyphWidth, anchor } from '../engrave/pen.js';
 import { headGlyph } from '../engrave/layout.js';
 import * as S from '../model/score.js';
 import { meterOf, valueName, valueTicks, WHOLE } from '../music/time.js';
-import { dia, fromDia, midi, mod, pitchName } from '../music/pitch.js';
+import { dia, fromDia, midi, pitchName } from '../music/pitch.js';
 import { chordName, parseChord, roleOf } from '../music/chords.js';
 import { CLEFS, RHYTHM_PITCH } from '../music/instruments.js';
 import { spotName } from '../model/check.js';
@@ -17,8 +17,9 @@ import { stops } from '../model/raster.js';
 import { hearChord, hearEvent, hearPitch, spieler } from './klangwerk.js';
 import { openChord } from './akkordfenster.js';
 import { applyBar, barHint } from './taktzeichen.js';
-import { applySign, signHint } from './zeichen.js';
-import { close as closeLyric, lyricHint, openAt } from './liedtext.js';
+import { applySign, pending, signHint } from './zeichen.js';
+import { active as typing, close as closeLyric, lyricHint, openAt } from './liedtext.js';
+import { jump, text, upcoming } from './eingabe.js';
 import { lyricStep } from '../engrave/layout.js';
 
 const HALF = 0.59; // halbe Kopfbreite
@@ -93,7 +94,7 @@ function paint() {
 /** Eingabemarke: Dreieck und Strich durch das System */
 const caret = (x, si, cls = 'eingabe') => { const h = app.L.oneLine[si] ? 4.7 : 6.6; return `<path class="marke-t ${cls}" d="M${(x + HALF - 0.55).toFixed(3)}-2.1h1.1l-.47.75v${h}h-.16v-${h}z"/>`; };
 
-/** Klaviatur: unter der Zeile ein Lineal mit den Rasterpositionen des Taktes und der Länge der Note. */
+/** Mit der Klaviatur: unter der Zeile ein Lineal mit den Rasterpositionen des Taktes und der Länge der Note. */
 function ruler(add) {
   const { trial, sel, L } = app, f = sel?.ids.length === 1 ? S.findEvent(app.score, sel.ids[0]) : trial && S.findEvent(trial.score, trial.id);
   const si = f ? f.si : app.cursor.si, t = f ? f.ev.t : app.cursor.t, w = where(t);
@@ -102,7 +103,7 @@ function ruler(add) {
   let ticks = '';
   for (const p of stops(app.score.staves[si], w.m, { raster: app.prefs.raster, trip: app.tool.trip && !sel, base: app.tool.base })) { const k = beats.includes(p) ? 0.5 : 0.28; ticks += `M${(colX(w.b, w.m, p) + HALF).toFixed(3)} ${y - k}v${2 * k}`; }
   add(w.sys.page, inStaff(w.sys, si, `<path class="lineal teile" d="${ticks}"/>`));
-  if (!f) { add(w.sys.page, inStaff(w.sys, si, caret(w.x, si))); return; }
+  if (!f) return;
   const end = t + f.ev.d;
   for (const sys of L.systems) for (const b of sys.bars) {
     const m = L.measures[b.i], a = Math.max(t, m.t), z = Math.min(end, m.t + m.len);
@@ -124,10 +125,11 @@ function fixed() {
   const L = app.L, out = {};
   if (!L) return;
   const add = (page, s) => { out[page] = (out[page] || '') + s; };
-  if (app.kb.on) { if (!spieler.on) ruler(add); }
-  else if (app.mode === 'noten' && !spieler.on) {
-    const c = where(app.cursor.t);
-    if (c && c.sys.staves[app.cursor.si] !== undefined) add(c.sys.page, inStaff(c.sys, app.cursor.si, caret(c.x, app.cursor.si)));
+  // Blau ist immer nur eins: die markierte Note, der Akkord, der gespielte Ton oder sonst die Marke. Darauf wirken die Tasten
+  if (!spieler.on && !typing()) {
+    const { si, t } = app.cursor, c = where(t);
+    if (app.kb.on) ruler(add);
+    if (!app.sel && !app.chord && !app.trial && c && c.sys.staves[si] !== undefined) add(c.sys.page, inStaff(c.sys, si, caret(c.x, si)));
   }
   const open = app.open && app.panel === 'pruefung';
   const seen = new Set();
@@ -241,7 +243,7 @@ function nearestStop(l) {
 }
 
 /** Tonhöhe für eine Note, die nur als Rhythmus gesetzt wird: nächster Akkordton, sonst wie die Note davor. */
-function rhythmPitch(si, t) {
+export function rhythmPitch(si, t) {
   const st = app.score.staves[si];
   if (st.clef === 'rhythmus') return { ...RHYTHM_PITCH };
   const before = st.events.filter(e => e.p.length && e.t < t).at(-1), ref = before ? before.p.at(-1) : fromDia(CLEFS[st.clef].topDia - 4), ch = parseChord(S.chordAt(app.score, t)?.c || '');
@@ -272,7 +274,16 @@ function planNote(l) {
 
 // ---------------------------------------------------------------- Vorschau (Blaustift)
 
-let hover = null;
+let hover = null, mouse = null; // was ein Klick gerade setzen würde; letzter Ort der Maus
+/** Neuer Notenwert oder neues Vorzeichen bei ruhender Maus: Vorschau gleich anpassen. false: Es gibt gerade keine. */
+export function rehover() {
+  const target = hover && mouse && document.elementFromPoint(mouse.clientX, mouse.clientY);
+  if (!target || !host.contains(target)) return false;
+  show({ ...mouse, target });
+  return true;
+}
+/** Die Tasten haben übernommen: Vorschau der Maus weg, bis sie sich bewegt. */
+export function still() { hover = null; layer('maus'); host.querySelectorAll('.frei').forEach(x => x.classList.remove('frei')); }
 const REST = { 1: 'restWhole', 2: 'restHalf', 4: 'restQuarter', 8: 'rest8th', 16: 'rest16th', 32: 'rest32nd', 64: 'rest64th' };
 function ghost(c) {
   const pen = new Pen(), { tool } = app, add = c.kind === 'dazu' && !c.rest, base = add ? c.it.base : tool.base, dots = add ? 0 : tool.dots, head = headGlyph(base, c.one && app.L.slash), hw = glyphWidth(head), x = c.x - Math.min(hw, 1.3) / 2, y = c.one ? 2 : (c.clef.topDia - dia(c.p)) / 2;
@@ -318,30 +329,38 @@ export function status(t) {
   const o = $('status');
   if (Array.isArray(t)) { const b = document.createElement('b'); b.textContent = cap(words(t[0])); o.replaceChildren(b, ' ' + words(t[1])); } else o.textContent = cap(words(t || ''));
 }
+/** Antwort auf eine Taste, die hier nichts bewirkt. Ist die Fußzeile zu schmal dafür, als Meldung. */
+export function explain(t) {
+  status(t);
+  if ($('status').offsetWidth < 330) say([t].flat().map(words).join(' '));
+}
+/** Fußzeile, wenn der Zeiger nicht auf dem Blatt ist: was die Tasten tun, sonst was ein Klick täte. */
 function idle() {
-  const { score, sel, mode, chord } = app;
-  if (app.kb.on && mode === 'noten' && !chord) return status(app.kb.text());
-  if (sel) {
-    const f = S.findEvent(score, sel.ids[0]), m = S.measureAt(app.L.measures, f.ev.t);
-    if (sel.ids.length > 1) return status([tr('{n} Noten markiert.', { n: sel.ids.length }), 'Pfeiltasten verschieben, Entf löscht, Strg+C kopiert.']);
-    return status([(sel.k === null ? f.ev.p : [f.ev.p[sel.k]]).map(pitchName).join(' ') || 'Pause', tr('markiert. {ort}. Notenwert oder Vorzeichen anklicken, um sie zu ändern.', { ort: cap(spotName(m, f.ev.t)) })]);
-  }
-  if (chord) return status('Akkord markiert. Entf löscht ihn.');
-  status({ noten: app.L.oneLine[app.cursor.si] ? (touch ? 'Notenwert wählen und auf die Linie tippen.' : 'Notenwert wählen und auf die Linie klicken. Mit der Tastatur: Eingabetaste setzt einen Schlag, 0 eine Pause, 1 bis 6 wählt den Wert.') : touch ? 'Notenwert wählen und auf die Zeile tippen. Gedrückt halten zeigt eine Vorschau, dann verschieben.' : 'Notenwert wählen und auf die Zeile klicken. Mit der Tastatur: C D E F G A H setzt Noten, 1 bis 6 wählt den Wert.', akkorde: 'Auf eine Zählzeit klicken, um dort einen Akkord zu setzen.', text: lyricHint(), zeichen: signHint(), takte: barHint() }[mode]);
+  const { mode, sel, chord, kb } = app, one = app.L.oneLine[app.cursor.si];
+  if (mode === 'zeichen' && pending()) return status(signHint());
+  if (sel || chord || kb.ps || spieler.on || (kb.on && mode === 'noten')) return status(text());
+  if (mode !== 'noten') return status({ akkorde: touch ? 'Auf eine Zählzeit tippen, um dort einen Akkord zu setzen.' : 'Auf eine Zählzeit klicken, um dort einen Akkord zu setzen.', text: lyricHint(), zeichen: signHint(), takte: barHint() }[mode]);
+  status([upcoming(), touch ? (one ? 'Auf die Linie tippen.' : 'Auf die Zeile tippen. Gedrückt halten zeigt eine Vorschau, dann verschieben.') : one ? 'Auf die Linie klicken oder Enter drücken. ? zeigt alle Tasten.' : 'Auf die Zeile klicken. M schaltet die Klaviatur ein, ? zeigt alle Tasten.']);
 }
 
 function zone(l) { // Akkord- und Taktmodus: Fläche unter dem Zeiger
   if (!l || l.d > 13) return null;
   if (app.mode === 'takte') return { l, x0: l.b.i === l.sys.bars[0].i ? 0 : l.b.left, x1: l.b.x2, y0: -0.6, bar: l.b.i };
-  const mt = meterOf(l.m.time), m = l.m, ts = new Set();
-  for (const b of mt.beats) { const t = m.origin + b; if (t >= m.t && t < m.t + m.len) ts.add(t); }
-  for (const bars of app.L.parts) for (const it of bars[l.b.i].items) if (it.kind === 'note' && it.first && it.t < m.t + m.len) ts.add(it.t);
-  for (const c of app.score.chords) if (c.t >= m.t && c.t < m.t + m.len) ts.add(c.t);
-  const list = [...ts].sort((a, b) => a - b).map(t => [t, colX(l.b, m, t)]);
+  const list = chordSpots(l.m).map(t => [t, colX(l.b, l.m, t)]);
   let k = 0;
   list.forEach(([, x], i) => { if (Math.abs(x + HALF - l.lx) < Math.abs(list[k][1] + HALF - l.lx)) k = i; });
   return { l, t: list[k][0], x0: list[k][1] - 0.35, x1: (list[k + 1]?.[1] ?? l.b.x1) - 0.35, y0: (l.sys.chordY - l.sys.staves[0]) / l.sys.sp - 2.2 };
 }
+/** Stellen eines Taktes für Akkorde: Zählzeiten, Notenanfänge und vorhandene Akkorde */
+function chordSpots(m) {
+  const ts = new Set(), add = t => { if (t >= m.t && t < m.t + m.len) ts.add(t); };
+  for (const b of meterOf(m.time).beats) add(m.origin + b);
+  for (const bars of app.L.parts) for (const it of bars[m.i].items) if (it.kind === 'note' && it.first) add(it.t);
+  for (const c of app.score.chords) add(c.t);
+  return [...ts].sort((a, b) => a - b);
+}
+/** Die Stelle für einen Akkord, zu der die Zeit t gehört */
+export function chordSpot(t) { const m = S.measureAt(app.L.measures, t); return chordSpots(m).findLast(x => x <= t) ?? m.t; }
 function drawZone(z) {
   if (!z) return layer('maus');
   const { l } = z, y1 = (l.sys.staves.at(-1) - l.sys.staves[0]) / l.sys.sp + 4.6;
@@ -392,10 +411,11 @@ function noteNear(l, far = 7) {
 
 function pointer() {
   let down = null, hold = 0, moved = false;
-  const clear = () => { layer('maus'); host.querySelectorAll('.frei').forEach(x => x.classList.remove('frei')); hover = null; idle(); };
+  const clear = () => { still(); mouse = null; idle(); };
   host.addEventListener('pointermove', e => {
     if (down?.drag) return drag(e);
     if (e.pointerType === 'touch') { if (down?.held) show(e); return; }
+    mouse = { clientX: e.clientX, clientY: e.clientY };
     show(e);
   });
   host.addEventListener('pointerleave', e => { if (!down?.drag) clear(e); });
@@ -465,11 +485,11 @@ function click(e) {
       if (e.shiftKey && app.sel) return selectRange(app.sel.ids[0], id);
       select([id], on.it.ev.p.length > 1 && !on.one ? on.k : null);
       app.cursor = { si: l.si, t: on.it.ev.t };
-      fixed(); idle();
+      emit('marke'); idle();
       hearEvent(id, on.it.ev.p.length > 1 && !on.one ? on.k : null);
       return;
     }
-    if (app.kb.on) { const t = nearestStop(l); layer('maus'); if (t !== null) app.kb.jump(l.si, t); return; }
+    if (app.kb.on) { const t = nearestStop(l); layer('maus'); if (t !== null) jump(l.si, t); return; }
     const c = planNote(l);
     if (!c) return select(null);
     put(c);
@@ -501,106 +521,27 @@ function put(c) {
   placed(id, c.si, c.rest, c.kind === 'dazu' && !c.rest);
 }
 /** Nach dem Setzen: Marke weiterrücken (bei Akkordtönen bleibt sie, wo sie war), vorspielen. */
-function placed(id, si, rest, stay = false) {
+export function placed(id, si, rest, stay = false) {
   const f = S.findEvent(app.score, id);
   if (!f) return;
   app.sel = null; app.chord = null;
   if (!stay || si !== app.cursor.si) app.cursor = { si, t: f.ev.t + f.ev.d };
-  app.last = rest ? null : id;
+  app.last = id;
   if (app.tool.rest || app.tool.alter !== null) { app.tool.rest = false; app.tool.alter = null; }
   emit('select'); emit('tool');
   if (!rest && app.prefs.vorspielen) hearEvent(id);
   reveal(app.cursor.t);
   const m = S.measureAt(app.L.measures, f.ev.t);
   const one = app.L.oneLine[si];
-  status([rest ? 'Pause' : one ? 'Schlag' : f.ev.p.map(pitchName).join(' '), tr('gesetzt in {ort}.', { ort: spotName(m, f.ev.t) }) + (rest || one ? '' : ' ' + tr('Pfeil auf und ab ändern die Höhe.'))]);
+  status([rest ? 'Pause' : one ? 'Schlag' : f.ev.p.map(pitchName).join(' '), tr('gesetzt in {ort}.', { ort: spotName(m, f.ev.t) }) + (rest || one ? '' : ' ' + tr(touch ? 'Antippen, um sie zu ändern.' : 'Zum Ändern anklicken oder ziehen.'))]);
 }
 
-// ---------------------------------------------------------------- Tastatur-Aktionen
-
-export function selectRange(a, b) {
+/** Umschalt und Klick: alles von der markierten bis zu dieser Note */
+function selectRange(a, b) {
   const x = S.findEvent(app.score, a), y = S.findEvent(app.score, b);
   if (!x || !y || x.si !== y.si) return select([b]);
   const [i, j] = [Math.min(x.ei, y.ei), Math.max(x.ei, y.ei)];
   select(x.staff.events.slice(i, j + 1).filter(e => e.p.length).map(e => e.id)); idle();
-}
-/** Setzt den Stammton step an die Eingabemarke, in der nächsten Lage zur vorigen Note. */
-export function typeNote(step, { stack = false, alter = null } = {}) {
-  const { cursor, tool, score } = app, st = score.staves[cursor.si], clef = CLEFS[st.clef];
-  const near = (ref, s) => { const d = ref + mod(s - ref, 7); return d - ref > 3 ? d - 7 : d; };
-  if (stack && app.last) {
-    const f = S.findEvent(score, app.last), top = dia(f.ev.p.at(-1));
-    const p = fromDia(top + (mod(step - top, 7) || 7));
-    p.a = alter ?? tool.alter ?? S.alterAt(score, f.staff, app.L.measures, f.ev.t, p.s, p.o);
-    if (edit(s => (S.addPitch(s, app.last, p) ? undefined : false)) !== false) placed(app.last, f.si, false, true);
-    return;
-  }
-  const before = st.events.filter(e => e.p.length && e.t < cursor.t).at(-1) || st.events.find(e => e.p.length);
-  const p = fromDia(near(before ? dia(before.p.at(-1)) : clef.topDia - 5, step));
-  p.a = alter ?? tool.alter ?? S.alterAt(score, st, app.L.measures, cursor.t, p.s, p.o);
-  write([p]);
-}
-export function typeRest() { write([]); }
-/** Setzt eine Note, deren Höhe sich von selbst ergibt (Rhythmusansicht). */
-export function typeBeat() { write([rhythmPitch(app.cursor.si, app.cursor.t)]); }
-function write(ps) {
-  const { cursor, tool } = app;
-  let id;
-  edit(s => {
-    const v = WHOLE / tool.base, group = tool.trip && !S.tupletAt(s.staves[cursor.si], cursor.t) ? { t: cursor.t, d: 2 * v, n: 3, m: 2 } : null;
-    id = S.place(s, cursor.si, { t: cursor.t, group }, { base: tool.base, dots: tool.dots }, ps, { insert: tool.insert }).id;
-  });
-  placed(id, cursor.si, !ps.length);
-}
-export function nudge(steps, how = 'stufe') {
-  if (app.score.page.view === 'rhythmus') return say('In der Rhythmusansicht sind die Tonhöhen ausgeblendet. In der Notenansicht lassen sie sich ändern.');
-  const ids = app.sel?.ids || (app.last ? [app.last] : []), k = app.sel?.k ?? null;
-  if (!ids.length) return;
-  const r = edit(s => { let any = false; for (const id of ids) if (S.movePitch(s, id, ids.length === 1 ? k : null, steps, how)) any = true; return any ? undefined : false; }, { merge: 'hoehe' + ids.join() });
-  if (r === false) return say('Weiter geht es in diese Richtung nicht.');
-  hearEvent(ids[0], ids.length === 1 ? k : null); idle();
-}
-export function remove() {
-  if (app.chord) { const id = app.chord; edit(s => S.removeChord(s, id)); return idle(); }
-  if (app.sel) {
-    const { ids, k } = app.sel, first = S.findEvent(app.score, ids[0]);
-    edit(s => { if (ids.length === 1 && k !== null) S.removePitch(s, ids[0], k); else for (const id of ids.slice().reverse()) S.removeEvent(s, id, { close: app.tool.insert }); });
-    app.cursor = { si: first.si, t: first.ev.t };
-    if (!(ids.length === 1 && k !== null)) app.sel = null;
-    emit('select'); return idle();
-  }
-  const st = app.score.staves[app.cursor.si], e = st.events.filter(x => x.t < app.cursor.t).at(-1);
-  if (!e) return;
-  edit(s => S.removeEvent(s, e.id, { close: app.tool.insert }));
-  app.cursor = { si: app.cursor.si, t: e.t }; app.last = null;
-  emit('select'); idle();
-}
-export function walk(dir, extend = false) {
-  const si = app.sel ? S.findEvent(app.score, app.sel.ids[0]).si : app.cursor.si, evs = app.score.staves[si].events.filter(e => e.p.length);
-  if (!evs.length) return;
-  const cur = app.sel ? evs.findIndex(e => e.id === app.sel.ids.at(dir > 0 ? -1 : 0)) : -1;
-  const i = app.sel ? cur + dir : dir > 0 ? evs.findIndex(e => e.t >= app.cursor.t) : evs.findLastIndex(e => e.t < app.cursor.t);
-  const e = evs[i];
-  if (!e) { if (dir > 0 && app.sel) { const x = evs.at(-1); app.cursor = { si, t: x.t + x.d }; app.last = x.id; select(null); idle(); } return; }
-  app.cursor = { si, t: e.t };
-  if (extend && app.sel) select(dir > 0 ? [...app.sel.ids, e.id] : [e.id, ...app.sel.ids]); else select([e.id]);
-  hearEvent(e.id); reveal(e.t); idle();
-}
-let clip = null;
-export function copy() {
-  if (!app.sel) return say('Zum Kopieren erst Noten markieren: erste anklicken, letzte mit Umschalt anklicken.');
-  const fs = app.sel.ids.map(id => S.findEvent(app.score, id)), a = Math.min(...fs.map(f => f.ev.t)), b = Math.max(...fs.map(f => f.ev.t + f.ev.d));
-  clip = S.copyRange(app.score, fs[0].si, a, b);
-  say(tn(fs.length, 'Eine Note kopiert. Einfügen mit Strg+V an der Eingabemarke.', '{n} Noten kopiert. Einfügen mit Strg+V an der Eingabemarke.'));
-}
-export function paste() {
-  if (!clip) return say('Es ist noch nichts kopiert.');
-  const { si, t } = app.cursor;
-  let ids;
-  edit(s => { ids = S.pasteRange(s, si, t, clip); });
-  app.cursor = { si, t: t + clip.d };
-  app.last = ids.at(-1) || null; app.sel = null;
-  emit('select'); reveal(app.cursor.t); idle();
 }
 
 // ---------------------------------------------------------------- Mitlaufen und Zeigen

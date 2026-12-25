@@ -22,24 +22,52 @@ Die Sprache richtet sich nach dem Browser, der Schalter **DE/EN** steht rechts o
 
 ![Dasselbe Stück in vier Stilen](docs/stile-de.png)
 
-## Klaviatur
+## Tasten
 
-Unten auf **Klaviatur** klicken oder `M` drücken. Es zählt die Lage der Tasten, die Tabelle nennt die Aufschrift einer deutschen Tastatur.
+**Buchstaben spielen Töne, solange die Klaviatur an ist. Alles andere geht immer gleich,** in jedem Reiter, mit und ohne sie. Es wirkt auf das, was auf dem Blatt blau ist: die Eingabemarke oder, wenn eine Note markiert ist, diese Note. `?` zeigt im Editor die Übersicht.
 
-| Taste | Ton suchen | Gesetzte Note anpassen |
+| Taste | Nichts markiert | Note markiert |
 |---|---|---|
-| `A S D F G H J K L Ö Ä` | weiße Tasten | nächster Ton, geht gleich weiter |
-| `W E` `T Z U` `O P` | schwarze Tasten | ebenso |
-| `Y` / `X` | Oktave tiefer / höher | Oktave der Klaviatur |
-| `←` / `→` | Position im Raster | kürzer / länger |
-| `↑` / `↓` | Halbton höher / tiefer | Halbton höher / tiefer |
-| `Enter` | setzt die Note | springt ans Ende der Note |
+| `←` / `→` | Marke eine Rasterstelle zurück / weiter | kürzer / länger |
+| `Umschalt` + `←` / `→` | einen Takt | um einen ganzen Schlag |
+| `↑` / `↓` | Notenzeile darüber / darunter | Halbton höher / tiefer |
+| `Umschalt` + `↑` / `↓` | | Oktave |
+| `Strg` + `↑` / `↓` | | ein Ton der Tonart |
+| `Enter` | setzt den gespielten Ton oder öffnet die Note an der Marke | weiter, ans Ende der Note |
+| `Entf`, `⌫` | löscht die eben gesetzte Note, sonst die an der Marke oder davor | löscht sie |
+| `0` | Pause | Pause dahinter |
 
-Mehrere Tasten zugleich ergeben einen Akkord, `Umschalt` + Taste fügt einen Ton dazu. `Umschalt` + `←` / `→` springt taktweise beziehungsweise um einen ganzen Schlag, `Umschalt` + `↑` / `↓` um eine Oktave. `1` bis `6` wählt den Notenwert, `.` punktiert, `0` setzt eine Pause, `#` und `-` schreiben eine schwarze Taste als Kreuz oder Be, `Esc` bricht ab. Punkte auf den Tasten zeigen, welche Töne zum gerade geltenden Akkord gehören.
+| Taste | Wirkung |
+|---|---|
+| `1` bis `6` | Notenwert, von der Ganzen bis zum Zweiunddreißigstel |
+| `.` / `,` | punktiert / Triole |
+| `#` / `-` / `=` | Kreuz / Be / Auflösungszeichen. Eine schwarze Taste wird umgeschrieben und klingt gleich: Aus Gis macht `-` As |
+| `_` | Haltebogen zur nächsten Note mit demselben Ton |
+| `Strg` + `←` / `→` | vorige / nächste Note markieren, mit `Umschalt` mehrere |
+| `Strg` + `A`, `C`, `X`, `V` | alle markieren, kopieren, ausschneiden, einfügen |
+| `Strg` + `Z`, `S`, `O`, `P` | rückgängig, sichern, öffnen, drucken |
+| `Esc` | abbrechen, abwählen |
+| `Leertaste` | abspielen, anhalten |
+| `M` | Klaviatur an und aus |
+
+In den Reitern Akkorde, Text, Zeichen und Takte setzt `Enter` an der Marke, was dort sonst ein Klick setzt, und `Entf` löscht es. Auf dem Mac gilt `⌘` statt `Strg`.
+
+### Klaviatur
+
+Unten auf **Klaviatur** klicken oder `M` drücken. Jetzt spielen die Buchstaben, und jeder Ton steht sofort an der Marke. Es zählt die Lage der Tasten, die Tabelle nennt die Aufschrift einer deutschen Tastatur.
+
+| Taste | Ton |
+|---|---|
+| `A S D F G H J K L Ö Ä` | weiße Tasten |
+| `W E` `T Z U` `O P` | schwarze Tasten |
+| `Y` / `X` | Oktave tiefer / höher |
+| `Umschalt` + Taste | Ton zum Akkord dazu. Mehrere Tasten zugleich gehen auch |
+
+So entsteht eine Melodie: Ton spielen, `Enter` setzt ihn. Er bleibt markiert, die Pfeile passen Länge und Höhe an. `Enter` geht weiter, oder einfach den nächsten Ton spielen. Punkte auf den Tasten zeigen, welche Töne zum gerade geltenden Akkord gehören. Wie weit `←` und `→` gehen, stellt **Raster** ein.
 
 ### MIDI-Keyboard
 
-Keyboard anstecken, in der Klaviatur auf **MIDI-Keyboard verbinden** klicken und dem Browser den Zugriff erlauben. Danach verbindet es sich beim nächsten Mal von selbst.
+Keyboard anstecken, die Klaviatur einschalten, dort auf **MIDI-Keyboard verbinden** klicken und dem Browser den Zugriff erlauben. Danach verbindet es sich beim nächsten Mal von selbst.
 
 | Am Keyboard | Wirkung |
 |---|---|
@@ -63,20 +91,6 @@ Oben auf **Text** klicken, dann auf eine Note, und die Silbe tippen. Oder links 
 
 Unter den Noten außerdem: `←` / `→` am Rand der Silbe und `Tab` springen zur Nachbarnote, `↑` / `↓` wechselt die Strophe, `Enter` beendet die Eingabe.
 
-## Tasten ohne Klaviatur
-
-| Taste | Wirkung |
-|---|---|
-| `C D E F G A H`, `B` | Note setzen (`Umschalt`: als Akkordton dazu) |
-| `1` bis `6`, `.`, `T` | Notenwert, Punkt, Triole |
-| `0` | Pause |
-| `↑` / `↓` | Ton verschieben (`Umschalt`: Halbton, `Strg`: Oktave) |
-| `←` / `→` | Note markieren (`Umschalt`: mehrere) |
-| `+` / `-` / `N` | Kreuz, Be, Auflösungszeichen |
-| `L`, `S` | Haltebogen, Bindebogen über die Auswahl |
-| `Leertaste` | Abspielen und anhalten |
-| `Strg` + `Z`, `S`, `O`, `P` | rückgängig, sichern, öffnen, drucken |
-
 ## Webseite einrichten
 
 Die Seite braucht keinen Bauschritt, GitHub Pages kann sie direkt aus dem Repository ausliefern:
@@ -98,7 +112,7 @@ Reines JavaScript in Modulen, ohne Framework und ohne Abhängigkeiten.
 | `js/engrave` | Notensatz: vom Stück zur Zeichenliste, Stile, Federstriche der Skizze, SVG |
 | `js/audio` | Klangerzeugung und Ablauf |
 | `js/io` | eigenes Dateiformat, MusicXML, MIDI, PDF |
-| `js/ui` | Oberfläche, Klaviatur, MIDI-Keyboard |
+| `js/ui` | Oberfläche, Eingabe und Tasten, Klaviatur, MIDI-Keyboard |
 | `js/sprache` | englisches Wörterbuch: Die deutschen Texte im Code sind die Schlüssel |
 | `tools` | erzeugt Schriften, Notenzeichen und Klavieraufnahmen aus den Quellen |
 
@@ -106,6 +120,8 @@ Gespeichert werden nur die klingenden Noten mit Anfang und Dauer. Takte, Pausen,
 
 Tests: `node --test test/*.test.js` (Node 22 oder neuer).
 
-## Lizenzen der verwendeten Teile
+## Lizenz
 
-Schriften, die meisten Notenzeichen und die Klavieraufnahmen stammen aus freien Quellen, siehe [lizenzen/README.md](lizenzen/README.md).
+Der Code steht unter der [MIT-Lizenz](LICENSE): benutzen, ändern und weitergeben erlaubt, der Hinweis muss dabeibleiben.
+
+Schriften, die meisten Notenzeichen und die Klavieraufnahmen stammen aus anderen freien Quellen und behalten ihre eigenen Lizenzen, siehe [lizenzen/README.md](lizenzen/README.md).

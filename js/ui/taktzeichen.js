@@ -13,8 +13,9 @@ const NAMES = {
   start: 'Wiederholung Anfang', end: 'Wiederholung Ende', v1: 'Klammer 1', v2: 'Klammer 2', v3: 'Klammer 3', double: 'Doppelstrich', segno: 'Segno', coda: 'Coda', tocoda: 'Absprung „zur Coda“', fine: 'Fine', jump: 'Sprung', brk: 'Zeilenumbruch danach',
   time: 'Taktart ab hier', key: 'Tonart ab hier', tempo: 'Tempo ab hier', insert: 'Leeren Takt davor einfügen', delete: 'Takt löschen', duplicate: 'Takt verdoppeln',
 };
+export const barTool = () => (app.tool.bar === 'jump' ? JUMPS.find(j => j[0] === app.tool.jump)[1] : t(NAMES[app.tool.bar]));
 export function barHint(m) {
-  const tool = app.tool.bar, name = tool === 'jump' ? JUMPS.find(j => j[0] === app.tool.jump)[1] : t(NAMES[tool]);
+  const name = barTool();
   return m ? [m.extra ? 'Neuer Takt' : barName(m), t('anklicken: {zeichen}.', { zeichen: name })] : t('{zeichen}: Takt anklicken.', { zeichen: name });
 }
 

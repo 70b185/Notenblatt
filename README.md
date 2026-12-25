@@ -4,12 +4,12 @@ A sheet music editor that runs in the browser, in English and German. *Notenblat
 
 **[Open the editor](https://70b185.github.io/Notenblatt/)** · [Deutsche Anleitung](README.de.md)
 
-![The editor with the keyboard strip switched on](docs/editor.png)
+![The editor with the piano keys switched on](docs/editor.png)
 
 ## What it does
 
 - **Place notes:** pick a note value, click the staff. Rests fill every bar by themselves, new bars appear as you go on writing.
-- **Keyboard:** your computer keyboard or a MIDI keyboard plays the notes, and they show up on the staff right away (see below).
+- **Piano keys:** your computer keyboard or a MIDI keyboard plays the notes, and they show up on the staff right away (see below).
 - **Chords:** chord symbols and guitar diagrams. You can plan the progression first, spread it over bars and beats and then write a melody on top.
 - **Lyrics:** up to six verses, typed syllable by syllable below the notes or written in one go (see below).
 - **Form and expression:** repeats, endings, segno, coda, D.C./D.S., fine, articulation, dynamics, slurs, ties, triplets, swing.
@@ -22,24 +22,52 @@ The language follows your browser. The **DE/EN** switch is at the top right.
 
 ![The same song in four styles](docs/styles.png)
 
-## Keyboard
+## Keys
 
-Click **Keyboard** at the bottom or press `M`. The keys work by position, so every layout is fine. The table shows the labels of an English keyboard.
+**Letters play notes while the piano keys are on. Everything else always works the same,** in every tab, with or without them. It acts on whatever is blue on the sheet: the cursor or, if a note is selected, that note. Press `?` in the editor for an overview.
 
-| Key | Looking for a note | Adjusting the placed note |
+| Key | Nothing selected | Note selected |
 |---|---|---|
-| `A S D F G H J K L ; '` | white keys | next note, moves on right away |
-| `W E` `T Y U` `O P` | black keys | same |
-| `Z` / `X` | octave down / up | octave of the keyboard |
-| `←` / `→` | position on the grid | shorter / longer |
-| `↑` / `↓` | semitone up / down | semitone up / down |
-| `Enter` | places the note | jumps to the end of the note |
+| `←` / `→` | cursor one grid step back / forward | shorter / longer |
+| `Shift` + `←` / `→` | one bar | by a whole beat |
+| `↑` / `↓` | staff above / below | semitone up / down |
+| `Shift` + `↑` / `↓` | | octave |
+| `Ctrl` + `↑` / `↓` | | one step of the scale |
+| `Enter` | places the note you played, or opens the one at the cursor | goes on, to the end of the note |
+| `Del`, `⌫` | deletes the note you just placed, else the one at the cursor or before it | deletes it |
+| `0` | rest | rest after it |
 
-Several keys at once make a chord, `Shift` + key adds a note. `Shift` + `←` / `→` jumps by a bar or a whole beat, `Shift` + `↑` / `↓` by an octave. `1` to `6` pick the note value, `.` adds a dot, `0` places a rest, `#` and `-` spell a black key as sharp or flat, `Esc` cancels. Dots on the keys show which notes belong to the current chord.
+| Key | What it does |
+|---|---|
+| `1` to `6` | note value, from whole note to thirty-second note |
+| `.` / `,` | dotted / triplet |
+| `#` / `-` / `=` | sharp / flat / natural. A black key is respelled and sounds the same: `-` turns G♯ into A♭ |
+| `_` | tie to the next note of the same pitch |
+| `Ctrl` + `←` / `→` | select the previous / next note, several with `Shift` |
+| `Ctrl` + `A`, `C`, `X`, `V` | select all, copy, cut, paste |
+| `Ctrl` + `Z`, `S`, `O`, `P` | undo, save, open, print |
+| `Esc` | cancel, deselect |
+| `Space` | play, stop |
+| `M` | piano keys on and off |
+
+In the tabs Chords, Lyrics, Marks and Bars, `Enter` places at the cursor what a click would place there, and `Del` deletes it. On a Mac, use `⌘` instead of `Ctrl`.
+
+### Piano keys
+
+Click **Piano keys** at the bottom or press `M`. Now the letters play, and every note shows up at the cursor right away. The keys work by position, so every layout is fine. These are the labels of an English keyboard:
+
+| Key | Note |
+|---|---|
+| `A S D F G H J K L ; '` | white keys |
+| `W E` `T Y U` `O P` | black keys |
+| `Z` / `X` | octave down / up |
+| `Shift` + key | adds a note to the chord. Pressing several keys at once works too |
+
+Writing a melody goes like this: play a note, and `Enter` places it. It stays selected, so the arrows adjust its length and pitch. `Enter` goes on, or simply play the next note. Dots on the keys show which notes belong to the current chord. **Grid** sets how far `←` and `→` go.
 
 ### MIDI keyboard
 
-Plug in the keyboard, click **Connect MIDI keyboard** in the keyboard strip and allow access. From then on it connects by itself.
+Plug in the keyboard, switch on the piano keys, click **Connect MIDI keyboard** there and allow access. From then on it connects by itself.
 
 | On the keyboard | What it does |
 |---|---|
@@ -63,20 +91,6 @@ Click **Lyrics** at the top, then a note, and type the syllable. Or write a whol
 
 Below the notes, `←` / `→` at the edge of a syllable and `Tab` go to the neighboring note, `↑` / `↓` change the verse, `Enter` finishes.
 
-## Keys without the keyboard strip
-
-| Key | What it does |
-|---|---|
-| `C D E F G A B` | place a note (`Shift`: add it to the chord) |
-| `1` to `6`, `.`, `T` | note value, dot, triplet |
-| `0` | rest |
-| `↑` / `↓` | move the pitch (`Shift`: semitone, `Ctrl`: octave) |
-| `←` / `→` | select a note (`Shift`: several) |
-| `+` / `-` / `N` | sharp, flat, natural |
-| `L`, `S` | tie, slur across the selection |
-| `Space` | play and stop |
-| `Ctrl` + `Z`, `S`, `O`, `P` | undo, save, open, print |
-
 ## Host it yourself
 
 There is no build step, GitHub Pages can serve the repository as it is: **Settings → Pages**, “Deploy from a branch”, branch `main`, folder `/ (root)`. On your own computer run `python3 -m http.server` in the folder and open `http://localhost:8000`. Double-clicking `index.html` is not enough, because browsers only load modules from a web address.
@@ -92,7 +106,7 @@ Plain JavaScript modules, no framework, no dependencies. Code and comments are i
 | `js/engrave` | engraving: from the piece to a list of strokes, styles, SVG |
 | `js/audio` | sound and playback |
 | `js/io` | file format, MusicXML, MIDI, PDF |
-| `js/ui` | interface, keyboard strip, MIDI keyboard |
+| `js/ui` | interface, input and keys, piano keys, MIDI keyboard |
 | `js/sprache` | English dictionary: the German texts in the code are the keys |
 | `tools` | builds fonts, music symbols and piano samples from their sources |
 
@@ -100,6 +114,8 @@ Only the sounding notes are stored, with start and length. Bars, rests, beams, a
 
 Tests: `node --test test/*.test.js` (Node 22 or newer).
 
-## Licenses of the parts used
+## License
 
-Fonts, most of the music symbols and the piano samples come from free sources, see [lizenzen/README.md](lizenzen/README.md).
+The code is under the [MIT License](LICENSE): use it, change it and share it, just keep the notice.
+
+Fonts, most of the music symbols and the piano samples come from other free sources and keep their own licenses, see [lizenzen/README.md](lizenzen/README.md).

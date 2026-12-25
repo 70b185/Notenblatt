@@ -7,10 +7,9 @@ import * as S from '../model/score.js';
 import { valueName, valueTicks, WHOLE } from '../music/time.js';
 import { midi } from '../music/pitch.js';
 import { hearChord, hearEvent, hearMidi } from './klangwerk.js';
-import { nudge, remove, typeRest } from './blatt.js';
-import { alterTone, rest, setLength } from './klaviatur.js';
+import { bind, near, remove, rest, setLength, sign, staff, upDown } from './eingabe.js';
 import { active, insert, removeVerse, verseButtons } from './liedtext.js';
-import { applyToSelection, DYNS, resetSign, SIGNS, tie } from './zeichen.js';
+import { applyToSelection, DYNS, resetSign, SIGNS } from './zeichen.js';
 import { JUMPS } from './taktzeichen.js';
 
 const VALUES = [[1, 'metNoteWhole'], [2, 'metNoteHalfUp'], [4, 'metNoteQuarterUp'], [8, 'metNote8thUp'], [16, 'metNote16thUp'], [32, 'metNote32ndUp']];
@@ -34,44 +33,39 @@ export function setValue(base, dots) {
   Object.assign(app.tool, { base, dots });
   emit('tool');
 }
-export function setAlter(a) {
-  if (app.kb.on && !app.sel) return alterTone(a);
-  if (app.sel) { edit(s => { for (const id of app.sel.ids) S.setAlter(s, id, app.sel.ids.length === 1 ? app.sel.k : null, a); }); hearEvent(app.sel.ids[0], app.sel.k); return; }
-  app.tool.alter = app.tool.alter === a ? null : a;
-  emit('tool');
-}
 export function toggleDot() { const c = current(); setValue(c.base || app.tool.base, c.dots ? 0 : 1); }
 export function toggleTool(k) { app.tool[k] = !app.tool[k]; if (k === 'insert' || k === 'hints') savePrefs(); emit('tool'); }
 export function listen() {
   if (app.kb.ps && !app.sel) return hearMidi(app.kb.ps.map(midi), app.cursor.si);
   if (app.sel) return hearEvent(app.sel.ids[0], app.sel.k);
   if (app.chord) { const c = app.score.chords.find(x => x.id === app.chord); return hearChord(c.c, c.grip); }
-  if (app.last) hearEvent(app.last);
+  const e = near();
+  if (e) hearEvent(e.id);
 }
 
 function notes() {
-  const c = current(), t = app.tool, some = app.sel || app.last, tone = app.sel || (!app.kb.on && app.last), pg = app.score.page, rhythm = pg.view === 'rhythmus', setPage = o => edit(s => { Object.assign(s.page, o); });
+  const c = current(), t = app.tool, some = app.sel || staff().events.length, tone = app.sel || app.kb.ps, pg = app.score.page, rhythm = pg.view === 'rhythmus', setPage = o => edit(s => { Object.assign(s.page, o); });
   const alters = new Set(app.sel ? app.sel.ids.flatMap(id => { const p = S.findEvent(app.score, id).ev.p; return (app.sel.k === null ? p : [p[app.sel.k]]).map(x => x.a); }) : [t.alter]);
   return [
     ...VALUES.map(([b, g], i) => btn(cap(valueName({ base: b, dots: 0 })), G(g, b === 1 ? 7 : 6.2), () => setValue(b, app.sel ? 0 : t.dots), { on: c.base === b && !t.rest, key: String(i + 1) })),
     btn('Punktiert', penIcon(p => { p.glyph('noteheadBlack', 0, 0); p.glyph('augmentationDot', 1.6, 0, 1.25); }, [-0.2, -0.8, 2.6, 1.6], 8), toggleDot, { on: c.dots > 0, key: '.' }),
-    btn('Triole: drei Noten in der Zeit von zwei', penIcon(p => { p.glyph('tuplet3', 0.1, 0.75, 1); p.line(-1.3, 0, -0.35, 0, 0.16); p.line(1.55, 0, 2.5, 0, 0.16); p.line(-1.3, 0, -1.3, 0.8, 0.16); p.line(2.5, 0, 2.5, 0.8, 0.16); }, [-1.5, -1, 4.2, 2], 7), () => toggleTool('trip'), { on: t.trip, key: 'T' }),
+    btn('Triole: drei Noten in der Zeit von zwei', penIcon(p => { p.glyph('tuplet3', 0.1, 0.75, 1); p.line(-1.3, 0, -0.35, 0, 0.16); p.line(1.55, 0, 2.5, 0, 0.16); p.line(-1.3, 0, -1.3, 0.8, 0.16); p.line(2.5, 0, 2.5, 0.8, 0.16); }, [-1.5, -1, 4.2, 2], 7), () => toggleTool('trip'), { on: t.trip, key: ',' }),
     gap(),
     ...(rhythm ? [
       ...[['koepfe', 'Runde Notenköpfe', 'noteheadBlack'], ['striche', 'Schrägstriche statt Notenköpfe', 'noteheadSlashHorizontalEnds']].map(([v, l, g]) => btn(l, G(g, 11), () => setPage({ heads: v }), { on: pg.heads === v })),
       btn('Zählzeiten unter die Noten schreiben', '', () => setPage({ count: !pg.count }), { on: pg.count, word: 'Zählzeiten' }),
       btn('Beim Abspielen klopfen statt Töne spielen', '', () => { app.prefs.klopfen = !app.prefs.klopfen; savePrefs(); emit('tool'); }, { on: app.prefs.klopfen, word: 'Klopfen' }),
     ] : [
-      ...[[-1, 'Be', 'accidentalFlat', '-'], [0, 'Auflösungszeichen', 'accidentalNatural', 'N'], [1, 'Kreuz', 'accidentalSharp', '+']].map(([a, n, g, k]) => btn(n, G(g, 8), () => setAlter(a), { on: a === 0 && !app.sel ? t.alter === 0 : alters.has(a) && (a !== 0 || t.alter === 0), key: k })),
-      btn('Doppel-Be', G('accidentalDoubleFlat', 7), () => setAlter(-2), { on: alters.has(-2) }), btn('Doppelkreuz', G('accidentalDoubleSharp', 8), () => setAlter(2), { on: alters.has(2) }),
+      ...[[-1, 'Be', 'accidentalFlat', '-'], [0, 'Auflösungszeichen', 'accidentalNatural', '='], [1, 'Kreuz', 'accidentalSharp', '#']].map(([a, n, g, k]) => btn(n, G(g, 8), () => sign(a), { on: a === 0 && !app.sel ? t.alter === 0 : alters.has(a) && (a !== 0 || t.alter === 0), key: k })),
+      btn('Doppel-Be', G('accidentalDoubleFlat', 7), () => sign(-2), { on: alters.has(-2) }), btn('Doppelkreuz', G('accidentalDoubleSharp', 8), () => sign(2), { on: alters.has(2) }),
     ]),
     gap(),
-    btn(app.kb.on ? 'Pause an dieser Stelle' : 'Pause: der nächste Klick setzt eine Pause', G('restQuarter', 7), () => (app.kb.on ? rest() : toggleTool('rest')), { on: t.rest, key: '0' }),
-    btn('Haltebogen zum selben Ton', penIcon(p => { p.glyph('noteheadBlack', 0, 0); p.glyph('noteheadBlack', 3, 0); p.path(['M', 0.7, 0.8, 'C', 1.6, 1.9, 2.6, 1.9, 3.500, 0.8, 'C', 2.6, 1.6, 1.6, 1.6, 0.7, 0.8, 'Z']); }, [-0.1, -0.7, 4.5, 2.5], 6.2), () => tie(app.sel?.ids || [app.last], app.sel?.k ?? null), { off: !some, key: 'L' }),
+    app.kb.on ? btn('Pause an der Marke', G('restQuarter', 7), rest, { key: '0' }) : btn('Pause: Der nächste Klick setzt sie. Taste 0 setzt sie an der Marke', G('restQuarter', 7), () => toggleTool('rest'), { on: t.rest }),
+    btn('Haltebogen zum selben Ton', penIcon(p => { p.glyph('noteheadBlack', 0, 0); p.glyph('noteheadBlack', 3, 0); p.path(['M', 0.7, 0.8, 'C', 1.6, 1.9, 2.6, 1.9, 3.500, 0.8, 'C', 2.6, 1.6, 1.6, 1.6, 0.7, 0.8, 'Z']); }, [-0.1, -0.7, 4.5, 2.5], 6.2), bind, { off: !some, key: '_' }),
     gap(),
     btn('Einschieben: neue Noten schieben die folgenden weiter, statt sie zu ersetzen', '', () => toggleTool('insert'), { on: t.insert, word: 'Einschieben' }),
     gap(),
-    ...(rhythm ? [] : [btn('Ton höher', line(ARROW.up), () => nudge(1), { off: !tone, key: 'Pfeil auf' }), btn('Ton tiefer', line(ARROW.down), () => nudge(-1), { off: !tone, key: 'Pfeil ab' })]),
+    ...(rhythm ? [] : [btn('Halbton höher', line(ARROW.up), () => upDown(1), { off: !tone, key: 'Pfeil auf' }), btn('Halbton tiefer', line(ARROW.down), () => upDown(-1), { off: !tone, key: 'Pfeil ab' })]),
     btn('Anhören', line(ARROW.ear), listen, { off: !some && !app.chord && !app.kb.ps }), btn('Löschen', line(ARROW.bin), remove, { off: !some && !app.chord, key: 'Entf' }),
   ];
 }
@@ -96,7 +90,7 @@ function signs() {
   return [
     ...SIGNS.map(([id, name, g]) => btn(name, G(g, id === 'staccato' ? 16 : 9), pick(id), { on: !!isOn(id) })), gap(),
     btn('Bindebogen (legato): erste und letzte Note anklicken', penIcon(p => { arc(p, false); p.path(['M', 0.5, -0.9, 'C', 1.2, -2.6, 2.4, -3, 3.4, -2, 'C', 2.4, -2.7, 1.3, -2.3, 0.5, -0.9, 'Z']); }, [-0.1, -2.9, 4.5, 3.6], 6), pick('bogen'), { on: !ev && t.sign === 'bogen' }),
-    btn('Haltebogen zum selben Ton', penIcon(p => { arc(p, true); p.path(['M', 0.7, 0.8, 'C', 1.6, 1.9, 2.6, 1.9, 3.500, 0.8, 'C', 2.6, 1.6, 1.6, 1.6, 0.7, 0.8, 'Z']); }, [-0.1, -0.7, 4.5, 2.5], 6.2), pick('halte'), { on: !ev && t.sign === 'halte', key: 'L' }), gap(),
+    btn('Haltebogen zum selben Ton', penIcon(p => { arc(p, true); p.path(['M', 0.7, 0.8, 'C', 1.6, 1.9, 2.6, 1.9, 3.500, 0.8, 'C', 2.6, 1.6, 1.6, 1.6, 0.7, 0.8, 'Z']); }, [-0.1, -0.7, 4.5, 2.5], 6.2), pick('halte'), { on: !ev && t.sign === 'halte' }), gap(),
     ...DYNS.map(([id, g]) => btn(id, G(g, 7.5), pick(id), { on: !!isOn(id) })),
   ];
 }
@@ -142,4 +136,4 @@ export function init() {
   document.querySelectorAll('[data-modus]').forEach(b => b.addEventListener('click', () => { resetSign(); setMode(b.dataset.modus); }));
   for (const e of ['mode', 'tool', 'select', 'score']) on(e, draw);
 }
-export { active, typeRest };
+export { active };

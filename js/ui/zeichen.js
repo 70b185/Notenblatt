@@ -12,6 +12,8 @@ export const DYNS = [['pp', 'dynamicPP'], ['p', 'dynamicPiano'], ['mp', 'dynamic
 const nameOf = s => (DYNS.some(d => d[0] === s) ? t('Dynamik {zeichen}', { zeichen: s }) : t(SIGNS.find(x => x[0] === s)?.[1] || (s === 'bogen' ? 'Bindebogen' : 'Haltebogen')));
 
 let from = null; // erste Note eines Bindebogens
+export const pending = () => !!from;
+export const signName = () => nameOf(app.tool.sign);
 export const signHint = () => (app.tool.sign === 'bogen' ? (from ? 'Bindebogen: jetzt die letzte Note anklicken.' : 'Bindebogen: erste Note anklicken, dann die letzte.') : t('{zeichen}: Note anklicken, noch einmal anklicken entfernt das Zeichen.', { zeichen: nameOf(app.tool.sign) }));
 
 /** Setzt oder entfernt das gewählte Zeichen an einer Note. */

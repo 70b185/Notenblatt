@@ -85,6 +85,4 @@ test('Schreibweise schwarzer Tasten richtet sich nach Tonart und Akkord', () => 
   S.setChord(s, 0, 'B7'); assert.equal(n(63), 'dis′');
   s.chords = []; for (const mode of ['dur', 'moll']) for (let f = -7; f <= 7; f++) { s.key = { f, mode }; for (let m = 40; m < 80; m++) { const p = S.spellAt(s, 0, m); assert.equal(midi(p), m); assert.ok(Math.abs(p.a) < 2); } }
   s.key = { f: 0, mode: 'dur' };
-  const ps = [pitchOf('F#4'), pitchOf('A4')];
-  assert.ok(S.respellAs(ps, -1)); assert.equal(pitchName(ps[0]), 'ges′'); assert.equal(S.respellAs(ps, -1), false);
 });
