@@ -13,19 +13,29 @@ import * as klangwerk from './ui/klangwerk.js';
 import * as klaviatur from './ui/klaviatur.js';
 import { applyToSelection, tie } from './ui/zeichen.js';
 import { EXAMPLES } from './model/beispiele.js';
+import { fromFile, toFile } from './io/datei.js';
 
 document.querySelector('#zeichen-vorrat defs').innerHTML = Object.keys(STYLES).map(s => glyphDefs(s)).join('');
 loadPrefs();
 blatt.init(); werkzeug.init(); tafel.init(); kopf.init(); ablage.init(); klangwerk.init(); klaviatur.init();
 
-const old = restore();
-app.open = !narrow();
 on('score', () => $('ansicht').setAttribute('aria-pressed', String(app.score.page.view === 'rhythmus')));
-load(old || EXAMPLES[0].make());
-emit('mode'); emit('panel');
-runCheck();
-if (!old) welcome();
-document.fonts?.ready.then(() => blatt.idle());
+
+function start(kept) {
+  let old = null;
+  try { old = kept?.stueck ? fromFile(kept.stueck) : null; } catch { /* dann eben aus dem Browserspeicher */ }
+  old ||= restore();
+  app.open = !narrow();
+  load(old || EXAMPLES[0].make());
+  emit('mode'); emit('panel');
+  runCheck();
+  if (!old) welcome();
+  document.fonts?.ready.then(() => blatt.idle());
+}
+// Als claude.ai-Seite: Kommt eine neue Fassung, während jemand schreibt, geht das Stück nicht verloren
+const hot = globalThis.claude?.hot;
+hot?.snapshot?.(() => (app.score ? { stueck: toFile(app.score) } : {}));
+if (hot?.ready) hot.ready(start); else start(hot?.data);
 
 function welcome() {
   const box = $('hinweis'), close = () => { box.hidden = true; };
@@ -51,7 +61,7 @@ for (const s of ['.werkzeug', '.modi', '.kopf', '.fuss']) document.querySelector
 // ---- Tastatur
 const STEP = { c: 0, d: 1, e: 2, f: 3, g: 4, a: 5, h: 6, b: 6 };
 document.addEventListener('keydown', e => {
-  if (e.defaultPrevented || e.isComposing) return;
+  if (e.defaultPrevented || e.isComposing || !app.score) return;
   const el = e.target, field = el.closest?.('input:not([type=checkbox]):not([type=range]):not([type=radio]), textarea, select'), inBox = el.closest?.('.popover, dialog'), k = e.key.toLowerCase();
   const done = fn => { e.preventDefault(); fn(); };
   if (e.ctrlKey || e.metaKey) {

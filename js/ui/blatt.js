@@ -64,6 +64,7 @@ export function sheetWidth() {
   return page >= 860 ? Math.min(page, 1180) : clamp(((pult.clientWidth - 20) * 210) / (212 - 2 * m), 700, 860);
 }
 function size() {
+  if (!app.score) return;
   const w = Math.round(sheetWidth());
   for (const s of host.children) if (s.style.width !== w + 'px') { s.style.width = w + 'px'; s.style.height = Math.round((w * 297) / 210) + 'px'; }
   $('zoom').textContent = Math.round((w / REAL) * 100) + ' %';
