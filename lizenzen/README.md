@@ -1,5 +1,8 @@
 # Third-party parts · Fremde Bestandteile
 
+The code of Notenblatt itself is under the MIT License (`LICENSE` in the main folder). It does not cover the parts listed here.
+Der Code von Notenblatt selbst steht unter der MIT-Lizenz (`LICENSE` im Hauptordner). Sie gilt nicht für die hier genannten Teile.
+
 ## Music symbols and fonts · Notenzeichen und Schriften
 
 All under the SIL Open Font License 1.1. The license texts are in this folder.
