@@ -334,15 +334,15 @@ function text() {
   if (app.sel) {
     if (app.sel.ids.length > 1) return [`${app.sel.ids.length} Noten markiert.`, 'Pfeil auf und ab verschieben sie, Enter geht weiter.'];
     const { staff: st, ev } = S.findEvent(app.score, app.sel.ids[0]), g = S.tupletAt(st, ev.t), v = asValue(g ? (ev.d * g.n) / g.m : ev.d), k = app.sel.k;
-    return [rhythm(st) ? 'Schlag' : names(k === null ? ev.p : [ev.p[k]]), `${v ? valueName(v) : 'übergebundene Länge'}. Pfeil links und rechts: Länge${rhythm(st) ? '' : ', auf und ab: Halbton'}. Enter oder ein neuer Ton geht weiter.`];
+    return [rhythm(st) ? 'Schlag' : names(k === null ? ev.p : [ev.p[k]]), `${v ? valueName(v) : 'übergebundene Länge'}. Pfeil links/rechts ändert die Länge${rhythm(st) ? '' : ', auf/ab den Ton'}. Enter geht weiter.`];
   }
   if (kb.ps) {
     const ch = parseChord(S.chordAt(app.score, app.cursor.t)?.c || ''), role = kb.ps.length === 1 && !rhythm() && ch.ok && !ch.nc && roleOf(ch, midi(kb.ps[0]));
-    return [rhythm() ? 'Schlag' : names(kb.ps), `${valueName(app.tool)}. ${at(app.cursor.t)}${role ? `, ${role} von ${chordName(ch, app.score.page.naming)}` : ''}. Pfeil links und rechts verschiebt, Enter setzt.`];
+    return [rhythm() ? 'Schlag' : names(kb.ps), `${valueName(app.tool)}. ${at(app.cursor.t)}${role ? `, ${role} von ${chordName(ch, app.score.page.naming)}` : ''}. Pfeil links/rechts verschiebt, Enter setzt.`];
   }
   const e = noteHere();
   if (e) return [`${at(e.t)}:`, `Hier steht schon ${rhythm() ? 'ein Schlag' : names(e.p)}. Enter öffnet zum Anpassen, ein neuer Ton ersetzt.`];
-  return [`${at(app.cursor.t)}.`, touch ? 'Taste antippen, mehrere zugleich ergeben einen Akkord.' : 'Ton spielen: A bis Ä, schwarze Tasten W E T Z U O P. Pfeil links und rechts wechselt die Position.'];
+  return [`${at(app.cursor.t)}.`, touch ? 'Taste antippen, mehrere zugleich ergeben einen Akkord.' : 'Ton spielen: A bis Ä, schwarze Tasten W E T Z U O P. Pfeil links/rechts wechselt die Position.'];
 }
 function hint() { if (kb.on) status(text()); }
 

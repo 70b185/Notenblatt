@@ -61,7 +61,7 @@ const REAL = 210 * (96 / 25.4); // Breite in Originalgröße
 export function sheetWidth() {
   if (app.prefs.zoom) return REAL * app.prefs.zoom;
   const page = pult.clientWidth - 44, m = app.score.page.margin;
-  return page >= 860 ? Math.min(page, 1180) : clamp(((pult.clientWidth - 20) * 210) / (212 - 2 * m), 700, 860);
+  return page >= 740 ? Math.min(page, 1180) : clamp(((pult.clientWidth - 20) * 210) / (212 - 2 * m), 700, 860);
 }
 function size() {
   if (!app.score) return;
