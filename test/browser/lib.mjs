@@ -20,6 +20,7 @@ export async function open({ w = 1440, h = 900, dark = false, touch = false, sca
   const b = await chromium.launch({ ...BROWSER, args: ['--no-sandbox', '--disable-background-networking', '--autoplay-policy=no-user-gesture-required', '--no-proxy-server'] });
   const c = await b.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light', deviceScaleFactor: scale, hasTouch: touch, acceptDownloads: true, locale: lang });
   await c.addInitScript(() => Object.defineProperty(navigator, 'platform', { configurable: true, get: () => 'Linux x86_64' })); // auch am Mac mit Strg prüfen, die Mac-Tasten hat mac-tasten.mjs
+  await c.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => (ms > 3000 ? 0 : later(f, ms, ...a)); }); // Meldungen bleiben stehen, sonst entscheidet das Tempo des Rechners, ob sie noch zu lesen sind
   const p = await c.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push('SEITE: ' + e.message + '\n' + (e.stack || '').split('\n').slice(1, 4).join('\n')));

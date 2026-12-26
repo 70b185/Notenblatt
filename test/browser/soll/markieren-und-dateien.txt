@@ -12,7 +12,7 @@ Bogen 1 | Status: Bindebogen: jetzt die letzte Note anklicken. | Meldung:
 {"d":1,"p":"C05","art":["staccato"],"dyn":"mf"} {"d":0.5,"p":"D05","art":["akzent"]} {"d":0.5,"p":"B04","art":["fermate"]}
 Bereich | Status: 5 Noten markiert. Pfeil auf/ab verschiebt sie, Entf löscht, Strg+C kopiert, Enter geht weiter. | Meldung:
 kopiert | Status: 5 Noten markiert. Pfeil auf/ab verschiebt sie, Entf löscht, Strg+C kopiert, Enter geht weiter. | Meldung: 5 Noten kopiert. Einfügen mit Strg+V an der Eingabemarke.
-spielt: Anhalten running, 23 Klaviertöne, 12 Stimmen
+spielt: Anhalten running, 23 Klaviertöne, klingt: true
 angehalten: Abspielen
 Greensleeves.notenblatt.json 12064
 Greensleeves.pdf 81568

@@ -15,7 +15,7 @@ Strg+Z               Stil-/· le/· Nacht,/Zwei- hei-/te li-/Stro- ge/· Nacht!/
 wiederholen          Stil-/· le/· Nacht,/Zwei- hei-/te li-/Stro- ge/phe Nacht!/_ Rest/· | Feld zu | Neues Blatt. Strg+Z holt das vorige Stück zurück.
 Tafel                Stil-/· le/· Nacht,/Zwei- hei-/te li-/Stro- ge/phe Nacht!/_ Rest/· | Feld zu | Neues Blatt. Strg+Z holt das vorige Stück zurück.
 Text: "* * Zwei-te Stro-phe_" | Eine Note hat am Ende noch keine Silbe.
-Tafel getippt        Alles/· schläft/· einsam/Zwei- wacht/te nur/Stro- das/phe traute/_ hochheilige/· WARTET {"0":"Paar"} | Feld zu |
+Tafel getippt        Alles/· schläft/· einsam/Zwei- wacht/te nur/Stro- das/phe traute/_ hochheilige/· WARTET {"0":"Paar"} | Feld zu | Neues Blatt. Strg+Z holt das vorige Stück zurück.
 "Alles schläft einsam wacht nur das traute hochheilige Paar " | Eine Silbe wartet noch auf eine Note und rückt nach, sobald du eine setzt.
 getrennt             Al-/· les/· schläft/Zwei- ein-/te sam/Stro- wacht/phe nur/_ das/· WARTET {"0":"trau-te hoch-hei-li-ge Paar"} | Feld zu | Silben getrennt. Bitte kurz prüfen, zusammengesetzte Wörter gelingen nicht immer.
 "Al-les schläft ein-sam wacht nur das trau-te hoch-hei-li-ge Paar " | 7 Silben warten noch auf Noten und rücken nach, sobald du welche setzt.

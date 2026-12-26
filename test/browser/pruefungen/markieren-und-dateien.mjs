@@ -30,7 +30,7 @@ await p.click('[data-modus=noten]');
 await p.keyboard.press('Escape');
 // Wiedergabe
 await p.click('#play'); await p.waitForTimeout(1500); await shot('ui5b');
-console.log('spielt:', await p.getAttribute('#play', 'aria-label'), await p.evaluate(async () => { const { klang } = await import('/js/ui/klangwerk.js'); return `${klang.ctx.state}, ${klang.samples.size} Klaviertöne, ${klang.live.size} Stimmen`; }));
+console.log('spielt:', await p.getAttribute('#play', 'aria-label'), await p.evaluate(async () => { const { klang } = await import('/js/ui/klangwerk.js'); return `${klang.ctx.state}, ${klang.samples.size} Klaviertöne, klingt: ${klang.live.size > 0}`; }));
 await p.keyboard.press('Space'); await p.waitForTimeout(80); console.log('angehalten:', await p.getAttribute('#play', 'aria-label'));
 // Klangfenster
 await p.click('#klang'); await p.waitForTimeout(80); await shot('ui5c'); await p.keyboard.press('Escape');
