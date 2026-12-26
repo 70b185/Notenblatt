@@ -1,0 +1,19 @@
+Start [de] REST: Nächste Note: Viertel. | Greensleeves | Traditionell, England, 16. Jahrhundert | Rück 0 | Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+umgeschaltet [en] sauber | Greensleeves | Traditional, England, 16th century | Rück 0 | Next: quarter note. Click the staff. M turns on the piano keys, ? opens the help.
+Hinweis noch da: true “Greensleeves” is here for you to try things out.Start with a blank sheetStart with a chord progressionQuick guideDismiss
+zurück [de] REST: Nächste Note: Viertel. | Greensleeves | Traditionell, England, 16. Jahrhundert | Rück 0 | Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+Stil geändert, Beispiel noch unverändert [en] sauber | Greensleeves | Traditional, England, 16th century | Rück 2 | Next: quarter note. Click the staff. M turns on the piano keys, ? opens the help.
+Stil skizze
+eigenes Stück [de] REST: Traditional, England, 16th century # Folk song # Nächste Note: Viertel. | Mein Lied | Traditional, England, 16th century | Rück 3 | Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+Klaviatur mit Vorschau [en] sauber | Mein Lied | Traditional, England, 16th century | Rück 3 | G4 quarter note. Bar 17, beat 1. Arrow left/right moves it, Enter places it.
+Tasten A W S E D F T G Y H U J K O L P ; '
+gesetzt [en] sauber | Mein Lied | Traditional, England, 16th century | Rück 4 | G4 quarter note. Arrow left/right changes the length, up/down the pitch. Enter goes on.
+zurück [de] REST: Traditional, England, 16th century # Folk song | Mein Lied | Traditional, England, 16th century | Rück 4 | g′ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Tasten A W S E D F T G Y H U J K O L P ; '
+Silbenfeld offen [en] REST: Zum Ausprobieren liegt „Greensleeves“ auf dem Pult. # Leeres Blatt beginnen # Mit einer Akkordfolge beginnen # Kurzanleitung # Ausblenden # der # Weihnachtslieder # Mit Strophen und Akkorden. Melodien und Texte sind gemeinfrei. # Woher sie stammen # Auf Deutsch # Am Weihnachtsbaum die Lichter brennen # Volksweise, um 1830 | Silent Night |  | Rück 6 | Click a note and type a syllable. Space: next note, - splits syllables, _ holds the syllable for one more note, Enter: done.
+erste Silben Si lent night, ho ly night, | Feld false
+spielt: Abspielen
+beim Abspielen [de] REST: Note anklicken und Silbe tippen. Leertaste: nächste Note, - trennt Silben, _ hält die Silbe eine Note länger, Enter: fertig. # Deck the Halls # Hark! The Herald Angels Sing # Joy to the World # The First Noel # Silbe trennen und zur nächsten Note (Bindestrich) # Silbe eine Note länger halten (Unterstrich) # Wort fertig, zur nächsten Note (Leertaste) | Stille Nacht |  | Rück 7 | Note anklicken und Silbe tippen. Leertaste: nächste Note, - trennt Silben, _ hält die Silbe eine Note länger, Enter: fertig.
+neu geladen [en] REST: der | Silent Night |  | Rück 0 | Next: quarter note. Click the staff. M turns on the piano keys, ? opens the help.
+lang en {"zoom":0,"begleitung":"schlagen","klang":"guitar","klick":false,"vorzaehler":false,"schleife":false,"klopfen":false,"was":"alles","vorspielen":true,"raster":8,"sprache":"en","tastatur":"en","hilfe":"anleitung","laut":{"melodie":1,"akkorde":0.8},"tool":{"insert":false,"hints":true}}
+keine Fehler

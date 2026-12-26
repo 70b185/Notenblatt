@@ -1,0 +1,6 @@
+Anfang           false true anfang | Griffe über den Noten: 0 | Seiten 1 | erste Zeile bei 61.3 | Tafel
+beides           true true beides | Griffe über den Noten: 13 | Seiten 1 | erste Zeile bei 71.1 | Tafel
+nur oben         true false ueber | Griffe über den Noten: 13 | Seiten 1 | erste Zeile bei 55.0 | Tafel
+keine            false false aus | Griffe über den Noten: 0 | Seiten 1 | erste Zeile bei 45.2 | Tafel
+Strg+Z           true false ueber | Griffe über den Noten: 13 | Seiten 1 | erste Zeile bei 55.0 | Tafel
+keine Fehler

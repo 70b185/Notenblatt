@@ -1,0 +1,33 @@
+ok     en: Knöpfe
+ok     en: Klaviatur
+ok     en: = ist Kreuz
+ok     en: - ist Be
+ok     en: B nimmt es zurück
+ok     en: N ist Auflösung
+ok     en: / öffnet die Hilfe
+ok     en: Übersicht
+ok     en: Übersicht umgeschaltet
+ok     en: Knöpfe auch
+ok     en: Tastendruck stellt es richtig
+ok     y auf der Taste Z: deutsch
+ok     nach dem Neuladen gemerkt
+ok     de: Knöpfe
+ok     de: Klaviatur
+ok     de: # ist Kreuz
+ok     de: B ist Be
+ok     de: - auch
+ok     de: ß öffnet die Hilfe
+       Datei        → Reiter noten, links stueck, Klaviatur false, leuchtet: datei, Fenster false
+       Stück        → Reiter noten, links stueck, Klaviatur false, leuchtet: Stück, Fenster false
+       Klaviatur    → Reiter noten, links stueck, Klaviatur true, leuchtet: klavier, Fenster false
+       Akkorde      → Reiter akkorde, links stueck, Klaviatur false, leuchtet: Akkorde, Fenster false
+       Akkordfolge  → Reiter noten, links folge, Klaviatur false, leuchtet: Akkordfolge, Fenster false
+       Text         → Reiter text, links stueck, Klaviatur false, leuchtet: Text, Fenster false
+       Zeichen      → Reiter zeichen, links stueck, Klaviatur false, leuchtet: Zeichen, Fenster false
+       Takte        → Reiter takte, links stueck, Klaviatur false, leuchtet: Takte, Fenster false
+       Prüfung      → Reiter noten, links pruefung, Klaviatur false, leuchtet: Prüfung, Fenster false
+       Drucken      → Reiter noten, links stueck, Klaviatur false, leuchtet: drucken, Fenster false
+       Datei        → Reiter noten, links stueck, Klaviatur false, leuchtet: datei, Fenster false
+ok     Klick daneben schließt
+ok     Pfeil wechselt den Reiter
+alles richtig | keine Fehler

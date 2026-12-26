@@ -1,0 +1,19 @@
+gestartet: true | GreensleevesTraditionell, England, 16. J | sicherer Kontext true | MIDI function
+Schriften geladen: Old Standard NB 400, Old Standard NB 400i, Old Standard NB 700, Fira Sans NB 400, Fira Sans NB 500, Fira Sans NB 600, Jazz NB 400, Hand NB 400 | Fehler: 0
+Klang: {"decoded":23,"real":35,"other":0}
+Lied: O du fröhlicheText: J. D. Falk (1768–182
+PDF Klassisch O du fröhliche.pdf 74719 Bytes
+PDF Modern O du fröhliche.pdf 56474 Bytes
+PDF Jazz O du fröhliche.pdf 63469 Bytes
+PDF Skizze O du fröhliche.pdf 88285 Bytes
+Sichern: O du fröhliche.notenblatt.json
+MusicXML: O du fröhliche.musicxml
+MIDI: O du fröhliche.mid
+wieder geöffnet: O du fröhlicheText: J. D. Falk (1768–182
+MusicXML zurück: O du fröhlicheText: J. D. Falk (1768–182
+nach Neuladen noch da: O du fröhlicheText: J. D. Falk (1768–182
+Englisch: File | O du fröhlicheText: J. D. Falk (1768–182
+Hilfe offen: true
+Anfragen außer der Datei selbst: keine
+keine Fehler
+Handy, ohne Speicher, englisch: true File | keine Fehler

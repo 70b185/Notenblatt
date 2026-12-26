@@ -1,0 +1,10 @@
+Akkordmodus | Status: Takt 2, Zählzeit 1 (3. Achtel) anklicken, um hier einen Akkord zu setzen. | Meldung:
+0.5:Am 3.5:G 4.5:F#m7b5/C 6.5:Am 9.5:E
+Griff {"id":"e73","t":1680,"c":"Am","grip":[7,7,7,5,5,5]}
+Takte | Status: Takt 4 anklicken: Wiederholung Ende. | Meldung:
+{"1":{"start":true},"3":{"volta":[1]},"4":{"volta":[1],"end":2},"5":{"volta":[2]},"6":{"segno":true},"8":{"bar":"double"},"9":{"start":true},"16":{"end":2}} Takte 18
+{"1":{"start":true},"3":{"volta":[1]},"4":{"volta":[1],"end":2},"5":{"volta":[2]},"6":{"segno":true},"7":{"time":{"num":3,"den":4}},"8":{"bar":"double"},"9":{"start":true},"16":{"end":2}} Takte 18
+{"1":{"start":true},"4":{"volta":[1]},"5":{"volta":[1],"end":2},"6":{"volta":[2]},"7":{"segno":true},"8":{"time":{"num":3,"den":4}},"9":{"bar":"double"},"10":{"start":true},"17":{"end":2}} Takte 19
+{"1":{"start":true},"3":{"volta":[1]},"4":{"volta":[1],"end":2},"5":{"volta":[2]},"6":{"segno":true},"7":{"time":{"num":3,"den":4}},"8":{"bar":"double"},"9":{"start":true},"16":{"end":2}} Takte 18
+ | Status: Takt 2 anklicken: Takt löschen. | Meldung: Takt 2 gelöscht. Strg+Z holt ihn zurück.
+keine Fehler

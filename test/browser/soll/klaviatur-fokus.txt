@@ -1,0 +1,17 @@
+a                        [] Stelle 0/0 VORSCHAU c′@0:1 Fokus pult
+Kreuz auf Vorschau       [] Stelle 0/0 VORSCHAU cis′@0:1 Fokus pult
+Pausenknopf              [r@0:1] Stelle 0/1 Fokus pult
+s                        [r@0:1] Stelle 0/1 VORSCHAU d′@1:1 Fokus pult
+Stil gewechselt          [r@0:1] Stelle 0/1 VORSCHAU d′@1:1 Fokus pult
+Enter setzt trotzdem     [r@0:1 d′@1:1] Stelle 0/1 MARKIERT Fokus pult
+nach Akkord-Chip         [r@0:1 d′@1:1 e′@2:1] Stelle 0/2 MARKIERT Fokus pult
+C
+Titel, Enter             [r@0:1 d′@1:1 e′@2:1] Stelle 0/2 MARKIERT Fokus pult
+Taste danach             [r@0:1 d′@1:1 e′@2:1] Stelle 0/3 VORSCHAU g′@3:1 Fokus pult
+Titel: Asdf
+alles markiert, rauf     [r@0:1 es′@1:1 f′@2:1] Stelle 0/3 MARKIERT Fokus pult
+weiter                   [r@0:1 es′@1:1 f′@2:1] Stelle 0/3 Fokus pult
+Klopfen                  [r@0:1 es′@1:1 f′@2:1 c′@3:1] Stelle 0/3 MARKIERT Fokus pult
+M aus                    [r@0:1 es′@1:1 f′@2:1 c′@3:1] Stelle 0/3 MARKIERT Fokus pult
+normale Eingabe          [r@0:1 es′@1:1 f′@2:1 c′@3:1] Stelle 0/4 Fokus pult
+keine Fehler

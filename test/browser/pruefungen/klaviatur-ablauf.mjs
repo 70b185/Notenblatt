@@ -1,0 +1,20 @@
+// Ablauf aus der Beschreibung: Ton spielen, Pfeile, Enter, Länge, Halbton, Enter …
+import { open } from '../lib.mjs';
+const { b, p, errs, shot } = await open({ w: 1512, h: 950 });
+export const state = () => p.evaluate(async () => { const { app } = await import('/js/ui/app.js'); const { pitchName } = await import('/js/music/pitch.js'); const Q = 3360, ev = s => s.staves.map(st => st.events.map(e => (e.p.map(pitchName).join('+') || 'r') + '@' + e.t / Q + ':' + e.d / Q).join(' ')).join(' || ');
+  const t = app.trial && app.trial.score.staves.flatMap(s => s.events).find(e => e.id === app.trial.id); return `[${ev(app.score)}] Stelle ${app.cursor.t / Q}${t ? ' VORSCHAU ' + t.p.map(pitchName).join('+') + '@' + t.t / Q + ':' + t.d / Q : ''}${app.sel ? ' MARKIERT' : ''} | ${document.querySelector('#status').textContent}`; });
+const log = async n => console.log(n.padEnd(16), await state());
+const key = async (k, n = k) => { await p.keyboard.press(k); await p.waitForTimeout(30); await log(n); };
+await p.click('text=Leeres Blatt beginnen'); await p.waitForTimeout(100);
+await p.click('#klaviatur'); await p.waitForTimeout(150); await log('Klaviatur an'); await shot('k0');
+await p.keyboard.down('d'); await p.waitForTimeout(60); await log('D gedrückt'); await shot('k1'); await p.keyboard.up('d');
+await key('ArrowRight'); await key('ArrowRight'); await key('ArrowLeft'); await key('ArrowLeft');
+await key('Enter'); await shot('k2');
+await key('ArrowRight'); await key('ArrowRight'); await shot('k3'); await key('ArrowLeft'); await key('ArrowLeft'); await key('ArrowLeft');
+await key('ArrowUp'); await key('ArrowUp'); await key('ArrowDown');
+await key('Enter');
+await key('g'); await key('x'); await key('Enter'); await key('Enter');
+await key('Semicolon', 'Ö'); await key('y', 'Y-Taste (Z auf US)'); await key('Enter');
+await key('t', 'T (neuer Ton)'); await key('Enter'); await key('Enter'); await shot('k4');
+await key('Control+z', 'Strg+Z'); await key('Escape'); await key('Escape'); await key('Escape');
+console.log(errs.join('\n') || 'keine Fehler'); await b.close();

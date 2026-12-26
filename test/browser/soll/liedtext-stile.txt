@@ -1,0 +1,3 @@
+Werkzeugzeile einzeilig: 49
+Note anklicken und Silbe tippen. Leertaste: nächste Note, - trennt Silben, _ hält die Silbe eine Note länger, Enter: fertig.
+keine Fehler

@@ -1,0 +1,26 @@
+über Kopf | Status: e″ anklicken zum Anhören und Markieren, ziehen zum Verschieben. | Meldung:
+markiert | Status: e″ punktierte Achtel, Takt 1, Zählzeit 2. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter. | Meldung:
+{"d":0.75,"p":"E05"}
+ziehen | Status: h′ loslassen zum Übernehmen. | Meldung:
+gezogen {"d":0.75,"p":"B04"}
+Pfeil {"d":0.75,"p":"C05"}
+rückgängig {"d":0.75,"p":"E05"}
+wiederholt {"d":0.75,"p":"B04"}
+Wert {"d":0.5,"p":"C05"}
+Kreuz {"d":1,"p":"C15"}
+Bogen 1 | Status: Bindebogen: jetzt die letzte Note anklicken. | Meldung:
+{"d":1,"p":"C05","art":["staccato"],"dyn":"mf"} {"d":0.5,"p":"D05","art":["akzent"]} {"d":0.5,"p":"B04","art":["fermate"]}
+Bereich | Status: 5 Noten markiert. Pfeil auf/ab verschiebt sie, Entf löscht, Strg+C kopiert, Enter geht weiter. | Meldung:
+kopiert | Status: 5 Noten markiert. Pfeil auf/ab verschiebt sie, Entf löscht, Strg+C kopiert, Enter geht weiter. | Meldung: 5 Noten kopiert. Einfügen mit Strg+V an der Eingabemarke.
+spielt: Anhalten running, 23 Klaviertöne, 12 Stimmen
+angehalten: Abspielen
+Greensleeves.notenblatt.json 12064
+Greensleeves.pdf 81568
+Greensleeves.musicxml 23993
+Greensleeves.mid 2823
+geöffnet | Status: Nächste Note: Achtel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe. | Meldung: „Greensleeves“ geöffnet.
+{"d":1,"p":"C05","art":["staccato"],"dyn":"mf"}
+MusicXML | Status: Nächste Note: Achtel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe. | Meldung: „Greensleeves“ geöffnet.
+falsche Datei | Status: Nächste Note: Achtel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe. | Meldung: Die Datei ist beschädigt oder keine Notenblatt-Datei.
+nach Neuladen: Greensleeves {"d":1,"p":"C05","art":["staccato"],"dyn":"mf"}
+keine Fehler

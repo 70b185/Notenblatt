@@ -1,0 +1,11 @@
+{
+  pausen: '#z-rest8th #z-restWhole #z-restWhole #z-restWhole',
+  marke: 'ueber fest',
+  status: 'Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.'
+}
+{
+  pausen: '#z-rest8th #z-restWhole #z-restWhole #z-restWhole',
+  marke: 'ueber fest',
+  status: 'Nächste Note: Viertel. Auf die Linie klicken oder Enter drücken. ? öffnet die Hilfe.'
+}
+keine Fehler

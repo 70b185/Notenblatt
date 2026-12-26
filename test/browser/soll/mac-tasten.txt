@@ -1,0 +1,25 @@
+ok     Mac: eine Note zurück
+ok     Mac: f markiert
+ok     Mac: noch eine
+ok     Mac: vor
+ok     Mac: mit Umschalt mehrere
+ok     Mac: Tonart hinauf
+ok     Mac: dem Browser überlassen: ArrowLeft
+ok     Mac: dem Browser überlassen: ArrowRight
+ok     Mac: dem Browser überlassen: ArrowUp
+ok     Mac: dem Browser überlassen: ArrowDown
+ok     Mac: nichts geändert
+ok     Mac: Übersicht
+ok     PC:  eine Note zurück
+ok     PC:  f markiert
+ok     PC:  noch eine
+ok     PC:  vor
+ok     PC:  mit Umschalt mehrere
+ok     PC:  Tonart hinauf
+ok     PC:  dem Browser überlassen: ArrowLeft
+ok     PC:  dem Browser überlassen: ArrowRight
+ok     PC:  dem Browser überlassen: ArrowUp
+ok     PC:  dem Browser überlassen: ArrowDown
+ok     PC:  nichts geändert
+ok     PC:  Übersicht
+alles richtig

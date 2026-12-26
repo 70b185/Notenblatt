@@ -1,0 +1,18 @@
+noten | leer: SetzenEnter (aus)
+   auf Note: AnpassenEnter | Takt 1, Zählzeit 1. Hier steht schon c′. Enter öffnet zum Anpassen, ein neuer Ton ersetzt.
+   Ton: SetzenEnter
+akkorde | leer: AkkordEnter
+   auf Note: AkkordEnter | Takt 1, Zählzeit 1. Enter setzt hier einen Akkord.
+   Ton: SetzenEnter
+text | leer: TextEnter
+   auf Note: TextEnter | Takt 1, Zählzeit 1. Enter beginnt mit dem Liedtext.
+   Ton: SetzenEnter
+zeichen | leer: SetzenEnter (aus)
+   auf Note: SetzenEnter | Takt 1, Zählzeit 1 mit Enter: Staccato.
+   Ton: SetzenEnter
+takte | leer: SetzenEnter
+   auf Note: SetzenEnter | Takt 1 mit Enter: Wiederholung Anfang.
+   Ton: SetzenEnter
+Ton                    [c′@0:0.5 d′@0.5:0.5 e′@1:0.5 f′@1.5:0.5 g′@2:1 a′@3:1] Stelle 0/4 VORSCHAU g′@4:1 | g′ Viertel. Takt 2, Zählzeit 1. Pfeil links/rechts verschiebt, Enter setzt.
+gesetzt                [c′@0:0.5 d′@0.5:0.5 e′@1:0.5 f′@1.5:0.5 g′@2:1 a′@3:1 g′@4:1] Stelle 0/4 MARKIERT | g′ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+keine Fehler

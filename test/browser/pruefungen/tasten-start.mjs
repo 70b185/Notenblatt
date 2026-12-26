@@ -1,0 +1,17 @@
+// Erster Eindruck: startet alles, wie sieht die Fußzeile aus, was tun die Tasten ohne Klaviatur?
+import { open } from '../lib.mjs';
+const { b, p, errs, shot } = await open({ w: 1440, h: 900, lang: process.argv[2] || 'de-AT' });
+export const state = () => p.evaluate(async () => { const { app } = await import('/js/ui/app.js'); const { pitchName } = await import('/js/music/pitch.js'); const Q = 3360, r = x => Math.round(x / Q * 1000) / 1000, ev = s => s.staves.map(st => st.events.map(e => (e.p.map(pitchName).join('+') || 'r') + '@' + r(e.t) + ':' + r(e.d)).join(' ')).join(' || ');
+  const t = app.trial && app.trial.score.staves.flatMap(s => s.events).find(e => e.id === app.trial.id); return `[${ev(app.score)}] Stelle ${app.cursor.si}/${r(app.cursor.t)}${t ? ' VORSCHAU ' + t.p.map(pitchName).join('+') + '@' + r(t.t) + ':' + r(t.d) : ''}${app.sel ? ' MARKIERT' + (app.sel.ids.length > 1 ? app.sel.ids.length : '') : ''} | ${document.querySelector('#status').textContent}`; });
+const log = async n => console.log(n.padEnd(20), await state()); const key = async (n, ...ks) => { for (const k of ks) { await p.keyboard.press(k); await p.waitForTimeout(25); } await log(n); };
+await shot('t0'); console.log(await p.textContent('#status'));
+await p.click('.hinweis button >> nth=0'); await p.waitForTimeout(100); await log('leer'); await shot('t1');
+await key('Buchstabe c', 'c'); await key('Buchstabe a', 'a'); await key('Buchstabe q', 'q'); await key('Enter leer', 'Enter'); await key('auf', 'ArrowUp'); await key('rechts', 'ArrowRight', 'ArrowRight');
+const spot = (bar, frac, y) => p.evaluate(async ([bar, frac, y]) => { const { app } = await import('/js/ui/app.js'); const s = app.L.systems[0], bb = s.bars[bar], r = document.querySelector('.blatt').getBoundingClientRect(), k = r.width / 210; return [r.left + (s.x + (bb.xs + (bb.x1 - bb.xs) * frac) * s.sp) * k, r.top + (s.staves[0] + y * s.sp) * k]; }, [bar, frac, y]);
+const click = async (n, ...a) => { const xy = await spot(...a); await p.mouse.move(...xy); await p.waitForTimeout(40); await p.mouse.click(...xy); await p.waitForTimeout(40); await log(n); };
+await click('Klick', 0, 0.02, 2); await shot('t2'); await key('Entf danach', 'Backspace'); await click('Klick', 0, 0.02, 2); await key('4', '4'); await click('Klick 2', 0, 0.5, 3);
+await key('links', 'ArrowLeft'); await key('Enter öffnet', 'Enter'); await shot('t3'); await key('länger', 'ArrowRight'); await key('höher', 'ArrowUp'); await key('B: Be', 'b'); await key('#: Kreuz', '#'); await key('-: Be', '-'); await key('N: Auflösung', 'n'); await key('Oktave', 'Shift+ArrowUp'); await key('Stufe', 'Control+ArrowDown');
+await key('Enter weiter', 'Enter'); await key('0', '0'); await key('vorige', 'Control+ArrowLeft'); await key('noch eine dazu', 'Control+Shift+ArrowLeft'); await key('alle rauf', 'ArrowUp'); await key('kopieren, einfügen', 'Control+c', 'Control+v'); await key('Strg+Z', 'Control+z'); await key('Esc', 'Escape'); await key('punktiert', '.'); await key('Triole', ','); await key('Kreuz vormerken', '#'); await key('Esc', 'Escape');
+await key('M', 'm'); await shot('t4'); await key('Ton a', 'a'); await key('Kreuz', '#'); await key('Be', '-'); await key('Enter', 'Enter'); await key('M aus', 'm'); await key('Halbton', 'ArrowUp'); await key('Enter', 'Enter');
+await key('?', '?'); await p.waitForTimeout(150); await shot('t5'); await p.keyboard.press('Escape');
+console.log(errs.join('\n') || 'keine Fehler'); await b.close();

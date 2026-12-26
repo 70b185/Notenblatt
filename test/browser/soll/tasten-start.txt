@@ -1,0 +1,45 @@
+Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+leer                 [] Stelle 0/0 | Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+Buchstabe c          [] Stelle 0/0 | Bindebogen: Hier beginnt keine Note.
+Buchstabe a          [] Stelle 0/0 | Buchstaben spielen Töne, sobald die Klaviatur an ist. M schaltet sie ein.
+Buchstabe q          [] Stelle 0/0 | Buchstaben spielen Töne, sobald die Klaviatur an ist. M schaltet sie ein.
+Enter leer           [] Stelle 0/0 | Hier fehlt ein Ton: auf die Zeile klicken oder mit M die Klaviatur einschalten und spielen.
+auf                  [] Stelle 0/0 | Keine Note markiert. Auf und ab ändern den Ton einer Note: anklicken oder die Marke darauf setzen und Enter drücken.
+rechts               [] Stelle 0/1 | Takt 1, Zählzeit 2. Zum Setzen auf die Zeile klicken oder mit M die Klaviatur einschalten.
+Klick                [h′@0:1] Stelle 0/1 | h′ gesetzt in Takt 1, Zählzeit 1. Zum Ändern anklicken oder ziehen.
+Entf danach          [] Stelle 0/0 | Takt 1, Zählzeit 1. Zum Setzen auf die Zeile klicken oder mit M die Klaviatur einschalten.
+Klick                [h′@0:1] Stelle 0/1 | h′ gesetzt in Takt 1, Zählzeit 1. Zum Ändern anklicken oder ziehen.
+4                    [h′@0:1] Stelle 0/1 | Nächste Note: Achtel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+Klick 2              [h′@0:1 g′@1.5:0.5] Stelle 0/2 | g′ gesetzt in Takt 1, Zählzeit 2+. Zum Ändern anklicken oder ziehen.
+links                [h′@0:1 g′@1.5:0.5] Stelle 0/1.5 | Takt 1, Zählzeit 2+. Hier steht g′. Enter öffnet zum Anpassen.
+Enter öffnet         [h′@0:1 g′@1.5:0.5] Stelle 0/1.5 MARKIERT | g′ Achtel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+länger               [h′@0:1 g′@1.5:1] Stelle 0/1.5 MARKIERT | g′ Viertel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+höher                [h′@0:1 gis′@1.5:1] Stelle 0/1.5 MARKIERT | gis′ Viertel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+B: Be                [h′@0:1 as′@1.5:1] Stelle 0/1.5 MARKIERT | as′ Viertel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+#: Kreuz             [h′@0:1 gis′@1.5:1] Stelle 0/1.5 MARKIERT | gis′ Viertel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+-: Be                [h′@0:1 as′@1.5:1] Stelle 0/1.5 MARKIERT | as′ Viertel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+N: Auflösung         [h′@0:1 a′@1.5:1] Stelle 0/1.5 MARKIERT | a′ Viertel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Oktave               [h′@0:1 a″@1.5:1] Stelle 0/1.5 MARKIERT | a″ Viertel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Stufe                [h′@0:1 g″@1.5:1] Stelle 0/1.5 MARKIERT | g″ Viertel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Enter weiter         [h′@0:1 g″@1.5:1] Stelle 0/2.5 | Takt 1, Zählzeit 3+. Zum Setzen auf die Zeile klicken oder mit M die Klaviatur einschalten.
+0                    [h′@0:1 g″@1.5:1 r@2.5:1] Stelle 0/3.5 | Pause gesetzt in Takt 1, Zählzeit 3+.
+vorige               [h′@0:1 g″@1.5:1 r@2.5:1] Stelle 0/1.5 MARKIERT | g″ Viertel, Takt 1, Zählzeit 2+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+noch eine dazu       [h′@0:1 g″@1.5:1 r@2.5:1] Stelle 0/0 MARKIERT2 | 2 Noten markiert. Pfeil auf/ab verschiebt sie, Entf löscht, Strg+C kopiert, Enter geht weiter.
+alle rauf            [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/0 MARKIERT2 | 2 Noten markiert. Pfeil auf/ab verschiebt sie, Entf löscht, Strg+C kopiert, Enter geht weiter.
+kopieren, einfügen   [c″@0:1 gis″@1.5:1 c″@2.5:1 gis″@4:1] Stelle 0/5 | Takt 2, Zählzeit 2. Zum Setzen auf die Zeile klicken oder mit M die Klaviatur einschalten.
+Strg+Z               [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 | Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+Esc                  [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 | Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+punktiert            [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 | Nächste Note: punktierte Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+Triole               [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 | Nächste Note: punktierte Viertel, Triole. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+Kreuz vormerken      [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 | Nächste Note: punktierte Viertel, Triole, Kreuz. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+Esc                  [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 | Nächste Note: punktierte Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+M                    [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 | Takt 1, Zählzeit 3+. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+Ton a                [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 VORSCHAU c″@2.5:1.5 | c″ punktierte Viertel. Takt 1, Zählzeit 3+. Pfeil links/rechts verschiebt, Enter setzt.
+Kreuz                [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 VORSCHAU cis″@2.5:1.5 | cis″ punktierte Viertel. Takt 1, Zählzeit 3+. Pfeil links/rechts verschiebt, Enter setzt.
+Be                   [c″@0:1 gis″@1.5:1 r@2.5:1] Stelle 0/2.5 VORSCHAU des″@2.5:1.5 | des″ punktierte Viertel. Takt 1, Zählzeit 3+. Pfeil links/rechts verschiebt, Enter setzt.
+Enter                [c″@0:1 gis″@1.5:1 des″@2.5:1.5] Stelle 0/2.5 MARKIERT | des″ punktierte Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+M aus                [c″@0:1 gis″@1.5:1 des″@2.5:1.5] Stelle 0/2.5 MARKIERT | des″ punktierte Viertel, Takt 1, Zählzeit 3+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Halbton              [c″@0:1 gis″@1.5:1 d″@2.5:1.5] Stelle 0/2.5 MARKIERT | d″ punktierte Viertel, Takt 1, Zählzeit 3+. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Enter                [c″@0:1 gis″@1.5:1 d″@2.5:1.5] Stelle 0/4 | Takt 2, Zählzeit 1. Zum Setzen auf die Zeile klicken oder mit M die Klaviatur einschalten.
+?                    [c″@0:1 gis″@1.5:1 d″@2.5:1.5] Stelle 0/4 | Nächste Note: punktierte Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+keine Fehler

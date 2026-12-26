@@ -1,0 +1,9 @@
+{"x":14,"y":24.661,"sp":1.75,"bars":[[0,7.514,30.387999993703904,[[0,7.514]]],[1,31.697999993703903,54.57199998740781,[[13440,31.697999993703903]]],[2,55.8819999874078,78.7559999811117,[[26880,55.8819999874078]]],[3,80.0659999811117,102.9399999748156,[[40320,80.0659999811117]]]]}
+Status: g′ Viertel. Takt 1, Zählzeit 1
+G4:4 r4 r2 | rT | rT | rT
+G4:4 A4:4 B4:4 C5:4 | rT | rT | rT
+Status: h′ kommt zum Akkord dazu. Takt 1, Zählzeit 1
+G4+B4:4 A4:4 B4:4 C5:4 | rT | rT | rT
+G4+B4:4 A4:4 B4:4 C5:4 | C4:8 D4:8 E4:8 F4:8 G4:8 A4:8 B4:8 C5:8 | rT | rT
+G4+B4:4 A4:4 B4:4 C5:4 | C4:8 D4:8 E4:8 F4:8 G4:8 A4:8 B4:8 C5:8 | G4:2 G4:4. r8 | rT | Status: Nächste Note: punktierte Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+keine Fehler

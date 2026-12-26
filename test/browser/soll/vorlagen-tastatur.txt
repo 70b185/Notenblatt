@@ -1,0 +1,8 @@
+im Menü auf: Weihnachtslieder…34 Lieder
+Fenster offen: true | Fokus: Schließen
+auf: Alle Jahre wiederFriedrich Silcher (1789–1860)
+Stück: Alle Jahre wieder | Fokus: pult
+spielt: true
+zurück: Greensleeves
+wieder vor: Alle Jahre wieder
+keine Fehler

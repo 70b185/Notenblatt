@@ -1,0 +1,67 @@
+--- fortlaufend mit Klaviatur
+ok   C an der ersten Note
+         gesetzt[] offen[c′@0] Vorschau[] blau 0 Anfang 1 markiert1 | Bindebogen ab c′: weiterschreiben, an der letzten Note wieder C. Esc bricht ab.
+ok   nächster Ton: Vorschau wächst
+         gesetzt[] offen[c′@0] Vorschau[c′@0–e′@1] blau 1 Anfang 0 frei | e′ Viertel. Takt 1, Zählzeit 2. Pfeil links/rechts verschiebt, Enter setzt.
+ok   drei Noten weiter
+         gesetzt[] offen[c′@0] Vorschau[c′@0–g′@2] blau 1 Anfang 0 markiert1 | g′ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ok   Ton ändern: Vorschau bleibt
+         gesetzt[] offen[c′@0] Vorschau[c′@0–gis′@2] blau 1 Anfang 0 markiert1 | gis′ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ok   C auf gespieltem Ton setzt ihn und beendet
+         gesetzt[c′@0–c″@3] offen[] Vorschau[] blau 0 Anfang 0 markiert1 | c″ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ok   Strg+Z nimmt nur den Bogen
+         gesetzt[] offen[] Vorschau[] blau 0 Anfang 0 markiert1 | c″ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ok   und wieder her
+         gesetzt[c′@0–c″@3] offen[] Vorschau[] blau 0 Anfang 0 markiert1 | c″ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+--- ohne Klaviatur
+ok   nichts markiert: gilt der letzten Note
+         gesetzt[] offen[g′@4] Vorschau[] blau 0 Anfang 1 frei | Bindebogen ab g′: weiterschreiben, an der letzten Note wieder C. Esc bricht ab.
+ok   Esc verwirft
+         gesetzt[] offen[] Vorschau[] blau 0 Anfang 0 frei | Takt 2, Zählzeit 2. Zum Setzen auf die Zeile klicken oder mit M die Klaviatur einschalten.
+ok   an markierter Note
+         gesetzt[] offen[f′@3] Vorschau[] blau 0 Anfang 1 markiert1 | Bindebogen ab f′: weiterschreiben, an der letzten Note wieder C. Esc bricht ab.
+ok   rückwärts geht auch
+         gesetzt[] offen[f′@3] Vorschau[d′@1–f′@3] blau 1 Anfang 0 markiert1 | d′ Viertel, Takt 1, Zählzeit 2. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ok   beendet
+         gesetzt[d′@1–f′@3] offen[] Vorschau[] blau 0 Anfang 0 markiert1 | d′ Viertel, Takt 1, Zählzeit 2. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ok   neuer Anfang an derselben Note
+         gesetzt[d′@1–f′@3] offen[d′@1] Vorschau[] blau 0 Anfang 1 markiert1 | Bindebogen ab d′: weiterschreiben, an der letzten Note wieder C. Esc bricht ab.
+ok   C an derselben Note verwirft
+         gesetzt[d′@1–f′@3] offen[] Vorschau[] blau 0 Anfang 0 markiert1 | d′ Viertel, Takt 1, Zählzeit 2. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ok   alles markiert: Bogen über alle
+         gesetzt[d′@1–f′@3 c′@0–g′@4] offen[] Vorschau[] blau 0 Anfang 0 markiert5 | 5 Noten markiert. Pfeil auf/ab verschiebt sie, Entf löscht, Strg+C kopiert, Enter geht weiter.
+ok   noch einmal nimmt ihn weg
+         gesetzt[d′@1–f′@3] offen[] Vorschau[] blau 0 Anfang 0 markiert5 | 5 Noten markiert. Pfeil auf/ab verschiebt sie, Entf löscht, Strg+C kopiert, Enter geht weiter.
+--- Pause, Marke, leeres Blatt
+ok   leer: Hinweis
+         gesetzt[] offen[] Vorschau[] blau 0 Anfang 0 frei | Bindebogen: Hier beginnt keine Note.
+ok   nach einer Pause: Note davor
+         gesetzt[] offen[c′@0] Vorschau[] blau 0 Anfang 1 frei | Bindebogen ab c′: weiterschreiben, an der letzten Note wieder C. Esc bricht ab.
+ok   Klaviatur an und aus: Bogen bleibt offen
+         gesetzt[] offen[c′@0] Vorschau[c′@0–d′@2] blau 1 Anfang 0 frei | Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+ok   Reiter Zeichen: bleibt offen
+         gesetzt[] offen[c′@0] Vorschau[c′@0–d′@2] blau 1 Anfang 0 frei | Staccato: Note anklicken, noch einmal anklicken entfernt das Zeichen.
+ok   Klick setzt nur Staccato
+         gesetzt[] offen[c′@0] Vorschau[c′@0–d′@2] blau 1 Anfang 0 frei | Staccato: Note anklicken, noch einmal anklicken entfernt das Zeichen.
+ok   beendet
+         gesetzt[c′@0–d′@2] offen[] Vorschau[] blau 0 Anfang 0 frei | Takt 1, Zählzeit 4. Zum Setzen auf die Zeile klicken oder mit M die Klaviatur einschalten.
+--- mit der Maus im Reiter Zeichen
+       Knopf: Bindebogen (legato): erste und letzte Note anklicken (C)
+ok   erste Note
+         gesetzt[] offen[c′@0] Vorschau[] blau 0 Anfang 1 markiert1 | Bindebogen: jetzt die letzte Note anklicken.
+ok   letzte Note
+         gesetzt[c′@0–e′@2] offen[] Vorschau[] blau 0 Anfang 0 frei | Bindebogen: erste Note anklicken, dann die letzte.
+ok   neuer Anfang
+         gesetzt[c′@0–e′@2] offen[d′@1] Vorschau[] blau 0 Anfang 1 markiert1 | Bindebogen: jetzt die letzte Note anklicken.
+ok   Reiterwechsel verwirft den Mausbogen
+         gesetzt[c′@0–e′@2] offen[] Vorschau[] blau 0 Anfang 0 markiert1 | d′ Viertel, Takt 1, Zählzeit 2. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+--- erste Note gelöscht, neues Stück, Wiedergabe
+ok   Note weg, Bogen weg
+         gesetzt[] offen[] Vorschau[] blau 0 Anfang 0 frei | Takt 1, Zählzeit 2. Zum Setzen auf die Zeile klicken oder mit M die Klaviatur einschalten.
+ok   beim Abspielen tut C nichts
+         gesetzt[] offen[c′@0] Vorschau[] blau 0 Anfang 0 frei | Das Stück läuft. Anhalten mit der Leertaste oder dem Knopf oben.
+ok   danach ist er noch da
+         gesetzt[] offen[c′@0] Vorschau[] blau 0 Anfang 1 frei | Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+ok   neues Stück
+         gesetzt[] offen[] Vorschau[] blau 0 Anfang 0 frei | Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe.
+alles richtig | keine Fehler

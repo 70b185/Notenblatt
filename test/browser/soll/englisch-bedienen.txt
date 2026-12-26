@@ -1,0 +1,9 @@
+C4 D4 E4 B4 A4 | Next: quarter note. Click the staff. M turns on the piano keys, ? opens the help.
+F major, B: C4 D4 E4 B4 A4 B4 | F major (1 ♭)
+Fehler: “Quatsch” does not start with a root note (C, D, E, F, G, A, B).
+Folge: “Quatsch” does not start with a root note (C, D, E, F, G, A, B). / Bar 1 has 5 chords but only 4 beats.
+Meldung: Progression applied. | Am, bar 1, beat 1
+Fenster: Chord in bar 1, beat 1 | Fits the melody / Chords in this key / Shape 1 of 8. Tap the diagram to set your own.
+Prüfung:
+PDF Notenblatt.pdf /Lang(en) | Saved as “Notenblatt.pdf”.
+keine Fehler

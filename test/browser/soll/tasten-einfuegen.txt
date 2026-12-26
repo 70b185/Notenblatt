@@ -1,0 +1,7 @@
+Reiter   · · · · · · | Feld zu | Marke 1
+Strg+V   Al- le mei- ne · · | Feld offen „“ | Marke 0
+Esc      Al- le mei- ne · · | Feld zu | Marke 1
+Enter an der Marke (2. Note) Al- le mei- ne · · | Feld offen „le“ | Marke 0
+Entf     Al- · mei- ne · · | Feld zu | Marke 1
+nach Strg+C im Reiter Text [c′@0:1 d′@1:1 e′@2:1 f′@3:1 g′@4:1 a′@5:1 c′@6:1 d′@7:1 e′@8:1 f′@9:1 g′@10:1 a′@11:1] Stelle 0/12 | Takt 4, Zählzeit 1. Zum Setzen auf die Zeile klicken oder mit M die Klaviatur einschalten.
+keine Fehler

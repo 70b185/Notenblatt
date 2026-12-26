@@ -1,0 +1,6 @@
+Druckseiten 1
+Feld zur Silbe [ -2, -3 ]
+schmaler [ -2, -2 ]
+größer [ -3, -3 ]
+Tafel auf zu
+keine Fehler

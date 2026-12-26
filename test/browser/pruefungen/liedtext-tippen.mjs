@@ -1,0 +1,17 @@
+// Liedtext auf dem Blatt und in der Seitenleiste, Strophen, Silben trennen
+import { open, helfer } from '../lib.mjs';
+const { b, p, errs, shot } = await open({ w: 1512, h: 950 });
+const state = () => p.evaluate(async () => { const { app } = await import('/js/ui/app.js'); const { singable } = await import('/js/model/liedtext.js'); const st = app.score.staves[0], f = document.querySelector('.silbenfeld'); return singable(st).map(e => [0, 1].map(v => { const y = e.ly?.[v]; return y ? y.s + y.c : '·'; }).join('/')).join(' ') + (st.wait ? ' WARTET ' + JSON.stringify(st.wait) : '') + ` | Feld ${f.hidden ? 'zu' : JSON.stringify(f.value) + (document.activeElement === f ? ' aktiv' : ' OHNE FOKUS')} | ${document.querySelector('#meldung').hidden ? '' : document.querySelector('#meldung').textContent}`; });
+const log = async n => console.log(n.padEnd(20), await state()); const key = async (n, ...ks) => { for (const k of ks) { await p.keyboard.press(k); await p.waitForTimeout(20); } await log(n); }; const type = async t => { await p.keyboard.type(t, { delay: 12 }); await p.waitForTimeout(40); await log('„' + t + '“'); };
+await p.click('text=Leeres Blatt beginnen'); await p.waitForTimeout(100); await helfer(p).spiel('c d e f g a h C');
+await p.click('[data-modus=text]'); await p.waitForTimeout(80); console.log(await p.textContent('#status'));
+const xy = i => p.evaluate(async i => { const { app } = await import('/js/ui/app.js'); const it = app.L.parts[0].flatMap(b => b.items).filter(x => x.kind === 'note')[i], s = app.L.systems[0], r = document.querySelector('.blatt').getBoundingClientRect(), k = r.width / 210; return [r.left + (s.x + (it.x + .59) * s.sp) * k, r.top + (s.staves[0] + 6.5 * s.sp) * k]; }, i);
+await p.mouse.click(...await xy(0)); await p.waitForTimeout(80); await log('Klick'); await type('Stil-'); await shot('l1'); await type('le Nacht, '); await type('hei-'); await shot('l2'); await key('zurück', 'Backspace', 'Backspace'); await type('i-li-ge Nacht!');
+await type(' Rest'); await key('Enter', 'Enter');
+await p.mouse.click(...await xy(2)); await p.waitForTimeout(80); await log('Klick Note 3'); await key('Pfeil ab', 'ArrowDown'); await type('Zwei-te Stro-phe_'); await key('Esc', 'Escape'); await shot('l3');
+await key('Strg+Z', 'Control+z'); await key('wiederholen', 'Control+Shift+z');
+await p.click('[data-tafel=text]'); await p.waitForTimeout(100); await log('Tafel'); console.log('Text:', JSON.stringify(await p.inputValue('#t-text')), '|', await p.textContent('#t-info')); 
+await p.click('.strophen button >> nth=0'); await p.waitForTimeout(60); await p.click('.tafel .strophen button >> nth=0'); await p.waitForTimeout(60); await p.fill('#t-text', ''); await p.click('#t-text'); await p.keyboard.type('Alles schläft einsam wacht nur das traute hochheilige Paar ', { delay: 5 }); await p.waitForTimeout(60); await log('Tafel getippt'); console.log(JSON.stringify(await p.inputValue('#t-text')), '|', await p.textContent('#t-info'));
+await p.click('text=Silben trennen'); await p.waitForTimeout(80); await log('getrennt'); console.log(JSON.stringify(await p.inputValue('#t-text')), '|', await p.textContent('#t-info')); await shot('l4');
+await p.click('[data-modus=noten]'); await p.click('#klaviatur'); await p.waitForTimeout(80); await p.keyboard.press('g'); await p.waitForTimeout(60); await shot('l5'); await key('neue Noten', 'Enter', 'h', 'Enter', 'j', 'Enter', 'Enter');
+console.log(errs.join('\n') || 'keine Fehler'); await b.close();

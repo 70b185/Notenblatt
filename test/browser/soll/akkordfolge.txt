@@ -1,0 +1,12 @@
+0:C 4:Am 8:F 12:G | Takte 5 bars 4
+0:C 4:Am 8:F 12:G 16:Am 18:Dm 20:G7 | Takte 7 bars 6
+0:C 4:Am 8:F 12:G 16:Am 18:Dm 20:G7 | Takte 7 bars 6
+0:Dm7 4:G7 8:Cmaj7 11:Am7 12:F 14:G 15:E7 16:Am | Takte 6 bars 6
+Status: Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe. | Meldung: Akkordfolge übernommen.
+Fehler: Takt 2: „xx“ in „Gxx“ kenne ich nicht. Beispiele: Am, G7, Cmaj7, Dsus4, F♯m7♭5, C/E.
+0:Am 2:F 4:C 6:G | Takte 6 bars 6
+0:Am 2:F 4:C 6:G 8:Am 10:F 12:C 14:G | Takte 6 bars 6
+0:Am 2:F 4:C 6:G 8:C7 12:C7 16:C7 20:C7 24:F7 28:F7 32:C7 36:C7 40:G7 44:F7 48:C7 52:G7 | Takte 15 bars 14
+Status: Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe. | Meldung: Eingesetzt ab Takt 3.
+Status: Nächste Note: Viertel. Auf die Zeile klicken. M schaltet die Klaviatur ein, ? öffnet die Hilfe. | Meldung: Jetzt die Melodie: Die blauen Punkte zeigen, welche Zeilen zum Akkord gehören.
+keine Fehler

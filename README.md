@@ -117,7 +117,7 @@ Plain JavaScript modules, no framework, no dependencies. Code and comments are i
 
 Only the sounding notes are stored, with start and length. Bars, rests, beams, accidentals and ties across bar lines are worked out anew with every change, so every bar is always exactly full.
 
-Tests: `node --test test/*.test.js` (Node 22 or newer).
+Tests (Node 22 or later): `npm test` checks music, engraving and files without a browser. `npm ci` followed by `npm run test:browser` operates the editor in an installed Chrome and compares the output with `test/browser/soll`.
 
 ## License
 

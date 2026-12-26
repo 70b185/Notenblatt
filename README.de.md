@@ -123,7 +123,7 @@ Reines JavaScript in Modulen, ohne Framework und ohne Abhängigkeiten.
 
 Gespeichert werden nur die klingenden Noten mit Anfang und Dauer. Takte, Pausen, Balken, Vorzeichen und Bögen über den Taktstrich entstehen bei jeder Änderung neu, deshalb ist jeder Takt immer genau voll.
 
-Tests: `node --test test/*.test.js` (Node 22 oder neuer).
+Tests (Node 22 oder neuer): `npm test` prüft Musik, Satz und Dateien ohne Browser. `npm ci` und dann `npm run test:browser` bedient den Editor in einem installierten Chrome und vergleicht mit dem erwarteten Ergebnis in `test/browser/soll`.
 
 ## Lizenz
 

@@ -1,0 +1,47 @@
+ok   Noten über die Klaviatur
+ok   Klick ersetzt d
+ok   Entf löscht die eben gesetzte, nicht die nächste
+       [c′@0:1 e′@2:1 f′@3:1] Stelle 0/1 | Takt 1, Zählzeit 2. Zum Setzen auf die Zeile klicken o
+ok   Strg+Z holt sie zurück
+ok   Vorschau zeigt nach „4“ gleich die Achtel
+ok   Pfeil: Vorschau weg, Marke zu sehen
+ok   nach Klick auf einen Stil gehören die Tasten dem Blatt
+ok   Titel, Enter, Pfeil auf
+       Titel: Probe
+ok   Tippen im Feld ändert keine Note
+       Titel: Probe 123,#=
+ok   ab: zweites System
+ok   unten Schluss
+ok   Note im zweiten System
+ok   auf: erstes System
+ok   Enter setzt einen Schlag
+ok   länger, weiter
+ok   Pause
+ok   Höhe ist ausgeblendet
+ok   kopieren und gleich einfügen: dahinter
+ok   noch einmal
+ok   erste Note markiert
+ok   auf eine markierte Note: ersetzt sie
+ok   ausschneiden
+ok   vorn einfügen
+ok   Strg+A im Reiter Text
+       Seite markiert: ""
+ok   Pause eingeschoben
+ok   und wieder weg
+ok   Haltebogen
+ok   beide wandern mit
+ok   beide umgeschrieben
+ok   beide markiert: nur ein Halbton
+ok   läuft
+ok   währenddessen ändert nichts etwas
+ok   Esc hält an
+ok   M lässt die Markierung
+ok   neuer Ton geht weiter
+ok   M verwirft nur die Vorschau
+ok   Buchstabe stumm
+       Knopf leuchtet: true
+       Fenster: Hilfe
+ok   Tasten im Fenster ändern nichts
+       Höhe 775/775/0
+       aus dem Menü: true
+alles richtig | keine Fehler

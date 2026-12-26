@@ -1,0 +1,4 @@
+en-US-1280 {"hoch":806,"sichtbar":762,"breit":[954,954],"lieder":34}
+Fokus: pult | Meldung: Opened “Silent Night”. Ctrl+Z brings back the previous piece. | Titel: Silent Night
+zurück: Greensleeves
+keine Fehler

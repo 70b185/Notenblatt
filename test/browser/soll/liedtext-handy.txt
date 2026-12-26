@@ -1,0 +1,9 @@
+Note antippen und die Silbe schreiben. Leerzeichen geht zur nächsten Note.
+Stil- - le Nacht, hei- li- ge Nacht! Al- | Feld "li" aktiv 16px
+insertText Stil- - le Nacht, hei- Hei- ge Nacht! Al- | Feld "ge" aktiv 16px
+Knopf Trennen Stil- - le Nacht, hei- Hei- li- Nacht! Al- | Feld "Nacht!" aktiv 16px
+Knopf Nächste Stil- - le Nacht, hei- Hei- li- ge Al- | Feld "Al" aktiv 16px
+Strophe 2 Stil- - le Nacht, hei- Hei- li- ge Al- | Feld "Hir" aktiv 16px
+fertig Stil- - le Nacht, hei- Hei- li- ge Al- | Feld zu 16px
+Überlauf 0
+keine Fehler

@@ -1,0 +1,8 @@
+Tippen: G4:4 r4 r2 | rT | rT | rT
+Halten: d″ Viertel. Takt 2, Zählzeit 1
+Verschoben: h′ Viertel. Takt 2, Zählzeit 3
+Loslassen: G4:4 r4 r2 | r2 B4:4 r4 | rT | rT
+Wischen: G4:4 r4 r2 | r2 B4:4 r4 | rT | rT gescrollt: true
+keine Fehler
+m-720 ok
+m-400 ok

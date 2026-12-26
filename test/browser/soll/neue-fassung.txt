@@ -1,0 +1,3 @@
+einmal veraltet  gestartet: true | Seitenaufrufe 2 | Datei geholt 3 | Merker null | The requested module './vorlagen.js' does not provide an export named 'carols'
+immer kaputt     gestartet: false | Seitenaufrufe 2 | Datei geholt 3 | Merker 1 | The requested module './vorlagen.js' does not provide an export named 'carols'
+alles frisch     gestartet: true | Seitenaufrufe 1 | Datei geholt 1 | Merker null | keine Fehler

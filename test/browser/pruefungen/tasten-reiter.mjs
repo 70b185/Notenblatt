@@ -1,0 +1,12 @@
+// Tasten in jedem Reiter: Akkorde, Zeichen, Takte, Text, Noten
+import { open, helfer } from '../lib.mjs';
+const { b, p, errs, shot } = await open({ w: 1440, h: 900 }); const { log, key, spot, click, spiel } = helfer(p);
+const tab = async m => { await p.click(`[data-modus=${m}]`); await p.waitForTimeout(40); };
+await p.click('.hinweis button >> nth=0'); await p.waitForTimeout(100);
+await spiel('c d e f g a h C'); await log('acht Noten');
+console.log('--- Reiter Akkorde'); await tab('akkorde'); await log('Reiter'); await key('Takt zurück', 'Shift+ArrowLeft', 'Shift+ArrowLeft'); await key('weiter', 'ArrowRight', 'ArrowRight', 'ArrowRight'); await key('Enter', 'Enter'); await shot('u1'); console.log('Fenster:', await p.textContent('#popover h3')); await p.keyboard.type('Am7'); await key('Enter im Fenster', 'Enter'); await key('Enter: wieder auf', 'Enter'); console.log('Fenster:', await p.isVisible('#popover'), await p.inputValue('#a-text')); await key('Esc', 'Escape'); await key('rechts vom Akkord', 'ArrowRight'); await key('Entf', 'Delete'); await key('Strg+Z', 'Control+z');
+console.log('--- Reiter Zeichen'); await tab('zeichen'); await key('Anfang', 'Shift+ArrowLeft', 'Shift+ArrowLeft'); await key('Enter', 'Enter'); await key('noch einmal', 'Enter'); await p.click('#werkzeug [title^="Bindebogen"]'); await key('Bogen: erste', 'Enter'); await key('weiter', 'Enter'); await key('Enter: letzte', 'ArrowRight', 'Enter'); await shot('u2'); console.log('Bögen', await p.evaluate(async () => (await import('/js/ui/app.js')).app.score.staves[0].slurs.length)); await p.click('#werkzeug [title^="Bindebogen"]'); await key('Bogen begonnen', 'Enter'); await key('Esc bricht ab', 'Escape');
+console.log('--- Reiter Takte'); await tab('takte'); await log('Reiter'); await key('ein Takt weiter', 'Shift+ArrowRight'); await key('Enter', 'Enter'); await p.click('#werkzeug >> text=Taktart'); await key('Enter Taktart', 'Enter'); console.log('Fenster:', await p.textContent('#popover h3')); await key('Esc', 'Escape');
+console.log('--- Reiter Text'); await tab('text'); await log('Reiter'); await key('Buchstabe', 'x'); await key('Enter', 'Enter'); await p.keyboard.type('La la '); await log('getippt'); await key('Esc', 'Escape'); await key('Pfeil rechts', 'ArrowRight'); await shot('u3');
+console.log('--- Noten: Einfügen'); await tab('noten'); await key('Strg+A', 'Control+a'); await key('Esc', 'Escape'); await click('auf die 1. Note', 0, 0.01, 5); await click('daneben', 0, 0.01, -2);
+console.log(errs.join('\n') || 'keine Fehler'); await b.close();

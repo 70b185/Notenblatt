@@ -1,0 +1,3 @@
+F4 quarter note. Bar 13, beat 1. Arrow left/right moves it, Enter places it.
+Bar 13, beat 1. Play a note: the row from A is the white keys, W E T Y U O P the black ones. Arrow left/right changes the position.
+keine Fehler

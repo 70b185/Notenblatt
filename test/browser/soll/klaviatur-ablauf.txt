@@ -1,0 +1,31 @@
+Klaviatur an     [] Stelle 0 | Takt 1, Zählzeit 1. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+D gedrückt       [] Stelle 0 VORSCHAU e′@0:1 | e′ Viertel. Takt 1, Zählzeit 1. Pfeil links/rechts verschiebt, Enter setzt.
+ArrowRight       [] Stelle 0.5 VORSCHAU e′@0.5:1 | e′ Viertel. Takt 1, Zählzeit 1+. Pfeil links/rechts verschiebt, Enter setzt.
+ArrowRight       [] Stelle 1 VORSCHAU e′@1:1 | e′ Viertel. Takt 1, Zählzeit 2. Pfeil links/rechts verschiebt, Enter setzt.
+ArrowLeft        [] Stelle 0.5 VORSCHAU e′@0.5:1 | e′ Viertel. Takt 1, Zählzeit 1+. Pfeil links/rechts verschiebt, Enter setzt.
+ArrowLeft        [] Stelle 0 VORSCHAU e′@0:1 | e′ Viertel. Takt 1, Zählzeit 1. Pfeil links/rechts verschiebt, Enter setzt.
+Enter            [e′@0:1] Stelle 0 MARKIERT | e′ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ArrowRight       [e′@0:1.5] Stelle 0 MARKIERT | e′ punktierte Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ArrowRight       [e′@0:2] Stelle 0 MARKIERT | e′ Halbe. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ArrowLeft        [e′@0:1.5] Stelle 0 MARKIERT | e′ punktierte Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ArrowLeft        [e′@0:1] Stelle 0 MARKIERT | e′ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ArrowLeft        [e′@0:0.5] Stelle 0 MARKIERT | e′ Achtel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ArrowUp          [f′@0:0.5] Stelle 0 MARKIERT | f′ Achtel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ArrowUp          [fis′@0:0.5] Stelle 0 MARKIERT | fis′ Achtel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+ArrowDown        [f′@0:0.5] Stelle 0 MARKIERT | f′ Achtel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Enter            [f′@0:0.5] Stelle 0.5 | Takt 1, Zählzeit 1+. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+g                [f′@0:0.5] Stelle 0.5 VORSCHAU g′@0.5:0.5 | g′ Achtel. Takt 1, Zählzeit 1+. Pfeil links/rechts verschiebt, Enter setzt.
+x                [f′@0:0.5] Stelle 0.5 VORSCHAU g″@0.5:0.5 | g″ Achtel. Takt 1, Zählzeit 1+. Pfeil links/rechts verschiebt, Enter setzt.
+Enter            [f′@0:0.5 g″@0.5:0.5] Stelle 0.5 MARKIERT | g″ Achtel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Enter            [f′@0:0.5 g″@0.5:0.5] Stelle 1 | Takt 1, Zählzeit 2. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+Ö                [f′@0:0.5 g″@0.5:0.5] Stelle 1 VORSCHAU e‴@1:0.5 | e‴ Achtel. Takt 1, Zählzeit 2. Pfeil links/rechts verschiebt, Enter setzt.
+Y-Taste (Z auf US) [f′@0:0.5 g″@0.5:0.5] Stelle 1 VORSCHAU gis″@1:0.5 | gis″ Achtel. Takt 1, Zählzeit 2. Pfeil links/rechts verschiebt, Enter setzt.
+Enter            [f′@0:0.5 g″@0.5:0.5 gis″@1:0.5] Stelle 1 MARKIERT | gis″ Achtel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+T (neuer Ton)    [f′@0:0.5 g″@0.5:0.5 gis″@1:0.5] Stelle 1.5 VORSCHAU fis″@1.5:0.5 | fis″ Achtel. Takt 1, Zählzeit 2+. Pfeil links/rechts verschiebt, Enter setzt.
+Enter            [f′@0:0.5 g″@0.5:0.5 gis″@1:0.5 fis″@1.5:0.5] Stelle 1.5 MARKIERT | fis″ Achtel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Enter            [f′@0:0.5 g″@0.5:0.5 gis″@1:0.5 fis″@1.5:0.5] Stelle 2 | Takt 1, Zählzeit 3. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+Strg+Z           [f′@0:0.5 g″@0.5:0.5 gis″@1:0.5] Stelle 1.5 | Takt 1, Zählzeit 2+. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+Escape           [f′@0:0.5 g″@0.5:0.5 gis″@1:0.5] Stelle 1.5 | Takt 1, Zählzeit 2+. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+Escape           [f′@0:0.5 g″@0.5:0.5 gis″@1:0.5] Stelle 1.5 | Takt 1, Zählzeit 2+. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+Escape           [f′@0:0.5 g″@0.5:0.5 gis″@1:0.5] Stelle 1.5 | Takt 1, Zählzeit 2+. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+keine Fehler

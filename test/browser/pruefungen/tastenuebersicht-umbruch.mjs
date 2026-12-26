@@ -1,0 +1,4 @@
+// Tastenübersicht: kein Eintrag bricht um
+import { open } from '../lib.mjs';
+for (const [lang, mac] of [['de-AT', 0], ['de-AT', 1], ['en-US', 0], ['en-US', 1]]) { const { b, p, errs } = await open({ w: 1440, h: 900, lang }); if (mac) { await p.addInitScript(() => Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' })); await p.reload(); await p.waitForTimeout(600); } await p.click('#hilfe'); await p.waitForTimeout(100);
+  console.log(lang, mac ? 'Mac' : 'PC ', await p.evaluate(() => { const two = e => e.getClientRects && e.offsetHeight > 26; return 'umgebrochen: ' + JSON.stringify([...document.querySelectorAll('.uebersicht dt, .uebersicht dd')].filter(two).map(e => e.textContent)) + ' Höhe ' + document.getElementById('dialog').scrollHeight; }), errs.join(' ')); await b.close(); }

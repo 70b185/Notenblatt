@@ -1,0 +1,22 @@
+klavier/violin, klavier/bass, rhythmus/rhythmus
+oben                 [c′@0:1 ||  || ] Stelle 0/1 Okt 4 | Takt 1, Zählzeit 2. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+eine Zeile tiefer    [c′@0:1 ||  || ] Stelle 1/1 Okt 3 | Takt 1, Zählzeit 2. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+unten                [c′@0:1 || c@1:1 || ] Stelle 1/2 Okt 3 | Takt 1, Zählzeit 3. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+noch tiefer          [c′@0:1 || c@1:1 || ] Stelle 2/2 Okt 4 | Takt 1, Zählzeit 3. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+Schlag               [c′@0:1 || c@1:1 || h′@2:1.5 h′@3.5:1.5] Stelle 2/3.5 Okt 4 MARKIERT | Schlag punktierte Viertel. Pfeil links/rechts ändert die Länge. Enter geht weiter.
+wieder hoch          [c′@0:1 || c@1:1 || h′@2:1.5 h′@3.5:1.5] Stelle 0/5 Okt 4 | Takt 2, Zählzeit 2. Ton spielen: A bis ', schwarze Tasten W E T Y U O P. Pfeil links/rechts wechselt die Position.
+Rhythmusansicht      [c′@0:1 e′@5:1.5 || c@1:1 || h′@2:1.5 h′@3.5:1.5] Stelle 0/5 Okt 4 MARKIERT | In der Rhythmusansicht sind die Tonhöhen ausgeblendet. In der Notenansicht lassen sie sich ändern.
+keine Fehler
+an                   [] Stelle 0/0 Okt 4 | Takt 1, Zählzeit 1. Taste antippen, mehrere zugleich ergeben einen Akkord.
+Taste G getippt      [] Stelle 0/0 Okt 4 VORSCHAU g′@0:1 | g′ Viertel. Takt 1, Zählzeit 1. Pfeil links/rechts verschiebt, Enter setzt.
+vor                  [] Stelle 0/0.5 Okt 4 VORSCHAU g′@0.5:1 | g′ Viertel. Takt 1, Zählzeit 1+. Pfeil links/rechts verschiebt, Enter setzt.
+Setzen               [g′@0.5:1] Stelle 0/0.5 Okt 4 MARKIERT | g′ Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+länger               [g′@0.5:1.5] Stelle 0/0.5 Okt 4 MARKIERT | g′ punktierte Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+höher                [gis′@0.5:1.5] Stelle 0/0.5 Okt 4 MARKIERT | gis′ punktierte Viertel. Pfeil links/rechts ändert die Länge, auf/ab den Ton. Enter geht weiter.
+Weiter               [gis′@0.5:1.5] Stelle 0/2 Okt 4 | Takt 1, Zählzeit 3. Taste antippen, mehrere zugleich ergeben einen Akkord.
+zwei Finger          [gis′@0.5:1.5] Stelle 0/2 Okt 4 VORSCHAU c′+e′@2:1.5 | c′ e′ punktierte Viertel. Takt 1, Zählzeit 3. Pfeil links/rechts verschiebt, Enter setzt.
+losgelassen          [gis′@0.5:1.5] Stelle 0/2 Okt 4 VORSCHAU c′+e′@2:1.5 | c′ e′ punktierte Viertel. Takt 1, Zählzeit 3. Pfeil links/rechts verschiebt, Enter setzt.
+keine Fehler
+k-720 Überlauf 0  ok
+k-400 Überlauf 0  ok
+k-dark Überlauf 0  ok

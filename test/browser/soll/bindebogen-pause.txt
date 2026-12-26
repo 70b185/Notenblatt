@@ -1,0 +1,5 @@
+Bogen beginnt          [c′@0:1 d′@1:1 e′@2:1] Stelle 0/2 MARKIERT | Bindebogen ab e′: weiterschreiben, an der letzten Note wieder C. Esc bricht ab.
+Anfang zu sehen: 1
+nach Pause: 0
+Stand                  [c′@0:1 d′@1:1 r@2:1] Stelle 0/2 MARKIERT | Bindebogen ab e′: weiterschreiben, an der letzten Note wieder C. Esc bricht ab.
+keine Fehler

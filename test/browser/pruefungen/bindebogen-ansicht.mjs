@@ -1,0 +1,7 @@
+// Aussehen: Anfang und Vorschau in allen Stilen, über zwei Zeilen, dunkel, Rhythmusansicht
+import { open, helfer } from '../lib.mjs';
+for (const [n, st, dark] of [['klassisch', 'klassisch', false], ['skizze', 'skizze', false], ['jazz', 'jazz', true]]) {
+  const { b, p, errs, shot } = await open({ w: 1440, h: 860, dark }); const { key, spiel } = helfer(p); await p.click('.hinweis button >> nth=0'); await p.click('#f-stil-' + st); await p.waitForTimeout(150);
+  await spiel('4 c e g h C D C h'); await key('', 'Shift+ArrowLeft', 'm'); await key('', 'Shift+ArrowRight'); await key('', 'KeyA', 'Enter', 'c'); await p.waitForTimeout(60); await shot(`z-${n}-1`); await key('', 'KeyG', 'Enter', 'KeyK', 'Enter', 'KeyJ'); await p.waitForTimeout(60); await shot(`z-${n}-2`); console.log(n, errs.join(' ') || 'ok'); await b.close(); }
+const { b, p, errs, shot } = await open({ w: 1440, h: 860 }); const { key } = helfer(p); // Greensleeves: Bogen über den Zeilenwechsel, Rhythmusansicht
+await p.click('.hinweis button >> nth=2'); await key('', 'Shift+ArrowLeft', ...Array(20).fill('Shift+ArrowLeft'), 'Shift+ArrowRight', 'Shift+ArrowRight', 'Shift+ArrowRight', 'Shift+ArrowRight', 'Enter', 'c'); for (let i = 0; i < 7; i++) await key('', 'Control+ArrowRight'); await p.waitForTimeout(80); await shot('z-zeilen'); await p.click('#ansicht'); await p.waitForTimeout(120); await shot('z-rhythmus'); console.log('Zeilen', errs.join(' ') || 'ok', await p.textContent('#status')); await b.close();

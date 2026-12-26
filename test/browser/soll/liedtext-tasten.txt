@@ -1,0 +1,19 @@
+Enter öffnet               Stil- - le Nacht, hei- li- ge Nacht! Al- les schläft, ein- | Feld "Stil" aktiv an 0 | Fokus silbenfeld
+Leertaste geht weiter      Stil- - le Nacht, hei- li- ge Nacht! Al- les schläft, ein- | Feld "" aktiv an -1 | Fokus silbenfeld
+noch zweimal               Stil- - le Nacht, hei- li- ge Nacht! Al- les schläft, ein- | Feld "Nacht," aktiv an 3 | Fokus silbenfeld
+Strich geht weiter         Stil- - le Nacht,- hei- li- ge Nacht! Al- les schläft, ein- | Feld "hei" aktiv an 4 | Fokus silbenfeld
+zurück mit Umschalt+Tab    Stil- - le Nacht,- hei- li- ge Nacht! Al- les schläft, ein- | Feld "Nacht," aktiv an 3 | Fokus silbenfeld
+Strg+Z                     Stil- - le Nacht, hei- li- ge Nacht! Al- les schläft, ein- | Feld "Nacht," aktiv an 3 | Fokus silbenfeld
+Strg+Y                     Stil- - le Nacht,- hei- li- ge Nacht! Al- les schläft, ein- | Feld "Nacht," aktiv an 3 | Fokus silbenfeld
+Strg+Z                     Stil- - le Nacht, hei- li- ge Nacht! Al- les schläft, ein- | Feld "Nacht," aktiv an 3 | Fokus silbenfeld
+Unterstrich hält           Stil- - le Nacht, _ li- ge Nacht! Al- les schläft, ein- | Feld "li" aktiv an 5 | Fokus silbenfeld
+Strg+Z                     Stil- - le Nacht, hei- li- ge Nacht! Al- les schläft, ein- | Feld "li" aktiv an 5 | Fokus silbenfeld
+Rücktaste löscht Silbe     Stil- - le Nacht, hei- l- ge Nacht! Al- les schläft, ein- | Feld "l" aktiv an 5 | Fokus silbenfeld
+Rücktaste geht zurück      Stil- - le Nacht, hei- · ge Nacht! Al- les schläft, ein- | Feld "" aktiv an -1 | Fokus silbenfeld
+Strg+Z                     Stil- - le Nacht, hei- li- ge Nacht! Al- les schläft, ein- | Feld "li" aktiv an 5 | Fokus silbenfeld
+Strg+Z                     · · · · · · · · · · · · | Feld "" aktiv an -1 | Fokus silbenfeld
+Esc                        · · · · · · · · · · · · | Feld zu an -1 | Fokus pult
+Buchstaben tun nichts      · · · · · · · · · · · · | Feld zu an -1 | Fokus pult
+Enter wieder               · · · · · · · · · · · · | Feld "" aktiv an -1 | Fokus silbenfeld
+Esc                        · · · · · · · · · · · · | Feld zu an -1 | Fokus pult
+keine Fehler

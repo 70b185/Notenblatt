@@ -1,0 +1,5 @@
+de 775/775 breit 954/954 ok
+mac 775/775 breit 954/954 ok
+en 754/754 breit 954/954 ok
+schmal 1167/862 breit 674/674 ok
+handy 1576/762 breit 364/364 ok

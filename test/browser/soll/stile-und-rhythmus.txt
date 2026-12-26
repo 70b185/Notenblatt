@@ -1,0 +1,4 @@
+8 8 r8 8 4 4 | rT | rT | rT // B4 B4 r B4 B4 B4
+Schlag Viertel. Takt 2, Zählzeit 3
+8 8 r8 8 4 4 | r2 4 r4 | rT | rT // B4 B4 r B4 B4 B4 B4
+keine Fehler

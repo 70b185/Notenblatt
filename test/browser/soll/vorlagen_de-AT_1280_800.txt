@@ -1,0 +1,4 @@
+de-AT-1280 {"hoch":806,"sichtbar":762,"breit":[954,954],"lieder":34}
+Fokus: pult | Meldung: „Stille Nacht“ geöffnet. Strg+Z holt das vorige Stück zurück. | Titel: Stille Nacht
+zurück: Greensleeves
+keine Fehler
